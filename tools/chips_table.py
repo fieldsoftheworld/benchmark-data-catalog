@@ -57,9 +57,10 @@ SEED_HINT = ("if the published table is not at chips/ yet, seed the all-chips co
 
 
 def with_seed_hint(err: Exception, url: str) -> str:
-    """``err``, with the seeding hint when it looks like the published ``url`` is missing."""
+    """``err``, with the seeding hint when it is a not-found for the published ``url``."""
     text = str(err)
-    return f"{text}; {SEED_HINT}" if "404" in text or url in text else text
+    not_found = "404" in text or "not found" in text.lower()
+    return f"{text}; {SEED_HINT}" if not_found and url in text else text
 
 
 # ftwd takes every collection the root links for a dataset. Its branch skip-root-collections

@@ -111,11 +111,13 @@ with tempfile.TemporaryDirectory() as tmp:
               f"the copy sits outside catalog/ and adds nothing there: {root_catalog}")
         inputs = ftwd_table.resolve_inputs(root_catalog, None, local_dirs, groups)
     check(not root_catalog.parent.exists(), "the copy is deleted afterwards")
-    hint = chips_table.with_seed_hint(RuntimeError("HTTP 404 Not Found"), "https://x/chips/chips.parquet")
+    url = "https://x/chips/chips.parquet"
+    hint = chips_table.with_seed_hint(RuntimeError(f"HTTP GET error on '{url}' (HTTP 404 Not Found)"), url)
     check(chips_table.SEED_HINT in hint and "one-time migration" in hint,
-          f"a missing published table points at the seeding step: {hint}")
-    check(chips_table.with_seed_hint(RuntimeError("bad column"), "https://x") == "bad column",
-          "another error gets no hint")
+          f"a not-found for the published table points at the seeding step: {hint}")
+    for other in ("bad column", f"bad column in {url}", "HTTP 404 on https://x/aa/aa_chips.parquet"):
+        check(chips_table.with_seed_hint(RuntimeError(other), url) == other,
+              f"no hint unless a not-found names the published table: {other}")
     check([(i.dataset, i.group, i.local) for i in inputs]
           == [("aa_2021", "aa", True), ("bb_2022", "bb", True)],
           f"ftwd takes the staged dirs and groups, and not the all-chips collection: {inputs}")
