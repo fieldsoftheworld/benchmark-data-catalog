@@ -176,6 +176,8 @@ admin names, `geometry` and `bbox`. Rows are sorted by group, dataset and id, so
     uv run python tools/publish.py --only chips --confirm
     uv run python tools/chips_tiles.py --thumbnail        # optional (needs chiitiler), then:
     uv run python tools/chips_collection.py               # records the new thumbnail's size
+    git commit -am "Render the chips thumbnail"
+    uv run python tools/publish.py --only chips --confirm
 
 Only `chips_collection.py` measures `staging/chips/`; `catalogize.py --root` carries the
 committed measurements, so a table left in staging from an earlier build changes nothing.
@@ -218,7 +220,8 @@ collection's license. `catalog/chips/styles/split-admin2.json` styles the tiles,
 published tiles (needs chiitiler, see "Thumbnails"). Upload the data before publishing
 the collection: `publish.py` refuses a `catalog/chips/` (or a root catalog) whose table
 or tiles are not in the bucket at `chips/`, and one whose staged copies differ from the
-bucket's.
+bucket's. Every publish also refuses while `catalog/chips/collection.json`'s `file:size`
+differs from the bucket's table or tiles: stage them and rerun `chips_collection.py`.
 
 Rebuild and upload it after each dataset publish and before `prune_bucket.py`, so the
 table never lists a chip prune has deleted, with `--staged` naming the datasets just rebuilt:

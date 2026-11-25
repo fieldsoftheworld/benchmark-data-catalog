@@ -400,7 +400,7 @@ with tempfile.TemporaryDirectory() as tmp:
           "the dataset folders (<source>/<id>/) that differ are checked")
     write(root / "catalog/catalog.json", '{"new": 1}')
     check(collections_to_check(uploads, listing, cfg, root) is None,
-          "a changed root file checks every collection: root tables come from staging")
+          "a changed root file checks every collection: root README tables come from staging")
     write(root / "catalog/catalog.json", "{}")
     readme = up("README.md", "# old")
     uploaded(listing, readme)
@@ -570,6 +570,19 @@ with tempfile.TemporaryDirectory() as tmp:
           "a change under catalog/chips/ checks the all-chips collection")
     blocking, _ = split_pending([up_chips], listing, cfg, root)
     check(blocking == {"chips": 1}, f"so it blocks the collection's publish: {blocking}")
+    from publish import stale_chips_sizes  # noqa: E402
+    write(root / "catalog/chips/collection.json", json.dumps({"assets": {
+        "chips": {"href": "./chips.parquet", "file:size": 5},
+        "chips_tiles": {"href": "./chips.pmtiles", "file:size": 7}}}))
+    check(stale_chips_sizes({"pre/chips/chips.parquet": (5, "x"), "pre/chips/chips.pmtiles": (7, "y")},
+                            cfg, root) == [],
+          "bucket sizes matching collection.json are not stale")
+    stale = stale_chips_sizes({"pre/chips/chips.parquet": (6, "x"), "pre/chips/chips.pmtiles": (7, "y")},
+                              cfg, root)
+    check(len(stale) == 1 and stale[0].startswith("chips.parquet:"),
+          f"a new table uploaded without rerunning chips_collection.py is stale: {stale}")
+    check(stale_chips_sizes({}, cfg, root) == [], "a file missing from the bucket is missing_data's job")
+    chips_coll.write_text(json.dumps({"assets": {}}))  # restore a neutral collection
     from publish import pending_advice  # noqa: E402
     check("only if it is the newer table" in pending_advice("chips")
           and pending_advice("aa_2024") == "upload_data.py --only aa_2024",

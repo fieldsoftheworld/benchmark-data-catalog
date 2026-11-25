@@ -319,6 +319,34 @@ def missing_data(
     return missing
 
 
+def stale_chips_sizes(
+    listing: dict[str, tuple[int, str]], config: dict[str, str], root: Path = ROOT
+) -> list[str]:
+    """The all-chips data whose bucket size differs from ``catalog/chips/``'s ``file:size``.
+
+    ``catalogize.py --root`` carries the committed measurements, so after a new table or
+    tiles are uploaded without rerunning ``tools/chips_collection.py``, the collection
+    would describe the old files. Checked on every publish: the listing always covers
+    ``chips/``. A file missing from the bucket is ``missing_data``'s finding, not this.
+    """
+    from common import ALL_CHIPS
+
+    _, prefix = split_s3_uri(config["write_prefix"])
+    head = f"{prefix}/" if prefix else ""
+    collection = root / config["publish_dir"] / ALL_CHIPS / "collection.json"
+    if not collection.is_file():
+        return []
+    stale = []
+    for key in ("chips", "chips_tiles"):
+        asset = (json.loads(collection.read_text()).get("assets") or {}).get(key) or {}
+        rel = asset.get("href", "").removeprefix("./")
+        entry = listing.get(f"{head}{ALL_CHIPS}/{rel}")
+        if rel and entry is not None and asset.get("file:size") != entry[0]:
+            stale.append(f"{rel}: bucket has {entry[0]:,} bytes, collection.json says "
+                         f"{asset.get('file:size')}")
+    return stale
+
+
 def _data_hrefs(doc: dict) -> list[str]:
     """The relative hrefs of a collection's assets and ``rel: pmtiles`` links."""
     hrefs = [a.get("href", "") for a in (doc.get("assets") or {}).values()]
@@ -825,6 +853,14 @@ def main() -> int:
         for dataset_id, hrefs in sorted(missing.items()):
             shown = ", ".join(hrefs[:5]) + (f" and {len(hrefs) - 5} more" if len(hrefs) > 5 else "")
             print(f"  {dataset_id}: {shown}", file=sys.stderr)
+        return 1
+    stale = stale_chips_sizes(listing, config)
+    if stale:
+        print("\nnot publishing: catalog/chips/collection.json describes other files than the "
+              "bucket's; stage the published table and tiles in staging/chips/ and run "
+              "tools/chips_collection.py, then commit:", file=sys.stderr)
+        for line in stale:
+            print(f"  {line}", file=sys.stderr)
         return 1
     pending, unchanged_pending = split_pending(uploads, listing, config, only=only)
     if pending and collections_to_check(uploads, listing, config) is None:
