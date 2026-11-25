@@ -2136,7 +2136,7 @@ def _collection_row(
     counts = _chip_counts(chips_path) if chips_path.exists() else None
     if counts is None:
         print(
-            f"warning  {dataset_id}: {chips_path} is missing; root tables will show "
+            f"warning  {dataset_id}: {chips_path} is missing; root README tables will show "
             "'—' for its chips/splits instead of the real counts"
         )
     imagery = _imagery_count(dataset_dir)
