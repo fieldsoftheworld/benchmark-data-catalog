@@ -409,8 +409,8 @@ credentials, no catalog walk.
 
 Each collection publishes `items.parquet`, a
 [stac-geoparquet](https://github.com/stac-utils/stac-geoparquet) mirror of every
-STAC item it holds, carrying a public URL for every asset. Joined with the
-all-chips table, which holds the splits, one query is enough to build a training
+STAC item it has, with a public URL for every asset. Joined with the
+all-chips table, which has the splits, one query is enough to build a training
 list — chip id, split, and the URLs of the rasters themselves:
 
 ```sql
@@ -444,7 +444,7 @@ ships; the Browse column above opens a single collection in it.
 
 ![Chip locations of every collection, coloured by their admin2 split: train green, validation orange, test purple](https://data.source.coop/ftw/benchmark-data/chips/thumbnail.webp)
 
-Collections carry no split of their own, except the five `wri_trazo_ml` years,
+Collections don't have their own splits, except the five `wri_trazo_ml` years,
 which keep the split their source defines (`ftw:split` on their items, `split` in
 their chips file).
 [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet), in the

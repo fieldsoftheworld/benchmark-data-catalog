@@ -6,7 +6,7 @@
 ``chips.parquet`` (``tools/chips_table.py``) lists every chip of every published dataset
 with one column per split scheme, and ``chips.pmtiles`` (``tools/chips_tiles.py``) maps
 them. They are one collection, linked from the root catalog as a child, because the
-Portolan data browser maps collections only: a catalog carries no assets (PTL-AST-005).
+Portolan data browser maps collections only: a catalog doesn't have assets (PTL-AST-005).
 
 Writes ``collection.json``, ``README.md`` and ``AGENTS.md``. The style
 (``styles/split-admin2.json``) is written by hand and the thumbnail by
@@ -259,7 +259,7 @@ def _links(doc_title: str, manifest: dict) -> list[dict]:
         {"rel": "agents", "href": "./AGENTS.md", "type": MARKDOWN,
          "title": "Collection agent guide"},
         {"rel": "license", "href": "./README.md", "type": MARKDOWN,
-         "title": "Each row carries its own collection's license (README, License)"},
+         "title": "Each row has its own collection's license (README, License)"},
         # PTL-PRO-001: hosted by another than its producer, it links its source, the
         # benchmark collections it is built from.
         {"rel": "via", "href": human_url(manifest), "type": "text/html",
@@ -291,7 +291,7 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "row per collection and chip, with one column per split scheme: split_hash_v1 and "
             "split_admin2_v1 give a location the same split in every collection, so collections "
             "can be pooled without a location on both sides. The tiles map every chip location "
-            "by its admin2 split. Each row carries its collection's license."
+            "by its admin2 split. Each row has its collection's license."
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,
@@ -335,7 +335,7 @@ def _count_line(doc: dict) -> str:
 
 
 _SPLITS = (
-    "Collections carry no split of their own, except the five `wri_trazo_ml` years, which "
+    "Collections don't have their own splits, except the five `wri_trazo_ml` years, which "
     "keep the split their source defines (`ftw:split` on their items, `split` in their chips "
     "file). This table gives every chip of every collection one column per split scheme; "
     "model code picks the column:\n\n"
@@ -357,7 +357,7 @@ _SPLITS = (
 
 _LICENSE = (
     "## License\n\n"
-    "The table mixes licenses, so the collection's license is `other`: each row carries "
+    "The table mixes licenses, so the collection's license is `other`: each row has "
     "its own collection's `license` and `license_url` (the collection's own license link, "
     "the SPDX page for a standard id), and `license_category` sorts them for filtering: "
     "`public-domain`, `attribution` and `share-alike` allow any use, including commercial; "

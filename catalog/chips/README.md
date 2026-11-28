@@ -1,6 +1,6 @@
 # All chips: every benchmark chip across the collections
 
-Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row carries its collection's license.
+Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license.
 
 [Browse in the data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/chips/collection.json) · [map in a PMTiles viewer](https://pmtiles.io/#url=https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) · [agent guide](https://source.coop/ftw/benchmark-data/chips/AGENTS.md) · [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet) · [`chips.pmtiles`](https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) · [MapLibre style](https://data.source.coop/ftw/benchmark-data/chips/styles/split-admin2.json) · [catalog](https://source.coop/ftw/benchmark-data)
 
@@ -10,7 +10,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 
 ## Splits across collections
 
-Collections carry no split of their own, except the five `wri_trazo_ml` years, which keep the split their source defines (`ftw:split` on their items, `split` in their chips file). This table gives every chip of every collection one column per split scheme; model code picks the column:
+Collections don't have their own splits, except the five `wri_trazo_ml` years, which keep the split their source defines (`ftw:split` on their items, `split` in their chips file). This table gives every chip of every collection one column per split scheme; model code picks the column:
 
 - `split_legacy`: the split each collection published before this table existed, chosen per collection, so a location in several collections (other years of a country, or overlapping regions) can be test in one and train in another. Frozen: every rebuild of the table carries it over from the previous one, and chips added since have none.
 - `split_predefined`: the source's own split, for collections whose source defines one.
@@ -49,7 +49,7 @@ Rows are sorted by group, dataset and id, so a filter on `dataset` reads few row
 
 ## License
 
-The table mixes licenses, so the collection's license is `other`: each row carries its own collection's `license` and `license_url` (the collection's own license link, the SPDX page for a standard id), and `license_category` sorts them for filtering: `public-domain`, `attribution` and `share-alike` allow any use, including commercial; then `non-commercial`, `restricted`, and `unknown` where the terms aren't judged yet. A chip is published under the terms of the collection it is in.
+The table mixes licenses, so the collection's license is `other`: each row has its own collection's `license` and `license_url` (the collection's own license link, the SPDX page for a standard id), and `license_category` sorts them for filtering: `public-domain`, `attribution` and `share-alike` allow any use, including commercial; then `non-commercial`, `restricted`, and `unknown` where the terms aren't judged yet. A chip is published under the terms of the collection it is in.
 
 ## Provenance
 

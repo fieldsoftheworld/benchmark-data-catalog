@@ -213,7 +213,7 @@ too, without measuring): the table and tiles as assets, with `file:size`,
 `file:checksum`, `table:columns`, `table:row_count` and the table's bbox measured from
 `staging/chips/` by `chips_collection.py` (or carried from the committed
 `collection.json`), a `rel: pmtiles` link naming the tiles' layers, the time span of
-every published collection, and license `other`, since each row carries its own
+every published collection, and license `other`, since each row has its own
 collection's license. `catalog/chips/styles/split-admin2.json` styles the tiles, by hand
 (its source points at the published `chips/chips.pmtiles`); it is the default style.
 `chips_tiles.py --thumbnail` renders `catalog/chips/thumbnail.webp` from it over the
