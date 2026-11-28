@@ -34,9 +34,9 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 
 ## Data quality & usage notes
 
-Each collection assigns its own train / validation / test split, so a location in several collections (other years of a country, or overlapping regions) can be test in one and train in another. This table gives every chip of every collection one column per split scheme; model code picks the column:
+Collections carry no split of their own, except the five `wri_trazo_ml` years, which keep the split their source defines (`ftw:split` on their items, `split` in their chips file). This table gives every chip of every collection one column per split scheme; model code picks the column:
 
-- `split_legacy`: what each collection published before this table. Frozen, so chips added later are null.
+- `split_legacy`: the split each collection published before this table existed, chosen per collection, so a location in several collections (other years of a country, or overlapping regions) can be test in one and train in another. Frozen: every rebuild of the table carries it over from the previous one, and chips added since have none.
 - `split_predefined`: the source's own split, for collections whose source defines one.
 - `split_hash_v1`: one split per location in every collection, from a stable hash of the chip's 3x3 block of grid cells (80 / 10 / 10 overall). Use it to train and test across collections without a location on both sides.
 - `split_admin2_v1`: whole admin2 areas (`unit_admin2_v1`), balanced to 80 / 10 / 10 within each country, so every country with three areas or more without presence-only chips has all three splits, and no area is on both sides. An area with any chip from a presence-only collection is train, since presence-only labels can't be scored; countries whose chips are all presence-only (India and most of Africa) are train only. Frozen once published.

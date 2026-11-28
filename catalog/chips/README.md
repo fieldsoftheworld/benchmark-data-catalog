@@ -10,9 +10,9 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 
 ## Splits across collections
 
-Each collection assigns its own train / validation / test split, so a location in several collections (other years of a country, or overlapping regions) can be test in one and train in another. This table gives every chip of every collection one column per split scheme; model code picks the column:
+Collections carry no split of their own, except the five `wri_trazo_ml` years, which keep the split their source defines (`ftw:split` on their items, `split` in their chips file). This table gives every chip of every collection one column per split scheme; model code picks the column:
 
-- `split_legacy`: what each collection published before this table. Frozen, so chips added later are null.
+- `split_legacy`: the split each collection published before this table existed, chosen per collection, so a location in several collections (other years of a country, or overlapping regions) can be test in one and train in another. Frozen: every rebuild of the table carries it over from the previous one, and chips added since have none.
 - `split_predefined`: the source's own split, for collections whose source defines one.
 - `split_hash_v1`: one split per location in every collection, from a stable hash of the chip's 3x3 block of grid cells (80 / 10 / 10 overall). Use it to train and test across collections without a location on both sides.
 - `split_admin2_v1`: whole admin2 areas (`unit_admin2_v1`), balanced to 80 / 10 / 10 within each country, so every country with three areas or more without presence-only chips has all three splits, and no area is on both sides. An area with any chip from a presence-only collection is train, since presence-only labels can't be scored; countries whose chips are all presence-only (India and most of Africa) are train only. Frozen once published.
@@ -23,7 +23,7 @@ Rows are sorted by group, dataset and id, so a filter on `dataset` reads few row
 
 ## Map
 
-`chips.pmtiles` maps one polygon per location from zoom 7 (layer `chips`), with its `split_admin2_v1`, `split_hash_v1`, whether any of its collections is presence-only, and whether the collections' own splits disagree there (`legacy_conflict`). Below zoom 7 its `overview_train`, `overview_val` and `overview_test` layers cluster each split's chip centres separately, each cluster counting its locations. The MapLibre style colours train green, validation orange and test purple; from zoom 7, chips are filled by `split_admin2_v1`, paler where a collection is presence-only, and outlined in red where the collections' own splits disagree.
+`chips.pmtiles` maps one polygon per location from zoom 7 (layer `chips`), with its `split_admin2_v1`, `split_hash_v1`, whether any of its collections is presence-only, and whether its collections' `split_legacy` values disagree there (`legacy_conflict`). Below zoom 7 its `overview_train`, `overview_val` and `overview_test` layers cluster each split's chip centres separately, each cluster counting its locations. The MapLibre style colours train green, validation orange and test purple; from zoom 7, chips are filled by `split_admin2_v1`, paler where a collection is presence-only, and outlined in red where their `split_legacy` values disagree.
 
 ## Columns
 

@@ -40,8 +40,8 @@ and `items.parquet`, a stac-geoparquet mirror of every item.
 
 Collections carry no train / validation / test split, except the five
 `wri_trazo_ml` years, which keep their source's own (`ftw:split`, and `split` in
-their chips table). The benchmark splits are in the root chips table,
-[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips.parquet):
+their chips table). The benchmark splits are in the all-chips table,
+[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet):
 one row per chip of every collection (`dataset`, `group`, `id` without the year
 suffix, `block`, admin names, `license`, `license_url`, `license_category`,
 `presence_only`, `unit_admin2_v1`, `geometry`, `bbox`) and one column per split
@@ -70,14 +70,14 @@ each collection's Source link below names the exact source collection.
 
 Read `items.parquet` first. It lists every item — chips and their imagery items —
 with its bbox, properties and asset hrefs, so a loader can select chips without
-walking item JSON. Join it with the root `chips.parquet` for a split (an item id
+walking item JSON. Join it with the all-chips `chips.parquet` for a split (an item id
 is the chip id plus `_<year>`). Both are queryable in place over HTTPS:
 
 ```sql
 INSTALL httpfs; LOAD httpfs;
 SELECT i.id, c.split_admin2_v1 AS split, i."ftw:field_coverage_pct"
 FROM read_parquet('https://data.source.coop/ftw/benchmark-data/ee/ee_2024/items.parquet') i
-JOIN read_parquet('https://data.source.coop/ftw/benchmark-data/chips.parquet') c
+JOIN read_parquet('https://data.source.coop/ftw/benchmark-data/chips/chips.parquet') c
   ON c.dataset = 'ee_2024' AND i.id = c.id || '_2024'
 WHERE c.split_admin2_v1 = 'train'
 LIMIT 5;
@@ -476,7 +476,7 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Trazo with splits — 2024](https://source.coop/ftw/benchmark-data/wri_trazo_ml/wri_trazo_ml_2024) | 1,360 | 1,358 stored | none |
 | [South Africa (Fusion) with splits — 2017](https://source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017) | 239 | — | — |
 
-`stored` means four-band GeoTIFFs (red, green, blue, NIR at 10 m) clipped to the chip's mask footprint and published with it: the Q1-Q4 Sentinel-2 quarterly cloudless mosaics of the collection's year (and planting/harvest scenes, where a collection has them). `linked` means the chip's imagery items point at whole Sentinel-2 scenes on the source STAC API, for a reader to window. A chip with no imagery still carries its masks (and its row in the root chips table) — pair it with imagery of your own, on the footprint in `items.parquet`.
+`stored` means four-band GeoTIFFs (red, green, blue, NIR at 10 m) clipped to the chip's mask footprint and published with it: the Q1-Q4 Sentinel-2 quarterly cloudless mosaics of the collection's year (and planting/harvest scenes, where a collection has them). `linked` means the chip's imagery items point at whole Sentinel-2 scenes on the source STAC API, for a reader to window. A chip with no imagery still carries its masks (and its row in the all-chips table) — pair it with imagery of your own, on the footprint in `items.parquet`.
 <!-- collections:end -->
 
 Every number above is measured, not declared: chips from each collection's

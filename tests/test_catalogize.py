@@ -1646,7 +1646,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f"the Collection cell links the human page from the manifest, got {be_wal_2022_row['collection']!r}",
     )
     check(be_wal_2022_row["chips"] == "1,234", f"chips carry thousands separators, got {be_wal_2022_row['chips']!r}")
-    check("splits" not in be_wal_2022_row, "the root tables carry no per-collection splits (the root chips table does)")
+    check("splits" not in be_wal_2022_row, "the root tables carry no per-collection splits (the all-chips table does)")
     # A dataset built with the splits stage off has no split column: its chips are counted.
     write_json(catalog / "at" / "at_2024" / "collection.json",
                {"type": "Collection", "id": "at_2024", "title": "Austria", "license": "CC-BY-4.0"})

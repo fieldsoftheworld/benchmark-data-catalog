@@ -2162,7 +2162,7 @@ def _collection_row(
     """One row of facts about a published collection, every cell already a link.
 
     Chips are counted from the staged chips parquet (benchmark splits are in the
-    root chips table, not here), fields from
+    all-chips table, not here), fields from
     the field polygons the chips were cut from, imagery and crop labels from
     the collection's own item JSON and items mirror; the thumbnail cell is a
     markdown image only when the thumbnail has actually been rendered into the
@@ -2339,11 +2339,11 @@ def _replace_between_markers(path: Path, content: str) -> None:
 
 # The root catalog's description.
 ROOT_DESCRIPTION = (
-    "Training and evaluation chips for field boundary delineation models: Sentinel-2 imagery "
-    "paired with instance and semantic label masks, cut from harmonized (fiboa) field boundary "
-    "data by Fields of the World. Collections are grouped by source; each collection is one "
-    "country or region in one year. Train, validation and test splits for every chip are in "
-    "the all-chips collection. Start with the [agent guide](AGENTS.md)."
+    "Training and evaluation chips for field boundary delineation models: quarterly Sentinel-2 "
+    "mosaics paired with instance, semantic and DECODE label masks, cut from harmonized (fiboa) "
+    "field boundary data by Fields of the World. Each collection is one country or region and "
+    "year; the train, validation and test splits of every chip are in the all-chips collection "
+    "(chips/chips.parquet). Start with the [agent guide](https://source.coop/ftw/benchmark-data/AGENTS.md)."
 )
 
 # The links the root once had to the chips table and tiles at the bucket root, before

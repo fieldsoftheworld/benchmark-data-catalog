@@ -5,8 +5,9 @@ boundaries. Each chip is a fixed 2 km cell of a shared, MGRS-derived grid,
 carrying label masks rasterized from official field boundary declarations, the
 field outlines they were cut from, and the four quarterly Sentinel-2 mosaics of
 the collection's year. One collection per country or region and year. The
-benchmark's train / validation / test splits for every chip are in one root
-table, [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips.parquet).
+benchmark's train / validation / test splits for every chip are in one table,
+[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet), in the
+[all-chips collection](https://source.coop/ftw/benchmark-data/chips).
 
 This is version 2 of the benchmark introduced in [Fields of The World
 (AAAI 2025)](https://doi.org/10.1609/aaai.v39i27.35034). The boundaries come
@@ -398,7 +399,7 @@ so any collection can be rebuilt from the harmonized edition it names.
 | [Trazo with splits — 2024](https://source.coop/ftw/benchmark-data/wri_trazo_ml/wri_trazo_ml_2024) | 1,360 | 1,358 stored | none |
 | [South Africa (Fusion) with splits — 2017](https://source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017) | 239 | — | — |
 
-`stored` means four-band GeoTIFFs (red, green, blue, NIR at 10 m) clipped to the chip's mask footprint and published with it: the Q1-Q4 Sentinel-2 quarterly cloudless mosaics of the collection's year (and planting/harvest scenes, where a collection has them). `linked` means the chip's imagery items point at whole Sentinel-2 scenes on the source STAC API, for a reader to window. A chip with no imagery still carries its masks (and its row in the root chips table) — pair it with imagery of your own, on the footprint in `items.parquet`.
+`stored` means four-band GeoTIFFs (red, green, blue, NIR at 10 m) clipped to the chip's mask footprint and published with it: the Q1-Q4 Sentinel-2 quarterly cloudless mosaics of the collection's year (and planting/harvest scenes, where a collection has them). `linked` means the chip's imagery items point at whole Sentinel-2 scenes on the source STAC API, for a reader to window. A chip with no imagery still carries its masks (and its row in the all-chips table) — pair it with imagery of your own, on the footprint in `items.parquet`.
 <!-- collections:end -->
 
 ## Quick start
@@ -408,8 +409,8 @@ credentials, no catalog walk.
 
 Each collection publishes `items.parquet`, a
 [stac-geoparquet](https://github.com/stac-utils/stac-geoparquet) mirror of every
-STAC item it holds, carrying a public URL for every asset. Joined with the root
-chips table, which holds the splits, one query is enough to build a training
+STAC item it holds, carrying a public URL for every asset. Joined with the
+all-chips table, which holds the splits, one query is enough to build a training
 list — chip id, split, and the URLs of the rasters themselves:
 
 ```sql
@@ -421,7 +422,7 @@ SELECT i.id,
        i.assets.semantic_2class_mask.href AS mask,
        i.assets.q3_image.href             AS q3_image
 FROM read_parquet('https://data.source.coop/ftw/benchmark-data/ee/ee_2024/items.parquet') i
-JOIN read_parquet('https://data.source.coop/ftw/benchmark-data/chips.parquet') c
+JOIN read_parquet('https://data.source.coop/ftw/benchmark-data/chips/chips.parquet') c
   ON c.dataset = 'ee_2024' AND i.id = c.id || '_2024'
 WHERE c.split_admin2_v1 = 'train'
 LIMIT 5;
@@ -532,8 +533,8 @@ cut from and a mirror of the items themselves:
   `<id>_boundary_lines.parquet`, their boundaries as lines.
 - `<id>_chips.parquet`: every chip with its footprint, field coverage, admin
   names and, where the source carries HCAT codes, its dominant crop. It has no
-  split, except in the `wri_trazo_ml` years; the splits are in the root
-  `chips.parquet`.
+  split, except in the `wri_trazo_ml` years; the splits are in the all-chips
+  collection's `chips.parquet`.
 - `<id>_field_embeddings.parquet`: one row per field of `<id>_fields.parquet`,
   keyed by `id`. For each product it holds the mean (`<product>_mean`) and
   standard deviation (`<product>_std`) of every embedding dimension over the
