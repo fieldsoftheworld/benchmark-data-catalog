@@ -38,10 +38,13 @@ lists, and the pixels used — `aef_mean`, `aef_std`, `aef_pixels` from
 [OlmoEarth Artifact License](https://data.source.coop/olmoearth/olmoearth-v1-3-embeddings/LICENSE.txt)),
 and `items.parquet`, a stac-geoparquet mirror of every item.
 
-Collections carry no train / validation / test split, except the five
+Collections don't have their own train / validation / test splits, except the five
 `wri_trazo_ml` years, which keep their source's own (`ftw:split`, and `split` in
-their chips table). The benchmark splits are in the all-chips table,
-[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet):
+their chips table). The benchmark splits are in the
+[all-chips collection](https://source.coop/ftw/benchmark-data/chips/AGENTS.md), whose
+[`chips.pmtiles`](https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) maps
+every chip and whose table,
+[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet), has
 one row per chip of every collection (`dataset`, `group`, `id` without the year
 suffix, `block`, admin names, `license`, `license_url`, `license_category`,
 `presence_only`, `unit_admin2_v1`, `geometry`, `bbox`) and one column per split
@@ -90,15 +93,6 @@ results. The STAC entry point is
 [catalog.json](https://data.source.coop/ftw/benchmark-data/catalog.json); the
 same tree is browsable in the
 [Portolan data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/catalog.json).
-
-Splits across collections are in the
-[all-chips collection](https://source.coop/ftw/benchmark-data/chips/AGENTS.md):
-[`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet) lists
-every chip of every collection with one column per split scheme (`split_hash_v1` and
-`split_admin2_v1` give a location the same split in every collection) and its
-collection's license, and
-[`chips.pmtiles`](https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) maps
-them.
 
 Links in these documents are absolute: `source.coop` URLs are pages for people,
 `data.source.coop` URLs are the bytes.
