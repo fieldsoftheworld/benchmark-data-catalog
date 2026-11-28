@@ -62,6 +62,7 @@ in the bucket until deleted by hand. Only `tools/chips_collection.py` measures
 Imagery is a second pass, once selection is ready:
 
     uv run python tools/build.py <id> --from select_images
+    uv run python tools/catalogize.py <id> --items-only   # docs reads the imagery columns from it
     uv run python tools/build.py <id> --only docs
     uv run python tools/catalogize.py <id>
     uv run python tools/upload_data.py --confirm

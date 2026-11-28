@@ -668,13 +668,20 @@ def _ensure_version(doc: dict, manifest: dict) -> None:
         _add_stac_extension(doc, VERSION_EXTENSION_URI)
 
 
+# The via link's title when neither the collection nor its recipe (``source_title``) names
+# one: ftwd's own default (``SOURCE_VIA_TITLE`` in its api/stac.py), so a collection ftwd
+# titled and one titled here read the same.
+VIA_TITLE = "Field boundary collection the chips were cut from"
+
+
 def _ensure_via(doc: dict, recipe: dict) -> None:
     links = doc.setdefault("links", [])
     if any(link.get("rel") == "via" for link in links):
         return
     source_via = recipe.get("source_via")
     if source_via:
-        links.append({"rel": "via", "href": source_via, "type": "application/json", "title": "Source collection"})
+        links.append({"rel": "via", "href": source_via, "type": "application/json",
+                      "title": recipe.get("source_title") or VIA_TITLE})
 
 
 def _rewrite_via_link(doc: dict) -> None:
@@ -686,7 +693,8 @@ def _rewrite_via_link(doc: dict) -> None:
     ``source.coop/<org>/<repo>/<id>`` path; any other via href is left as is
     apart from the type. Idempotent: a href already rewritten to the
     source.coop page no longer matches the data.source.coop pattern, so a
-    second run only re-confirms the type.
+    second run only re-confirms the type. The link's own title (ftwd writes the
+    recipe's ``source_title``) is kept; ``VIA_TITLE`` fills in only when it has none.
     """
     links = doc.get("links", [])
     for i, link in enumerate(links):
@@ -698,7 +706,7 @@ def _rewrite_via_link(doc: dict) -> None:
                 **link,
                 "href": "https://source.coop/{org}/{repo}/{id}".format(**match.groupdict()),
                 "type": "text/html",
-                "title": "Source field boundary collection",
+                "title": link.get("title") or VIA_TITLE,
             }
         else:
             links[i] = {**link, "type": "text/html"}
@@ -774,30 +782,6 @@ def _ensure_license_link(doc: dict, recipe: dict) -> None:
         links.append({"rel": "license", "href": license_url, "type": "text/html", "title": "License terms"})
 
 
-def _chip_counts(chips_parquet: Path) -> dict[str, int | None]:
-    """Total chips and the per-split count, from a chips parquet's ``split`` column.
-
-    A dataset built with ftwd's splits stage off (every recipe but the predefined
-    ones; the all-chips table holds the splits) has no ``split``: its per-split
-    counts are None.
-    """
-    con = duckdb.connect()
-    columns = {
-        r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(chips_parquet)]).fetchall()
-    }
-    if "split" not in columns:
-        return {"total": _row_count(chips_parquet), "train": None, "val": None, "test": None}
-    total, train, val, test = con.execute(
-        "SELECT count(*), "
-        "count(*) FILTER (split = 'train'), "
-        "count(*) FILTER (split = 'val'), "
-        "count(*) FILTER (split = 'test') "
-        "FROM read_parquet(?)",
-        [str(chips_parquet)],
-    ).fetchone()
-    return {"total": total, "train": train, "val": val, "test": test}
-
-
 def _row_count(parquet_path: Path) -> int:
     con = duckdb.connect()
     (count,) = con.execute("SELECT count(*) FROM read_parquet(?)", [str(parquet_path)]).fetchone()
@@ -847,6 +831,47 @@ def _refresh_asset_sizes(doc: dict, staging_dir: Path) -> int:
             asset["file:size"] = size
             changed += 1
     return changed
+
+
+def _measured_table(path: Path) -> dict:
+    """``table:columns`` and ``table:row_count`` of a parquet file, as ftwd measures them.
+
+    ftwd's own ``add_table_columns`` (DuckDB ``DESCRIBE``, the top-level type
+    lowercased, the geometry column typed ``geometry``), so a refreshed asset
+    matches what ftwd writes. It sets the table extension on a pystac asset,
+    which needs an owner, hence the throwaway item.
+    """
+    import pystac
+    from ftw_dataset_tools.api.assets import add_table_columns
+
+    owner = pystac.Item("probe", geometry=None, bbox=None, datetime=datetime.now(UTC), properties={})
+    asset = pystac.Asset(href=str(path))
+    owner.add_asset("table", asset)
+    add_table_columns(asset, path)
+    return {key: asset.extra_fields[key] for key in ("table:columns", "table:row_count")}
+
+
+def _refresh_items_table(doc: dict, staging_dir: Path) -> bool:
+    """Re-measure the ``items`` asset's ``table:columns`` and ``table:row_count``.
+
+    ftwd measures the mirror its ``stac`` stage writes: chip items only, none
+    of the imagery properties. ``rewrite_items_parquet`` then rebuilds it with
+    every imagery child item, so the declared row count and columns went
+    stale. Columns follow the rebuilt file's order and type; an entry ftwd
+    already wrote keeps its other keys (its description). Returns whether the
+    asset changed; a collection with no staged mirror is left alone.
+    """
+    asset = (doc.get("assets") or {}).get("items")
+    path = staging_dir / "items.parquet"
+    if asset is None or asset.get("href") != "./items.parquet" or not path.is_file():
+        return False
+    measured = _measured_table(path)
+    declared = {c.get("name"): c for c in asset.get("table:columns") or []}
+    columns = [{**c, **declared.get(c["name"], {}), "type": c["type"]} for c in measured["table:columns"]]
+    before = (asset.get("table:columns"), asset.get("table:row_count"))
+    asset["table:columns"] = columns
+    asset["table:row_count"] = measured["table:row_count"]
+    return before != (columns, measured["table:row_count"])
 
 
 # The repository's own top-level folders that ftwd reads files from (filters,
@@ -981,7 +1006,8 @@ _ES_MERGE_FIELD_COLUMNS = {
 # all of these; the ftw:* columns next to them are this collection's own item
 # properties, documented per collection in AGENTS.md's "FTW properties on
 # each STAC item" section instead, since their meaning is dataset-specific).
-# Same set on every collection in the catalog (verified across all 180).
+# Same set on every collection in the catalog (verified across all 180), plus
+# eo:cloud_cover, which the imagery child items add.
 _ITEM_MIRROR_STRUCTURAL_COLUMNS = {
     "type": "STAC object type; always \"Feature\" for an item.",
     "stac_version": "The STAC specification version this item conforms to.",
@@ -995,6 +1021,8 @@ _ITEM_MIRROR_STRUCTURAL_COLUMNS = {
     "end_datetime": "End of the item's temporal extent, for an item spanning a range rather than an instant.",
     "renders": "Named, ready-to-render visualizations of this item's assets (STAC render extension).",
     "bbox": "Bounding box of the item's geometry.",
+    # Only on the Sentinel-2 scene child items (planting / harvest) of a chip.
+    "eo:cloud_cover": "Cloud cover of the selected Sentinel-2 scene, in percent (STAC eo extension).",
     "geometry": "The item's footprint geometry (the chip square), in EPSG:4326.",
     # Present on 22 of 180 collections (all from ftwd); not documented upstream
     # or anywhere in this repository. Stated per the brief's rule for
@@ -1129,6 +1157,13 @@ def _agents_column_notes(dataset_dir: Path) -> dict[str, str]:
     }
 
 
+def _ftwd_item_property_notes() -> dict[str, str]:
+    """ftwd's own descriptions of the ``ftw:*`` item properties, the text of AGENTS.md's list."""
+    from ftw_dataset_tools.api.docs import ITEM_PROPERTY_NOTES
+
+    return dict(ITEM_PROPERTY_NOTES)
+
+
 #: Which column-description sources apply to which asset, in lookup order.
 #: Scoped per asset key rather than one flat merged dict: "id" means a
 #: different thing in "chips" (the chip id) than in "fields" (the field id),
@@ -1142,11 +1177,11 @@ def _column_sources_for_asset(asset_key: str, *, agents_notes: dict, fiboa_notes
     if asset_key == "chips":
         return (agents_notes,)
     if asset_key == "items":
-        # ftw:* item properties from AGENTS.md; plain STAC fields from the
-        # static dict. Order does not matter: the two never share a key
-        # (every structural key is a bare STAC field name, every AGENTS.md
-        # key here starts with "ftw:" or is "portolan:render_order").
-        return (agents_notes, _ITEM_MIRROR_STRUCTURAL_COLUMNS)
+        # ftw:* item properties from AGENTS.md, then from the notes ftwd writes
+        # AGENTS.md from (the imagery properties of an AGENTS.md written before
+        # the mirror had them); plain STAC fields from the static dict. AGENTS.md's
+        # chips-table notes also name id, geometry and bbox, and win for those.
+        return (agents_notes, _ftwd_item_property_notes(), _ITEM_MIRROR_STRUCTURAL_COLUMNS)
     if asset_key == "field_embeddings":
         return (_FIELD_EMBEDDING_COLUMNS,)
     return ()
@@ -1308,6 +1343,7 @@ def enrich_collection(
     _ensure_license_link(doc, recipe)
     _ensure_pmtiles_links(doc)
     _refresh_asset_sizes(doc, staging / dataset_id)
+    _refresh_items_table(doc, staging / dataset_id)
     canonicalize_portolan_schema(doc)
     fill_table_column_descriptions(doc, group=dataset_relpath(dataset_id, catalog=catalog).split("/")[0],
                                     dataset_dir=dataset_dir)
@@ -1812,6 +1848,15 @@ def _group_title(group: str, source_via: str | None, *, catalog: Path, fetch_tit
     return (fetch_title(source_via) if source_via else None) or group
 
 
+def _members_via_title(members: list[tuple[str, dict]]) -> str:
+    """The via title the group's collections give their source, or ``VIA_TITLE``."""
+    for _, doc in members:
+        for link in doc.get("links") or []:
+            if link.get("rel") == "via" and link.get("title"):
+                return link["title"]
+    return VIA_TITLE
+
+
 def _group_catalog(
     group: str, title: str, source_page: str | None, members: list[tuple[str, dict]], *,
     manifest: dict, now: datetime | None = None,
@@ -1824,7 +1869,7 @@ def _group_catalog(
     ]
     if source_page:
         links.append({"rel": "via", "href": source_page, "type": "text/html",
-                      "title": "Source field boundary collection"})
+                      "title": _members_via_title(members)})
     links += _child_links(
         [(f"./{dataset_id}/collection.json", doc.get("title", dataset_id)) for dataset_id, doc in members]
     )
@@ -2099,7 +2144,7 @@ def _imagery_cell(imagery: int | None, mode: str | None) -> str:
     Three distinguishable answers, because the collections here genuinely
     differ and a single number would imply they do not: ``—`` for not
     measurable, ``none`` for measured and zero (a labels-only collection,
-    whose chips still carry masks and a split), and a count qualified by
+    whose chips still carry masks), and a count qualified by
     ``stored`` or ``linked`` (see ``_imagery_mode``) where scenes exist. An
     unqualified count is the fallback when the resolved recipe is not on disk
     to say which shape was built.
@@ -2116,7 +2161,8 @@ def _collection_row(
 ) -> dict:
     """One row of facts about a published collection, every cell already a link.
 
-    Chips and splits are measured from the staged chips parquet, fields from
+    Chips are counted from the staged chips parquet (benchmark splits are in the
+    root chips table, not here), fields from
     the field polygons the chips were cut from, imagery and crop labels from
     the collection's own item JSON and items mirror; the thumbnail cell is a
     markdown image only when the thumbnail has actually been rendered into the
@@ -2133,11 +2179,11 @@ def _collection_row(
     title = doc.get("title", dataset_id)
     dataset_dir = staging / dataset_id
     chips_path = dataset_dir / f"{dataset_id}_chips.parquet"
-    counts = _chip_counts(chips_path) if chips_path.exists() else None
-    if counts is None:
+    n_chips = _row_count(chips_path) if chips_path.exists() else None
+    if n_chips is None:
         print(
             f"warning  {dataset_id}: {chips_path} is missing; root README tables will show "
-            "'—' for its chips/splits instead of the real counts"
+            "'—' for its chips instead of the real count"
         )
     imagery = _imagery_count(dataset_dir)
     crops = _crop_label_count(dataset_dir / "items.parquet")
@@ -2150,18 +2196,13 @@ def _collection_row(
         "title": title,
         "thumbnail": _thumbnail_cell(relpath, title, rendered=has_thumbnail),
         "collection": f"[{title}]({human_url(manifest, relpath)})",
-        "chips": f"{counts['total']:,}" if counts else "—",
-        "splits": (
-            f"{counts['train']:,}/{counts['val']:,}/{counts['test']:,}"
-            if counts and counts["train"] is not None
-            else "—"
-        ),
+        "chips": f"{n_chips:,}" if n_chips is not None else "—",
         "imagery": _imagery_cell(imagery, _imagery_mode(dataset_dir)),
         "imagery_n": _count_cell(imagery),
         "license": _license_cell(doc),
         "source": _source_cell(doc),
         "browse": f"[browse]({browser_url(f'{relpath}/collection.json')})",
-        "n_chips": counts["total"] if counts else None,
+        "n_chips": n_chips,
         "n_imagery": imagery,
         "n_crops": crops,
         "n_fields": fields,
@@ -2175,7 +2216,6 @@ _TABLE_COLUMNS = (
     ("Thumbnail", "thumbnail"),
     ("Collection", "collection"),
     ("Chips", "chips"),
-    ("Splits (train/val/test)", "splits"),
     ("Imagery", "imagery"),
     ("License", "license"),
     ("Source", "source"),
@@ -2201,8 +2241,8 @@ def _collections_list(rows: list[dict]) -> str:
     for row in rows:
         collection_url = public_url(f"{row['relpath']}/collection.json")
         lines.append(
-            f"- [{row['title']}]({collection_url}): {row['chips']} chips "
-            f"({row['splits']} train/val/test), {row['imagery_n']} with imagery, "
+            f"- [{row['title']}]({collection_url}): {row['chips']} chips, "
+            f"{row['imagery_n']} with imagery, "
             f"license {row['license']}, source {row['source']}, {row['browse']}\n"
         )
     return "".join(lines)
@@ -2416,6 +2456,22 @@ def _check_group(dataset_id: str, recipe: dict, catalog: Path) -> None:
         )
 
 
+def rebuild_items(
+    dataset_id: str, *, staging: Path = STAGING, catalog: Path = CATALOG, recipe: dict | None = None
+) -> Path:
+    """Publish the staged item JSON's links and rebuild ``items.parquet`` from it.
+
+    The first half of ``catalogize``, and ``catalogize.py <id> --items-only``:
+    the imagery pass runs it before ftwd's ``docs`` stage, which documents the
+    item properties it finds in ``items.parquet`` and would otherwise see the
+    ``stac`` stage's mirror, without the imagery child items' properties.
+    """
+    _check_staged(dataset_id, staging)
+    _check_group(dataset_id, recipe if recipe is not None else _load_recipe(dataset_id), catalog)
+    rewrite_staging_items(dataset_id, staging=staging, catalog=catalog)
+    return rewrite_items_parquet(dataset_id, staging=staging, catalog=catalog)
+
+
 def catalogize(
     dataset_id: str,
     *,
@@ -2430,12 +2486,8 @@ def catalogize(
     rewritten too, but stays in ``staging/<id>/`` (it is data, never
     committed), so it is not part of the returned list.
     """
-    _check_staged(dataset_id, staging)
     recipe = _load_recipe(dataset_id)
-    _check_group(dataset_id, recipe, catalog)
-
-    rewrite_staging_items(dataset_id, staging=staging, catalog=catalog)
-    rewrite_items_parquet(dataset_id, staging=staging, catalog=catalog)
+    rebuild_items(dataset_id, staging=staging, catalog=catalog, recipe=recipe)
 
     written = copy_committed(dataset_id, staging=staging, catalog=catalog)
     written += enrich_collection(
@@ -2465,9 +2517,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--root", action="store_true", help="also regenerate the root catalog and its docs"
     )
+    parser.add_argument(
+        "--items-only",
+        action="store_true",
+        help="only rebuild staging/<id>/items.parquet (the imagery pass runs this before ftwd's docs)",
+    )
     args = parser.parse_args(argv)
     if not args.dataset_id and not args.root:
         parser.error("a dataset_id is required unless --root is given alone")
+    if args.items_only and (args.root or not args.dataset_id):
+        parser.error("--items-only takes a dataset_id and no --root")
+    if args.items_only:
+        _check_dataset_recipe(args.dataset_id)
+        print(rebuild_items(args.dataset_id))
+        return 0
 
     from common import load_manifest
 

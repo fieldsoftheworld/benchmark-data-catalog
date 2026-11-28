@@ -5,6 +5,7 @@ version: 1
 
 fields_file: https://data.source.coop/ftw/harmonized-field-data/es_cat/year=2024/es_cat-2024.parquet
 source_via: https://data.source.coop/ftw/harmonized-field-data/es_cat/collection.json
+source_title: "Catalonia Crop Fields (Mapa de cultius)"
 output_dir: staging/es_cat_2024
 name: es_cat_2024
 year: 2024
@@ -13,7 +14,10 @@ metadata:
   title: "Catalonia — 2024"
   description: >
     Benchmark chips for Spain-CAT cut from the 2024 edition of the
-    harmonized field boundary collection es_cat.
+    harmonized field boundary collection es_cat. Its 2024 edition leaves out 89 source
+    records whose geometry is more than twice their declared area: each holds copies of
+    neighbouring parcels (https://github.com/fiboa/cli/pull/362). A few parcels that
+    contain smaller ones remain, so those smaller parcels may not show in the masks.
   license: other
   license_url: https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/
   version: 2.0.0-alpha.1
@@ -34,6 +38,8 @@ stages:
     admin_names: true
     field_embeddings: true
   masks:
+    # Drop fields at least 95% under fields drawn over them (the instance mask can't show them).
+    drop_hidden_fields: true
     mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: null

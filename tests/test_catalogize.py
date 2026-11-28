@@ -35,7 +35,7 @@ import json
 import struct
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -490,7 +490,7 @@ doc = {
             "rel": "via",
             "href": "https://data.source.coop/ftw/harmonized-field-data/be_wal/collection.json",
             "type": "application/json",
-            "title": "Source collection",
+            "title": "Wallonia field boundaries",
         }
     ]
 }
@@ -501,10 +501,28 @@ check(
         "rel": "via",
         "href": "https://source.coop/ftw/harmonized-field-data/be_wal",
         "type": "text/html",
-        "title": "Source field boundary collection",
+        "title": "Wallonia field boundaries",
     },
-    f"a data.source.coop via href is rewritten to the human page, got {doc['links'][0]}",
+    f"a data.source.coop via href is rewritten to the human page, its title kept, got {doc['links'][0]}",
 )
+
+doc = {"links": [{"rel": "via", "href": "https://data.source.coop/ftw/harmonized-field-data/be_wal/collection.json"}]}
+catalogize._rewrite_via_link(doc)
+check(
+    doc["links"][0]["title"] == catalogize.VIA_TITLE,
+    f"a via link without a title gets the default one, got {doc['links'][0]}",
+)
+
+# _ensure_via: the recipe's source_title names the link; without one, the default.
+for recipe, want in (
+    ({"source_via": "https://data.source.coop/ftw/harmonized-field-data/be_wal/collection.json",
+      "source_title": "Wallonia field boundaries"}, "Wallonia field boundaries"),
+    ({"source_via": "https://data.source.coop/ftw/harmonized-field-data/be_wal/collection.json"},
+     catalogize.VIA_TITLE),
+):
+    doc = {"links": []}
+    catalogize._ensure_via(doc, recipe)
+    check(doc["links"][0]["title"] == want, f"_ensure_via titles the link {want!r}, got {doc['links']}")
 
 doc = {"links": [{"rel": "via", "href": "https://example.com/some/other/page", "type": "application/json"}]}
 catalogize._rewrite_via_link(doc)
@@ -585,6 +603,13 @@ with tempfile.TemporaryDirectory() as tmp:
 
     collection = json.loads((be_wal_2022_dir / "collection.json").read_text())
 
+    # --- the items asset declares the rebuilt mirror: 2 chips + 2 child items ---
+    items_table = collection["assets"]["items"]
+    check(items_table.get("table:row_count") == 4,
+          f"items table:row_count is the rebuilt mirror's, got {items_table.get('table:row_count')}")
+    check("ftw:season" in {c["name"] for c in items_table.get("table:columns") or []},
+          "items table:columns lists the child items' ftw:season")
+
     # --- root link at depth 2 (catalog/<source>/<id>/), no self ---
     root_links = [l for l in collection["links"] if l["rel"] == "root"]
     check(len(root_links) == 1 and root_links[0]["href"] == "../../catalog.json", "collection root link at depth 2")
@@ -608,7 +633,10 @@ with tempfile.TemporaryDirectory() as tmp:
         f"via link rewritten to the source.coop page, got {via_links}",
     )
     check(via_links[0]["type"] == "text/html", "via link type is text/html")
-    check(via_links[0]["title"] == "Source field boundary collection", "via link title set")
+    check(
+        via_links[0]["title"] == (recipe_be_wal_2022.get("source_title") or catalogize.VIA_TITLE),
+        f"via link titled from the recipe's source_title, or the default, got {via_links[0]}",
+    )
 
     # --- parent link to the root catalog (PTL-LNK-001) ---
     parent_links = [l for l in collection["links"] if l["rel"] == "parent"]
@@ -1088,7 +1116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     root_readme = (catalog / "README.md").read_text()
     check(
         "| — | [Slovenia](" in root_readme and "| — | — | — |" in root_readme,
-        f"hr_2024's row falls back to '—' for thumbnail, chips, splits and imagery, got {root_readme}",
+        f"hr_2024's row falls back to '—' for thumbnail, chips, imagery and license, got {root_readme}",
     )
 
 
@@ -1440,6 +1468,82 @@ with tempfile.TemporaryDirectory() as tmp:
     check(n == 1 and doc["assets"]["items"]["file:size"] == 1234, "file:size is re-read from the staged file")
     check(doc["assets"]["remote"]["file:size"] == 7 and doc["assets"]["missing"]["file:size"] == 9, "remote and missing assets keep their size")
 
+# --- the items asset's table metadata follows the rebuilt mirror ---------------
+#
+# ftwd measures items.parquet before the imagery pass (chips only, no imagery
+# properties); the rebuilt mirror has a row per child item and their ftw:*
+# columns. Its declared row count and columns are re-measured, entries ftwd wrote
+# keep their description, and the imagery columns get ftwd's own description even
+# when AGENTS.md was written before the mirror had them.
+
+
+def _mirror_item(item_id: str, properties: dict) -> dict:
+    return {
+        "type": "Feature", "stac_version": "1.1.0", "id": item_id,
+        "geometry": {"type": "Point", "coordinates": [6.13, 49.61]}, "bbox": [6.12, 49.60, 6.14, 49.62],
+        "properties": {"datetime": "2024-06-01T00:00:00Z", **properties}, "links": [], "assets": {},
+    }
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    sd = Path(tmp) / "staging" / "si_2024"
+    sd.mkdir(parents=True)
+    catalogize.rustac.write_sync(str(sd / "items.parquet"), [
+        _mirror_item("ftw-1", {"ftw:split": "train"}),
+        _mirror_item("ftw-1_q1", {"ftw:season": "q1", "ftw:nodata_pct": 0.5, "ftw:mosaic_tile": "t"}),
+        _mirror_item("ftw-1_planting_s2", {"ftw:season": "planting", "eo:cloud_cover": 3.2}),
+    ], format="parquet")
+    doc = {"assets": {"items": {"href": "./items.parquet", "table:row_count": 1, "table:columns": [
+        {"name": "id", "type": "varchar", "description": "kept as ftwd wrote it"},
+        {"name": "gone", "type": "varchar"},
+    ]}}}
+    check(catalogize._refresh_items_table(doc, sd), "a stale items table is reported as changed")
+    items_asset = doc["assets"]["items"]
+    con = duckdb.connect()
+    described = con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(sd / "items.parquet")]).fetchall()
+    columns = {c["name"]: c for c in items_asset["table:columns"]}
+    check(items_asset["table:row_count"] == 3, f"row count is the rebuilt mirror's, got {items_asset['table:row_count']}")
+    check([c["name"] for c in items_asset["table:columns"]] == [row[0] for row in described],
+          f"columns are the rebuilt mirror's, in order: {list(columns)}")
+    check(columns["id"].get("description") == "kept as ftwd wrote it", "an existing column keeps its description")
+    check(columns["geometry"]["type"] == "geometry" and columns["ftw:nodata_pct"]["type"] == "double"
+          and columns["bbox"]["type"] == "struct", f"ftwd's type convention: {items_asset['table:columns']}")
+    check(not catalogize._refresh_items_table(doc, sd), "a second refresh changes nothing")
+
+    agents_dir = Path(tmp) / "catalog"
+    agents_dir.mkdir()
+    (agents_dir / "AGENTS.md").write_text(
+        "FTW properties on each STAC item:\n\n- `ftw:split`: the split as AGENTS.md has it\n"
+    )
+    out = io.StringIO()
+    with redirect_stdout(out):
+        catalogize.fill_table_column_descriptions(doc, group="si", dataset_dir=agents_dir)
+    check(out.getvalue() == "", f"every rebuilt mirror column has a description: {out.getvalue()!r}")
+    columns = {c["name"]: c for c in doc["assets"]["items"]["table:columns"]}
+    check(columns["ftw:split"].get("description") == "the split as AGENTS.md has it", "AGENTS.md comes first")
+    check(columns["ftw:season"].get("description") == catalogize._ftwd_item_property_notes()["ftw:season"],
+          f"an imagery column missing from AGENTS.md gets ftwd's note: {columns['ftw:season']}")
+
+    untouched = {"assets": {"items": {"href": "./items.parquet", "table:row_count": 1}}}
+    check(not catalogize._refresh_items_table(untouched, Path(tmp) / "nowhere")
+          and untouched["assets"]["items"] == {"href": "./items.parquet", "table:row_count": 1},
+          "without a staged mirror (a CI checkout) the declared table is kept")
+
+# --- rebuild_items (catalogize.py <id> --items-only): the mirror, before docs ----
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    build_staging_be_wal_2022(tmp / "staging")
+    build_catalog_root(tmp / "catalog")
+    path = catalogize.rebuild_items("be_wal_2022", staging=tmp / "staging", catalog=tmp / "catalog")
+    check(pq.read_metadata(path).num_rows == 4, "rebuild_items rebuilds the mirror with the child items")
+    check(not (tmp / "catalog" / "be_wal").exists(), "rebuild_items writes nothing to catalog/")
+try:
+    with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        catalogize.main(["be_wal_2022", "--items-only", "--root"])
+    check(False, "--items-only with --root should be refused")
+except SystemExit as exc:
+    check(exc.code == 2, f"--items-only with --root is a usage error, got {exc.code!r}")
+
 # --- the root table's columns: thumbnail, imagery, and the two license forms --
 #
 # Every cell is a link or a measured number, and the same facts (minus the
@@ -1542,10 +1646,8 @@ with tempfile.TemporaryDirectory() as tmp:
         f"the Collection cell links the human page from the manifest, got {be_wal_2022_row['collection']!r}",
     )
     check(be_wal_2022_row["chips"] == "1,234", f"chips carry thousands separators, got {be_wal_2022_row['chips']!r}")
-    check(
-        be_wal_2022_row["splits"] == "1,200/20/14", f"splits are measured per split, got {be_wal_2022_row['splits']!r}"
-    )
-    # A dataset built with the splits stage off has no split column: chips counted, splits '—'.
+    check("splits" not in be_wal_2022_row, "the root tables carry no per-collection splits (the root chips table does)")
+    # A dataset built with the splits stage off has no split column: its chips are counted.
     write_json(catalog / "at" / "at_2024" / "collection.json",
                {"type": "Collection", "id": "at_2024", "title": "Austria", "license": "CC-BY-4.0"})
     unsplit = staging / "at_2024" / "at_2024_chips.parquet"
@@ -1559,8 +1661,8 @@ with tempfile.TemporaryDirectory() as tmp:
         manifest=MANIFEST,
     )
     check(
-        (at_2024_row["chips"], at_2024_row["splits"], at_2024_row["n_chips"]) == ("3", "—", 3),
-        f"chips without a split column are counted, their splits are '—': {at_2024_row}",
+        (at_2024_row["chips"], at_2024_row["n_chips"]) == ("3", 3),
+        f"chips without a split column are counted: {at_2024_row}",
     )
     check(
         be_wal_2022_row["imagery"] == "1",
@@ -1591,8 +1693,7 @@ with tempfile.TemporaryDirectory() as tmp:
     table = catalogize._collections_table([be_wal_2022_row, hr_2024_row])
     header = table.splitlines()[0]
     check(
-        header == "| Thumbnail | Collection | Chips | Splits (train/val/test) | Imagery | License "
-        "| Source | Browse |",
+        header == "| Thumbnail | Collection | Chips | Imagery | License | Source | Browse |",
         f"the README table's header names every column, got {header!r}",
     )
     check(table.count("\n") == 4, f"header, separator and one row per collection, got {table!r}")
@@ -1609,7 +1710,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     listed = catalogize._collections_list([be_wal_2022_row, hr_2024_row])
     check(
-        f"[Luxembourg]({public_url('be_wal/be_wal_2022/collection.json')}): 1,234 chips" in listed,
+        f"[Luxembourg]({public_url('be_wal/be_wal_2022/collection.json')}): 1,234 chips, 1 with imagery" in listed,
         f"llms.txt lists each collection by public URL with its chip count, got {listed!r}",
     )
     check("1 with imagery" in listed, f"llms.txt carries the imagery count, got {listed!r}")
@@ -1808,6 +1909,19 @@ with tempfile.TemporaryDirectory() as tmp:
     group = json.loads((catalog / "be_wal" / "catalog.json").read_text())
     check(fetched == [via] and group["title"] == "Wallonia field boundaries",
           f"the source title is fetched once, from source_via, and kept: {fetched}, {group['title']}")
+    group_via = [l for l in group["links"] if l["rel"] == "via"]
+    check(len(group_via) == 1 and group_via[0]["title"] == catalogize.VIA_TITLE,
+          f"a group whose collections' via links have no title gets the default: {group_via}")
+    member = catalog / "be_wal" / "be_wal_2022" / "collection.json"
+    member_doc = json.loads(member.read_text())
+    member_doc["links"] = [{"rel": "via", "href": "https://source.coop/ftw/harmonized-field-data/be_wal",
+                            "type": "text/html", "title": "Wallonia field boundaries"}]
+    write_json(member, member_doc)
+    catalogize.write_group("be_wal", catalog=catalog, manifest=group_manifest, fetch_title=fetch_once)
+    group_via = [l for l in json.loads((catalog / "be_wal" / "catalog.json").read_text())["links"]
+                 if l["rel"] == "via"]
+    check(group_via[0]["title"] == "Wallonia field boundaries",
+          f"the group's via link takes its collections' via title: {group_via}")
     readme = (catalog / "be_wal" / "README.md").read_text()
     check("](https://source.coop/ftw/benchmark-data/be_wal/be_wal_2022)" in readme
           and "](https://source.coop/ftw/harmonized-field-data/be_wal)" in readme
