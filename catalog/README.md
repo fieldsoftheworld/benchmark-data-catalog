@@ -31,7 +31,7 @@ so any collection can be rebuilt from the harmonized edition it names.
 <!-- collections:start -->
 **180 collections · 3,082,670 chips**
 
-| Thumbnail | Collection | Chips | Imagery | License | Source | Browse |
+| Thumbnail | Collection | Chips | Imagery | Field polygon license | Source | Browse |
 | --- | --- | --- | --- | --- | --- | --- |
 | <img src="https://data.source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021/thumbnail.webp" alt="Cambodia/Vietnam (AI4SF) with splits — 2021" width="120"> | [Cambodia/Vietnam (AI4SF) with splits — 2021](https://source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021) | 797 | 797 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/ai4sf_ml](https://source.coop/ftw/harmonized-field-data/ai4sf_ml) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021/collection.json) |
 | <img src="https://data.source.coop/ftw/benchmark-data/at/at_2018/thumbnail.webp" alt="Austria — 2018" width="120"> | [Austria — 2018](https://source.coop/ftw/benchmark-data/at/at_2018) | 14,493 | 14,493 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/at](https://source.coop/ftw/harmonized-field-data/at) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/at/at_2018/collection.json) |
@@ -608,7 +608,7 @@ happened. Treat any collection here as a moving target until 2.0.0 is released.
 ## License
 
 There is no single license for this catalog. Each collection carries the
-license of the field boundary data it was cut from — the License column above,
+license of the field boundary data it was cut from — the Field polygon license column above,
 and the collection's own page — and the masks derived from those boundaries are
 published under the same terms as their source. Check the collection you intend
 to use before redistributing it or the models trained on it. Sentinel-2 imagery

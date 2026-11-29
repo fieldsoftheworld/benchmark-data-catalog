@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [Field boundaries for Portugal](https://source.coop/ftw/harmonized-field-data/pt), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/pt/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Portugal — 2017](https://source.coop/ftw/benchmark-data/pt/pt_2017) | 2017 | [License](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/pt/pt_2017/collection.json) |
 | [Portugal — 2018](https://source.coop/ftw/benchmark-data/pt/pt_2018) | 2018 | [License](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/pt/pt_2018/collection.json) |

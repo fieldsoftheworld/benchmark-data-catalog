@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [Latvia Lauki Parcels](https://source.coop/ftw/harmonized-field-data/lv), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/lv/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Latvia — 2017](https://source.coop/ftw/benchmark-data/lv/lv_2017) | 2017 | [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/lv/lv_2017/collection.json) |
 | [Latvia — 2018](https://source.coop/ftw/benchmark-data/lv/lv_2018) | 2018 | [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/lv/lv_2018/collection.json) |

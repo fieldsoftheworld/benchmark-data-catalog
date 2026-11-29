@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [Slovakia Agricultural Land Identification System](https://source.coop/ftw/harmonized-field-data/sk), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/sk/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Slovakia — 2018](https://source.coop/ftw/benchmark-data/sk/sk_2018) | 2018 | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/sk/sk_2018/collection.json) |
 | [Slovakia — 2019](https://source.coop/ftw/benchmark-data/sk/sk_2019) | 2019 | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/sk/sk_2019/collection.json) |

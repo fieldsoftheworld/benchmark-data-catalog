@@ -36,6 +36,8 @@ stages:
   masks:
     # Drop fields at least 95% under fields drawn over them (the instance mask can't show them).
     drop_hidden_fields: true
+    # Drop fields narrower than 3.1 m (2·area/perimeter): RVO's buffer strips along ditches.
+    min_field_width: 3.1
     mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: null

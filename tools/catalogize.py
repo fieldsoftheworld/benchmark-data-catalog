@@ -64,6 +64,7 @@ from common import (  # noqa: E402
     source_group,
     write_json,
 )
+from ftw_dataset_tools.api.stac import is_dataset_license_link, titled_license_link  # noqa: E402
 
 # ftw_dataset_tools.api.stac.PORTOLAN_SCHEMA_URI tracks whatever version is
 # bundled with the pinned ftwd commit (v0.1.2), not this catalog's migration
@@ -99,7 +100,7 @@ _BROWSE_END = "<!-- browse:end -->"
 # path it takes is that document's public URL with the scheme stripped.
 BROWSER_BASE = "https://browser.portolan-sdi.org/#/external/"
 
-# Where an SPDX license id is documented, for the root table's License column.
+# Where an SPDX license id is documented, for the root table's Field polygon license column.
 SPDX_BASE = "https://spdx.org/licenses/"
 
 # How wide the root table's thumbnails render, in CSS pixels. Markdown image
@@ -771,25 +772,23 @@ def _ensure_pmtiles_links(doc: dict) -> None:
             extensions.append(WEB_MAP_LINKS_URI)
 
 
-def _is_dataset_license_link(link: dict) -> bool:
-    """A ``license`` link for the dataset itself, not one scoped to some assets or columns.
-
-    ftwd scopes the OlmoEarth licence of the field-embedding columns with
-    ``ftw:applies_to`` (``is_dataset_license_link`` in its api/stac.py); that
-    link isn't the dataset's licence.
-    """
-    return link.get("rel") == "license" and "ftw:applies_to" not in link
-
-
 def _ensure_license_link(doc: dict, recipe: dict) -> None:
+    """Add the recipe's ``license_url`` to an ``other``-licensed collection without one.
+
+    The dataset's own licence link is ftwd's ``is_dataset_license_link``: not one scoped
+    with ``ftw:applies_to`` (the field embeddings' OlmoEarth licence) nor an OlmoEarth
+    href. The new link is titled as ftwd titles it (``titled_license_link``): the name
+    of the terms, or "License terms" when ftwd doesn't name them.
+    """
     if doc.get("license") != "other":
         return
     links = doc.setdefault("links", [])
-    if any(_is_dataset_license_link(link) for link in links):
+    if any(is_dataset_license_link(link) for link in links):
         return
     license_url = (recipe.get("metadata") or {}).get("license_url")
     if license_url:
-        links.append({"rel": "license", "href": license_url, "type": "text/html", "title": "License terms"})
+        link = {"rel": "license", "href": license_url, "type": "text/html", "title": "License terms"}
+        links.append(titled_license_link(link, doc.get("license")))
 
 
 def _row_count(parquet_path: Path) -> int:
@@ -1581,7 +1580,7 @@ def enrich_readme(
 
 
 def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
-    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, license, and public URLs of the metadata."""
+    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, field polygon license, and public URLs of the metadata."""
     relpath = dataset_relpath(dataset_id, catalog=catalog)
     doc = read_json(catalog / relpath / "collection.json")
     title = doc.get("title", dataset_id)
@@ -1592,7 +1591,8 @@ def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
         "",
         f"> {description}",
         "",
-        f"License: {_license_cell(doc)}",
+        # ftwd's docs word it so: the field embeddings carry licences of their own.
+        f"Field polygon license: {_license_cell(doc)}",
         "",
         f"- [Collection]({public_url(f'{relpath}/collection.json')})",
         f"- [README]({public_url(f'{relpath}/README.md')})",
@@ -1928,7 +1928,7 @@ def _group_readme(
         f"README with what its chips, masks and imagery contain. Open this group in the "
         f"[data browser]({browser_url(f'{group}/catalog.json')}) or go back to the "
         f"[catalog]({human_url(manifest)}).\n\n"
-        "| Collection | Year | License | Browse |\n"
+        "| Collection | Year | Field polygon license | Browse |\n"
         "| --- | --- | --- | --- |\n"
         f"{rows}"
     )
@@ -2103,7 +2103,7 @@ def _crop_label_count(items_parquet: Path) -> int | None:
 
 
 def _license_cell(doc: dict) -> str:
-    """The License column: an SPDX id linked to spdx.org, or the license link.
+    """The Field polygon license column: an SPDX id linked to spdx.org, or the license link.
 
     A collection whose license is ``other`` carries a ``rel: license`` link
     naming the terms it is published under (ftwd copies it from the recipe);
@@ -2114,7 +2114,7 @@ def _license_cell(doc: dict) -> str:
     if license_id not in ("other", "—"):
         return f"[{license_id}]({SPDX_BASE}{license_id}.html)"
     for link in doc.get("links") or []:
-        if _is_dataset_license_link(link) and link.get("href"):
+        if is_dataset_license_link(link) and link.get("href"):
             return f"[{link.get('title') or 'License terms'}]({link['href']})"
     return license_id
 
@@ -2229,7 +2229,7 @@ _TABLE_COLUMNS = (
     ("Collection", "collection"),
     ("Chips", "chips"),
     ("Imagery", "imagery"),
-    ("License", "license"),
+    ("Field polygon license", "license"),
     ("Source", "source"),
     ("Browse", "browse"),
 )
@@ -2255,7 +2255,7 @@ def _collections_list(rows: list[dict]) -> str:
         lines.append(
             f"- [{row['title']}]({collection_url}): {row['chips']} chips, "
             f"{row['imagery_n']} with imagery, "
-            f"license {row['license']}, source {row['source']}, {row['browse']}\n"
+            f"field polygon license {row['license']}, source {row['source']}, {row['browse']}\n"
         )
     return "".join(lines)
 
