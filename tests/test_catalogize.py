@@ -448,6 +448,28 @@ check(
 )
 
 
+# --- licence links: the dataset's own, not the embeddings' scoped one ------
+_olmo = {"rel": "license", "href": "https://allenai.org/olmoearth-license", "title": "OlmoEarth Artifact License",
+         "ftw:applies_to": ["olmoearth_mean"]}
+_own = {"rel": "license", "href": "https://example.org/terms", "title": "Non-commercial use only"}
+check(
+    catalogize._license_cell({"license": "other", "links": [_olmo, _own]})
+    == "[Non-commercial use only](https://example.org/terms)",
+    "the License cell skips a licence link scoped with ftw:applies_to",
+)
+check(
+    catalogize._license_cell({"license": "other", "links": [{"rel": "license", "href": "https://example.org/t"}]})
+    == "[License terms](https://example.org/t)",
+    "an untitled licence link is called 'License terms'",
+)
+_doc = {"license": "other", "links": [dict(_olmo)]}
+catalogize._ensure_license_link(_doc, {"metadata": {"license_url": "https://example.org/terms"}})
+check(
+    [l["href"] for l in _doc["links"] if l["rel"] == "license"]
+    == ["https://allenai.org/olmoearth-license", "https://example.org/terms"],
+    f"the recipe's license_url is added next to a scoped licence link: {_doc['links']}",
+)
+
 # --- _ensure_llms_link: idempotent, next to the parent link -----------------
 
 doc = {"links": []}
