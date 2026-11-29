@@ -1571,7 +1571,7 @@ def enrich_readme(
 
 
 def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
-    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, and public URLs of the metadata."""
+    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, license, and public URLs of the metadata."""
     relpath = dataset_relpath(dataset_id, catalog=catalog)
     doc = read_json(catalog / relpath / "collection.json")
     title = doc.get("title", dataset_id)
@@ -1581,6 +1581,8 @@ def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
         f"# {title}",
         "",
         f"> {description}",
+        "",
+        f"License: {_license_cell(doc)}",
         "",
         f"- [Collection]({public_url(f'{relpath}/collection.json')})",
         f"- [README]({public_url(f'{relpath}/README.md')})",

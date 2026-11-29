@@ -791,6 +791,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check(public_url("be_wal/be_wal_2022/items.parquet") in llms, "llms.txt links items.parquet")
     check(public_url("be_wal/be_wal_2022/be_wal_2022_chips.parquet") in llms, "llms.txt links the chips parquet")
     check(public_url("be_wal/be_wal_2022/chips.pmtiles") in llms, "llms.txt links the pmtiles")
+    check(
+        f"License: [CC-BY-4.0]({catalogize.SPDX_BASE}CC-BY-4.0.html)" in llms,
+        f"llms.txt names the SPDX license: {llms}",
+    )
 
     # --- items.parquet: rebuilt from disk, public URLs, no local paths, GeoParquet typing ---
     items_path = staging / "be_wal_2022" / "items.parquet"
@@ -1205,6 +1209,12 @@ with tempfile.TemporaryDirectory() as tmp:
     check(
         len(license_links) == 1 and license_links[0]["href"] == recipe_hr_2024["metadata"]["license_url"],
         "a license link is added from the recipe's license_url when license is 'other'",
+    )
+    hr_2024_llms = catalogize.write_llms("hr_2024", catalog=catalog).read_text()
+    check(
+        f"License: [{license_links[0].get('title') or 'License terms'}]({license_links[0]['href']})"
+        in hr_2024_llms,
+        f"llms.txt names an 'other' license by its link: {hr_2024_llms}",
     )
 
     cfg = hr_2024_collection["ftw:config"]["config"]
