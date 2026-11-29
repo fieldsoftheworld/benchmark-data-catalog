@@ -55,8 +55,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check(backfill.is_current(path, backfill.Remote("k", 2, md5)), "same size and MD5: current")
     check(not backfill.is_current(path, backfill.Remote("k", 2, "0" * 32)), "other MD5: stale")
     check(not backfill.is_current(path, backfill.Remote("k", 3, md5)), "other size: stale")
-    check(backfill.is_current(path, backfill.Remote("k", 2, "abc-4")),
-          "multipart ETag: compared on size alone")
+    check(not backfill.is_current(path, backfill.Remote("k", 2, "0" * 32 + "-1")),
+          "a multipart ETag of other bytes: stale, not compared on size alone")
+    one = backfill.multipart_etag(path, 16 << 20)
+    check(backfill.is_current(path, backfill.Remote("k", 2, one)), "a matching multipart ETag: current")
     check(not backfill.is_current(Path(tmp) / "missing", backfill.Remote("k", 2, md5)),
           "missing file: stale")
 
