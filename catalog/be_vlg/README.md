@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [Field boundaries for Flanders, Belgium](https://source.coop/ftw/harmonized-field-data/be_vlg), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_vlg/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Belgium, Flanders — 2018](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2018) | 2018 | [License](https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_vlg/be_vlg_2018/collection.json) |
 | [Belgium, Flanders — 2019](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2019) | 2019 | [License](https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_vlg/be_vlg_2019/collection.json) |

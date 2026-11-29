@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [BRP Crop Field Boundaries for The Netherlands (CAP-based)](https://source.coop/ftw/harmonized-field-data/nl), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/nl/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Netherlands (Crops) — 2017](https://source.coop/ftw/benchmark-data/nl/nl_2017) | 2017 | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/nl/nl_2017/collection.json) |
 | [Netherlands (Crops) — 2018](https://source.coop/ftw/benchmark-data/nl/nl_2018) | 2018 | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/nl/nl_2018/collection.json) |

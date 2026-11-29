@@ -469,6 +469,39 @@ check(
     == ["https://allenai.org/olmoearth-license", "https://example.org/terms"],
     f"the recipe's license_url is added next to a scoped licence link: {_doc['links']}",
 )
+check(
+    _doc["links"][-1]["title"] == "License terms",
+    f"a licence link ftwd doesn't name is titled 'License terms': {_doc['links'][-1]}",
+)
+# Builds from ftwd 76a7ede to 08522e6 wrote the OlmoEarth link without ftw:applies_to.
+_olmo_unscoped = {k: v for k, v in _olmo.items() if k != "ftw:applies_to"}
+check(
+    catalogize._license_cell({"license": "other", "links": [_olmo_unscoped, _own]})
+    == "[Non-commercial use only](https://example.org/terms)",
+    "the License cell skips an OlmoEarth licence link without ftw:applies_to",
+)
+_doc = {"license": "other", "links": [dict(_olmo_unscoped)]}
+catalogize._ensure_license_link(_doc, {"metadata": {"license_url": "https://example.org/terms"}})
+check(
+    [l["href"] for l in _doc["links"] if l["rel"] == "license"]
+    == ["https://allenai.org/olmoearth-license", "https://example.org/terms"],
+    f"an unscoped OlmoEarth link doesn't stand in for the dataset's own: {_doc['links']}",
+)
+# ftwd names the terms of the "other" licences it knows (chips_table.LICENSE_NAMES).
+for _url, _title in (
+    ("https://etalab.gouv.fr/licence-ouverte-open-licence", "Open Licence 2.0 (Licence Ouverte 2.0)"),
+    ("https://www.sg.ch/bauen/geoinformation/datenbezug/agb.html",
+     "Restricted use (Nutzungsbedingungen für Geodaten des Kantons St.Gallen)"),
+):
+    _doc = {"license": "other", "links": []}
+    catalogize._ensure_license_link(_doc, {"metadata": {"license_url": _url}})
+    check(
+        _doc["links"] == [{"rel": "license", "href": _url, "type": "text/html", "title": _title}],
+        f"a new licence link is titled as ftwd names its terms: {_doc['links']}",
+    )
+_doc = {"license": "CC-BY-4.0", "links": []}
+catalogize._ensure_license_link(_doc, {"metadata": {"license_url": "https://example.org/terms"}})
+check(_doc["links"] == [], "an SPDX-licensed collection gets no licence link")
 
 # --- _ensure_llms_link: idempotent, next to the parent link -----------------
 
@@ -814,8 +847,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check(public_url("be_wal/be_wal_2022/be_wal_2022_chips.parquet") in llms, "llms.txt links the chips parquet")
     check(public_url("be_wal/be_wal_2022/chips.pmtiles") in llms, "llms.txt links the pmtiles")
     check(
-        f"License: [CC-BY-4.0]({catalogize.SPDX_BASE}CC-BY-4.0.html)" in llms,
-        f"llms.txt names the SPDX license: {llms}",
+        f"Field polygon license: [CC-BY-4.0]({catalogize.SPDX_BASE}CC-BY-4.0.html)" in llms
+        and "\nLicense:" not in llms,
+        f"llms.txt names the SPDX license as the field polygons' (ftwd's wording): {llms}",
     )
 
     # --- items.parquet: rebuilt from disk, public URLs, no local paths, GeoParquet typing ---
@@ -1234,7 +1268,7 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     hr_2024_llms = catalogize.write_llms("hr_2024", catalog=catalog).read_text()
     check(
-        f"License: [{license_links[0].get('title') or 'License terms'}]({license_links[0]['href']})"
+        f"Field polygon license: [{license_links[0].get('title') or 'License terms'}]({license_links[0]['href']})"
         in hr_2024_llms,
         f"llms.txt names an 'other' license by its link: {hr_2024_llms}",
     )
@@ -1725,7 +1759,7 @@ with tempfile.TemporaryDirectory() as tmp:
     table = catalogize._collections_table([be_wal_2022_row, hr_2024_row])
     header = table.splitlines()[0]
     check(
-        header == "| Thumbnail | Collection | Chips | Imagery | License | Source | Browse |",
+        header == "| Thumbnail | Collection | Chips | Imagery | Field polygon license | Source | Browse |",
         f"the README table's header names every column, got {header!r}",
     )
     check(table.count("\n") == 4, f"header, separator and one row per collection, got {table!r}")
@@ -1746,6 +1780,8 @@ with tempfile.TemporaryDirectory() as tmp:
         f"llms.txt lists each collection by public URL with its chip count, got {listed!r}",
     )
     check("1 with imagery" in listed, f"llms.txt carries the imagery count, got {listed!r}")
+    check(f"field polygon license {be_wal_2022_row['license']}," in listed,
+          f"llms.txt names the license as the field polygons', got {listed!r}")
     check("![" not in listed, "llms.txt carries no image")
 
 
@@ -1762,7 +1798,7 @@ Benchmark chips for Luxembourg cut from the harmonized field boundary collection
 
 ## Provenance
 
-- License: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
+- Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
 - Derived from [Source field boundary collection](https://data.source.coop/ftw/harmonized-field-data/be_wal/collection.json)
 - Masks rasterized at 10 m per pixel
 
@@ -1959,6 +1995,8 @@ with tempfile.TemporaryDirectory() as tmp:
           and "](https://source.coop/ftw/harmonized-field-data/be_wal)" in readme
           and "](./" not in readme and "](../" not in readme,
           f"the group README links the collection and the source with absolute URLs: {readme}")
+    check("| Collection | Year | Field polygon license | Browse |" in readme,
+          f"the group README's table names the field polygons' license: {readme}")
     agents = (catalog / "be_wal" / "AGENTS.md").read_text()
     check(public_url("be_wal/be_wal_2022/items.parquet") in agents
           and all(h in agents for h in ("## Overview", "## Accessing the data", "## Schema & field notes",

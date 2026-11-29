@@ -2,7 +2,7 @@
 
 Fields of the World benchmark chips cut from the harmonized field boundary collection [Croatian Field Boundaries](https://source.coop/ftw/harmonized-field-data/hr), one collection per year. Each collection has its own README with what its chips, masks and imagery contain. Open this group in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/hr/catalog.json) or go back to the [catalog](https://source.coop/ftw/benchmark-data).
 
-| Collection | Year | License | Browse |
+| Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
 | [Croatia — 2017](https://source.coop/ftw/benchmark-data/hr/hr_2017) | 2017 | [License](https://www.apprrr.hr/prostorni-podaci-servisi/) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/hr/hr_2017/collection.json) |
 | [Croatia — 2018](https://source.coop/ftw/benchmark-data/hr/hr_2018) | 2018 | [License](https://www.apprrr.hr/prostorni-podaci-servisi/) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/hr/hr_2018/collection.json) |

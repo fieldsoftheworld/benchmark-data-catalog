@@ -102,7 +102,7 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 <!-- collections:start -->
 **180 collections · 3,082,670 chips**
 
-| Collection | Chips | Imagery | License | Source | Browse |
+| Collection | Chips | Imagery | Field polygon license | Source | Browse |
 | --- | --- | --- | --- | --- | --- |
 | [Cambodia/Vietnam (AI4SF) with splits — 2021](https://source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021) | 797 | 797 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/ai4sf_ml](https://source.coop/ftw/harmonized-field-data/ai4sf_ml) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021/collection.json) |
 | [Austria — 2018](https://source.coop/ftw/benchmark-data/at/at_2018) | 14,493 | 14,493 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/at](https://source.coop/ftw/harmonized-field-data/at) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/at/at_2018/collection.json) |
@@ -494,6 +494,6 @@ the paper is [Fields of The World (2024)](https://arxiv.org/abs/2409.16252).
 ## License
 
 Each collection carries the license of the field boundary data it was cut from
-(the License column above). Derived masks and imagery chips are published under
+(the Field polygon license column above). Derived masks and imagery chips are published under
 the same terms as their source. Sentinel-2 imagery is Copernicus data, free and
 open.
