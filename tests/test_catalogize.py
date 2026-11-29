@@ -448,6 +448,28 @@ check(
 )
 
 
+# --- licence links: the dataset's own, not the embeddings' scoped one ------
+_olmo = {"rel": "license", "href": "https://allenai.org/olmoearth-license", "title": "OlmoEarth Artifact License",
+         "ftw:applies_to": ["olmoearth_mean"]}
+_own = {"rel": "license", "href": "https://example.org/terms", "title": "Non-commercial use only"}
+check(
+    catalogize._license_cell({"license": "other", "links": [_olmo, _own]})
+    == "[Non-commercial use only](https://example.org/terms)",
+    "the License cell skips a licence link scoped with ftw:applies_to",
+)
+check(
+    catalogize._license_cell({"license": "other", "links": [{"rel": "license", "href": "https://example.org/t"}]})
+    == "[License terms](https://example.org/t)",
+    "an untitled licence link is called 'License terms'",
+)
+_doc = {"license": "other", "links": [dict(_olmo)]}
+catalogize._ensure_license_link(_doc, {"metadata": {"license_url": "https://example.org/terms"}})
+check(
+    [l["href"] for l in _doc["links"] if l["rel"] == "license"]
+    == ["https://allenai.org/olmoearth-license", "https://example.org/terms"],
+    f"the recipe's license_url is added next to a scoped licence link: {_doc['links']}",
+)
+
 # --- _ensure_llms_link: idempotent, next to the parent link -----------------
 
 doc = {"links": []}
@@ -791,6 +813,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check(public_url("be_wal/be_wal_2022/items.parquet") in llms, "llms.txt links items.parquet")
     check(public_url("be_wal/be_wal_2022/be_wal_2022_chips.parquet") in llms, "llms.txt links the chips parquet")
     check(public_url("be_wal/be_wal_2022/chips.pmtiles") in llms, "llms.txt links the pmtiles")
+    check(
+        f"License: [CC-BY-4.0]({catalogize.SPDX_BASE}CC-BY-4.0.html)" in llms,
+        f"llms.txt names the SPDX license: {llms}",
+    )
 
     # --- items.parquet: rebuilt from disk, public URLs, no local paths, GeoParquet typing ---
     items_path = staging / "be_wal_2022" / "items.parquet"
@@ -1205,6 +1231,12 @@ with tempfile.TemporaryDirectory() as tmp:
     check(
         len(license_links) == 1 and license_links[0]["href"] == recipe_hr_2024["metadata"]["license_url"],
         "a license link is added from the recipe's license_url when license is 'other'",
+    )
+    hr_2024_llms = catalogize.write_llms("hr_2024", catalog=catalog).read_text()
+    check(
+        f"License: [{license_links[0].get('title') or 'License terms'}]({license_links[0]['href']})"
+        in hr_2024_llms,
+        f"llms.txt names an 'other' license by its link: {hr_2024_llms}",
     )
 
     cfg = hr_2024_collection["ftw:config"]["config"]

@@ -771,11 +771,21 @@ def _ensure_pmtiles_links(doc: dict) -> None:
             extensions.append(WEB_MAP_LINKS_URI)
 
 
+def _is_dataset_license_link(link: dict) -> bool:
+    """A ``license`` link for the dataset itself, not one scoped to some assets or columns.
+
+    ftwd scopes the OlmoEarth licence of the field-embedding columns with
+    ``ftw:applies_to`` (``is_dataset_license_link`` in its api/stac.py); that
+    link isn't the dataset's licence.
+    """
+    return link.get("rel") == "license" and "ftw:applies_to" not in link
+
+
 def _ensure_license_link(doc: dict, recipe: dict) -> None:
     if doc.get("license") != "other":
         return
     links = doc.setdefault("links", [])
-    if any(link.get("rel") == "license" for link in links):
+    if any(_is_dataset_license_link(link) for link in links):
         return
     license_url = (recipe.get("metadata") or {}).get("license_url")
     if license_url:
@@ -1571,7 +1581,7 @@ def enrich_readme(
 
 
 def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
-    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, and public URLs of the metadata."""
+    """Write ``catalog/<source>/<id>/llms.txt``: title, blurb, license, and public URLs of the metadata."""
     relpath = dataset_relpath(dataset_id, catalog=catalog)
     doc = read_json(catalog / relpath / "collection.json")
     title = doc.get("title", dataset_id)
@@ -1581,6 +1591,8 @@ def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
         f"# {title}",
         "",
         f"> {description}",
+        "",
+        f"License: {_license_cell(doc)}",
         "",
         f"- [Collection]({public_url(f'{relpath}/collection.json')})",
         f"- [README]({public_url(f'{relpath}/README.md')})",
@@ -2102,7 +2114,7 @@ def _license_cell(doc: dict) -> str:
     if license_id not in ("other", "—"):
         return f"[{license_id}]({SPDX_BASE}{license_id}.html)"
     for link in doc.get("links") or []:
-        if link.get("rel") == "license" and link.get("href"):
+        if _is_dataset_license_link(link) and link.get("href"):
             return f"[{link.get('title') or 'License terms'}]({link['href']})"
     return license_id
 
