@@ -79,6 +79,35 @@ check("datasets.yaml" in message, f"an unknown dataset id names datasets.yaml: {
 recipe = build._check_recipe("be_wal_2022")
 check(recipe["name"] == "be_wal_2022", "a real, published recipe passes the check")
 
+# --- every recipe is a config the pinned ftwd accepts -----------------------
+# DatasetConfig.from_dict checks keys and values without reading the files a recipe
+# names (label extents are built into work/, which a fresh checkout doesn't have).
+try:
+    import yaml
+    from ftw_dataset_tools.api.config import ConfigError, DatasetConfig
+except ImportError as missing:
+    print(f"skip   recipes against ftwd: {missing.name} is not installed (uv sync)")
+else:
+    for path in sorted((ROOT / "datasets").glob("*.yaml")):
+        try:
+            config = DatasetConfig.from_dict(yaml.safe_load(path.read_text()))
+        except ConfigError as err:
+            errors.append(f"the pinned ftwd refuses datasets/{path.name}: {err}")
+            continue
+        if path.name.startswith("nl_"):
+            # RVO's buffer strips along ditches would double the boundary line beside them.
+            masks = config.stages.masks
+            check(masks.min_field_width == 3.1 and masks.drop_hidden_fields,
+                  f"datasets/{path.name} drops fields under 3.1 m wide and hidden fields: "
+                  f"{masks.min_field_width}, {masks.drop_hidden_fields}")
+    _nl = yaml.safe_load((ROOT / "datasets" / "nl_2025.yaml").read_text())
+    _nl["stages"]["masks"]["min_field_width"] = 0
+    try:
+        DatasetConfig.from_dict(_nl)
+        errors.append("ftwd accepts min_field_width: 0, so it doesn't check the key")
+    except ConfigError as err:
+        check("min_field_width" in str(err), f"ftwd's refusal names min_field_width: {err}")
+
 # --- the pin check: match, mismatch, missing install, and the override ---
 real_ftwd_pin, real_installed_ftwd = build.ftwd_pin, build.installed_ftwd
 try:
