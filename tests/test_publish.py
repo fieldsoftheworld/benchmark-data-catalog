@@ -30,6 +30,7 @@ from publish import (  # noqa: E402
     content_type_for,
     is_unchanged,
     load_config,
+    multipart_etag,
     s3_client,
     split_s3_uri,
     upload_all,
@@ -206,7 +207,30 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not is_unchanged(upload, {"other": (5, digest)}), "key mismatch")
     check(not is_unchanged(upload, {"k": (5, "0" * 32)}), "etag differs")
     check(not is_unchanged(upload, {"k": (9, digest)}), "size differs")
-    check(is_unchanged(upload, {"k": (5, "abc-2")}), "multipart: size only")
+    check(not is_unchanged(upload, {"k": (5, "abc-2")}), "an ETag of another form uploads")
+    one_part = multipart_etag(local, 16 << 20)
+    check(one_part.endswith("-1") and is_unchanged(upload, {"k": (5, one_part)}),
+          "a one-part multipart ETag matches whatever its part size was")
+
+# A multipart object of the same size is compared by its recomputed ETag, not its size:
+# boto3 uploads everything over 8 MB in parts, so size alone skipped changed data files.
+with tempfile.TemporaryDirectory() as tmp:
+    big = Path(tmp) / "big.parquet"
+    big.write_bytes(bytes(range(256)) * (20 * 4096))  # 20 MiB
+    size = big.stat().st_size
+    upload = Upload(big, "k", "application/vnd.apache.parquet")
+    etag16 = multipart_etag(big, 16 << 20)
+    etag8 = multipart_etag(big, 8 << 20)
+    check(etag16.endswith("-2") and etag8.endswith("-3"), f"part counts: {etag16} {etag8}")
+    check(is_unchanged(upload, {"k": (size, etag16)}), "same bytes in 16 MiB parts: skipped")
+    check(is_unchanged(upload, {"k": (size, f'"{etag8}"')}), "same bytes in 8 MiB parts: skipped")
+
+    big.write_bytes(b"\xff" + big.read_bytes()[1:])
+    check(big.stat().st_size == size, "the edit keeps the size")
+    check(not is_unchanged(upload, {"k": (size, etag16)}), "same size, other bytes: uploaded")
+    check(not is_unchanged(upload, {"k": (size, etag8)}), "same size, other bytes (8 MiB): uploaded")
+    check(not is_unchanged(upload, {"k": (size, "0" * 32 + "-5")}),
+          "a part count no known part size gives: uploaded")
 
 # --- the parallel upload pool ------------------------------------------
 # A fake session stands in for boto3, so this stays offline and has no

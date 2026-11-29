@@ -25,12 +25,10 @@ git-tracked copy always wins and the staged one is skipped rather than
 uploaded over it (``git_owned``). It never deletes, exactly as ``publish.py``
 never deletes.
 
-**Change detection is weaker here than it is for the catalog.**
-``is_unchanged`` compares a compound ETag on size alone, because a multipart
-ETag is not an MD5. A catalog file is small and uploads in one part, so it
-compares by hash. A multi-gigabyte partition uploads in many parts, so it
-compares by size. A truncated object of the correct size stays accepted on
-every later run. Use ``--force`` to re-upload the data and clear that state.
+``is_unchanged`` compares a multipart object by recomputing its compound ETag
+from the local file, so a staged file of the same size but other bytes is
+uploaded. That reads every same-size file once. Use ``--force`` to re-upload
+everything without reading the listing.
 """
 from __future__ import annotations
 

@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
+import publish  # noqa: E402
 import upload_data  # noqa: E402
 from upload_data import (  # noqa: E402
     PUBLISHABLE_SUFFIXES,
@@ -342,6 +343,47 @@ with tempfile.TemporaryDirectory() as tmp:
         "2 staged file(s) skipped because catalog/ owns them" in out.getvalue(),
         f"the dry run reports the skip count:\n{out.getvalue()}",
     )
+
+# --- a same-size staged file with other bytes is uploaded ----------------
+# A data file over boto3's 8 MB threshold is published in parts, and its ETag is
+# not an MD5. main() must still see that the staged bytes differ.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    write(root / "catalog/g/lu/collection.json")
+    staged = root / "staging/lu/lu_field_embeddings.parquet"
+    staged.parent.mkdir(parents=True)
+    staged.write_bytes(bytes(range(256)) * (20 * 4096))  # 20 MiB
+    published_etag = publish.multipart_etag(staged, 16 << 20)
+    size = staged.stat().st_size
+    key = "a/prefix/g/lu/lu_field_embeddings.parquet"
+    config = {
+        "write_prefix": "s3://a-bucket/a/prefix",
+        "public_base": "https://data.example.org/a/prefix",
+        "publish_dir": str(root / "catalog"),
+        "data_dir": str(root / "staging"),
+    }
+
+    def dry_run() -> str:
+        argv = sys.argv
+        sys.argv = ["upload_data.py"]
+        real_load, real_index = upload_data.load_config, upload_data.remote_index
+        upload_data.load_config = lambda *a, **k: config
+        upload_data.remote_index = lambda *a, **k: {key: (size, f'"{published_etag}"')}
+        out = io.StringIO()
+        try:
+            with redirect_stdout(out):
+                upload_data.main()
+        finally:
+            upload_data.load_config, upload_data.remote_index = real_load, real_index
+            sys.argv = argv
+        return out.getvalue()
+
+    report = dry_run()
+    check("1 file(s) staged, 0 to upload" in report, f"the published bytes are skipped:\n{report}")
+    staged.write_bytes(b"\xff" + staged.read_bytes()[1:])
+    report = dry_run()
+    check("1 file(s) staged, 1 to upload" in report and f"would upload  {key}" in report,
+          f"same size, other bytes is uploaded:\n{report}")
 
 # --- a config with no data_dir exits cleanly ----------------------------
 # main() must report the missing key via data_root's message instead of

@@ -55,8 +55,6 @@ from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
-import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -73,6 +71,7 @@ from common import (  # noqa: E402
     read_json,
     write_json,
 )
+from publish import S3_ETAG, md5, multipart_etag  # noqa: E402
 
 # Anonymous reads go straight to the bucket behind Source Cooperative's proxy, which is
 # much faster for many small objects. Writes still go through the proxy (publish.py).
@@ -142,19 +141,9 @@ def wanted(rel: str, top_level: set[str]) -> bool:
     return len(parts) == 1 and rel in top_level
 
 
-def _md5(path: Path) -> str:
-    digest = hashlib.md5()  # noqa: S324 - compared with S3 ETags, not used for security
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def is_current(path: Path, remote: Remote) -> bool:
-    """A local copy matches the published object (on size alone for multipart uploads)."""
-    if not path.is_file() or path.stat().st_size != remote.size:
-        return False
-    return "-" in remote.etag or _md5(path) == remote.etag
+    """A local copy holds the published object's bytes (see ``differs_from``)."""
+    return differs_from(path, remote) is None
 
 
 def _get(client, remote: Remote, tmp: Path) -> None:
@@ -193,20 +182,6 @@ def _asset_names(doc: dict, keys: tuple[str, ...]) -> set[str]:
 _PART_SIZES = (64 << 20, 16 << 20, 8 << 20)
 
 
-def multipart_etag(path: Path, part_size: int) -> str:
-    """The ETag S3 gives ``path`` uploaded in ``part_size`` parts: md5 of the parts' md5s."""
-    digests = []
-    with path.open("rb") as f:
-        for block in iter(lambda: f.read(part_size), b""):
-            digests.append(hashlib.md5(block).digest())  # noqa: S324 - S3's ETag, not security
-    joined = hashlib.md5(b"".join(digests)).hexdigest()  # noqa: S324
-    return f"{joined}-{len(digests)}"
-
-
-# An S3 ETag of plain MD5s: one hex digest, and the part count of a multipart upload.
-_ETAG = re.compile(r"[0-9a-f]{32}(-[1-9][0-9]*)?")
-
-
 def differs_from(path: Path, remote: Remote) -> str | None:
     """How ``path`` differs from the published object, or None when it holds its bytes.
 
@@ -217,11 +192,11 @@ def differs_from(path: Path, remote: Remote) -> str | None:
         return "is missing"
     if path.stat().st_size != remote.size:
         return f"is {path.stat().st_size:,} bytes, the published one {remote.size:,}"
-    if not _ETAG.fullmatch(remote.etag):
+    if not S3_ETAG.fullmatch(remote.etag):
         return f"cannot be compared: unexpected ETag {remote.etag}"
     digest, _, count = remote.etag.partition("-")
     if not count:
-        return None if _md5(path) == digest else "has other bytes (MD5 differs)"
+        return None if md5(path) == digest else "has other bytes (MD5 differs)"
     parts = int(count)
     sizes = [size for size in _PART_SIZES if -(-remote.size // size) == parts]
     if parts == 1:
