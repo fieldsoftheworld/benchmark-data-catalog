@@ -1,4 +1,4 @@
-# Czech — 2020 — MGRS square 34UCA
+# Czechia — 2020 — MGRS square 34UCA
 
 ## Overview
 

@@ -1,4 +1,4 @@
-# Czech — 2022 — MGRS square 34UBA
+# Czechia — 2022 — MGRS square 34UBA
 
 ## Overview
 

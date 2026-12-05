@@ -1,4 +1,4 @@
-# Czech — 2019 — MGRS square 33UXR
+# Czechia — 2019 — MGRS square 33UXR
 
 ## Overview
 

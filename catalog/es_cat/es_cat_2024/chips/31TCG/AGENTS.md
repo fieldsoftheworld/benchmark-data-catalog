@@ -1,4 +1,4 @@
-# Catalonia — 2024 — MGRS square 31TCG
+# Spain, Catalonia — 2024 — MGRS square 31TCG
 
 ## Overview
 

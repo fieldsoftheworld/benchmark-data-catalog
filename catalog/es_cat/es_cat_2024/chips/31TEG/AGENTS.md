@@ -1,4 +1,4 @@
-# Catalonia — 2024 — MGRS square 31TEG
+# Spain, Catalonia — 2024 — MGRS square 31TEG
 
 ## Overview
 

@@ -4,4 +4,4 @@ Fields of the World benchmark chips cut from the harmonized field boundary colle
 
 | Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
-| [Cambodia/Vietnam (AI4SF) with splits — 2021](https://source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021) | 2021 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021/collection.json) |
+| [Cambodia/Vietnam (AI4SF) — 2021](https://source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021) | 2021 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ai4sf_ml/ai4sf_ml_2021/collection.json) |

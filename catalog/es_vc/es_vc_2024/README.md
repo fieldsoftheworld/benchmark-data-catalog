@@ -1,58 +1,55 @@
-# Spain Valencia — 2024
+# Spain, Valencian Community — 2024
 
-Benchmark chips for Spain-VC cut from the 2024 edition of the harmonized field boundary collection es_vc.
+Benchmark chips for the Valencian Community, Spain cut from the 2024 edition of the harmonized field boundary collection es_vc.
 
 <!-- browse:start -->
-![Spain Valencia — 2024 thumbnail](https://data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/thumbnail.webp)
+![Spain, Valencian Community — 2024 thumbnail](https://data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/thumbnail.webp)
 
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/es_vc/es_vc_2024/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/items.parquet) directly.
 <!-- browse:end -->
 
 ## What is in this collection
 
-This collection holds 4,926 chips and 2,115,489 field polygons. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
-
-Chips per benchmark split:
-
-| split | chips |
-| --- | --- |
-| train | 3,983 |
-| val | 443 |
-| test | 500 |
+This collection holds 4,964 chips and 2,319,887 field polygons from the source (`es_vc_2024_fields.parquet`), 2,115,483 of which pass the class filter (`es_vc_2024_fields_filtered.parquet`) and make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
 | percentile | field coverage |
 | --- | --- |
 | 5th | 0.7% |
-| 25th | 8.2% |
-| 50th | 26.5% |
-| 75th | 55.6% |
+| 25th | 8.1% |
+| 50th | 26.4% |
+| 75th | 55.5% |
 | 95th | 83.0% |
 
 Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
-4,926 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+About the masks and the files beside them:
+
+- The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
+- `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
+
+4,964 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Crops
 
-Crops are harmonized to the EuroCrops HCAT taxonomy. The classes covering most of this collection:
+Crops are harmonized to the EuroCrops HCAT taxonomy. These classes cover most of the area of the fields that make the masks. Each share is of that whole area; together these classes cover 100.0% of it:
 
 | crop | HCAT code | share |
 | --- | --- | --- |
 | ARABLE LAND | 3301000000 | 25.9% |
 | CITRUS | 3303040000 | 23.0% |
-| ASSOCIATION OF FRUIT TREES-NUT TREES | 3303010000 | 15.6% |
-| OLIVAR – FRUIT | 3303050000 | 14.2% |
+| FRUIT TREES | 3303010000 | 15.6% |
+| OLIVE GROVE | 3303050000 | 14.2% |
 | DRIED FRUITS | 3303030000 | 12.9% |
-| DRIED FRUITS AND VINEYARD | 3303060000 | 8.5% |
+| VINEYARD | 3303060000 | 8.5% |
 
 ## Styles
 
 Ready-made map styles ship with the collection:
 
-- **Chips by split** (the default view): chips coloured by their train / val / test assignment.
-- **Field coverage**: chips shaded light to dark by the share of their area covered by fields.
+- **Field coverage** (the default view): chips shaded light to dark by the share of their area covered by fields.
 - **Dominant crop per chip**: chips coloured by the crop covering most of their field area.
 - **Crops**: fields coloured by their harmonized crop (EuroCrops HCAT).
 - **Field outlines**: every field in one colour, for reading the boundaries themselves.
@@ -60,23 +57,24 @@ Ready-made map styles ship with the collection:
 ## Provenance
 
 - [Spanish Agricultural Guarantee Fund (FEGA) of the Ministry of Agriculture, Fisheries and Food](https://www.fega.gob.es/es/PwfGcp/es/el_fega/index.jsp): producer, licensor
+- [Institut Cartogràfic Valencià, Generalitat Valenciana](https://icv.gva.es): producer, licensor
 - [Fields of the World](https://fieldsofthe.world): processor
-- License: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
+- Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
 - Source data: [Spain Valencia Crop Fields](https://source.coop/ftw/harmonized-field-data/es_vc) (harmonized field boundaries; STAC [collection.json](https://data.source.coop/ftw/harmonized-field-data/es_vc/collection.json))
 - Chips are 2 km (2,000 m) on a side
-- Splits assigned with the `block3x3` strategy, random seed 42
-- Masks rasterized at 10 m per pixel on each chip's own UTM zone grid
+- Masks rasterized at 2.5 m per pixel on each chip's own UTM zone grid
+- Field boundary lines are burned into every pixel they touch (one to two pixels wide)
 
 ## Suggested uses
 
-- Training and evaluating field boundary delineation models on the pre-assigned, reproducible split.
+- Training and evaluating field boundary delineation models against the chip label masks.
 - Comparing model performance across regions by filtering chips on `id`, which carries the grid cell each chip was cut from.
 - Sampling field polygons for crop-type work, using the harmonized HCAT codes.
 
 ## Limitations
 
 - Masks are derived from field boundaries declared for a given year; parcels that changed shape, were subdivided or merged after that declaration are not reflected.
-- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:nodata_pct` on each quarter's child item.
+- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
 - Chips on the border of the source dataset may be only partly covered by field boundaries, and empty area there means unmapped, not fieldless.
 
 ## Access

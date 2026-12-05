@@ -1,4 +1,4 @@
-# Spain Valencia — 2024 — MGRS square 31SBC
+# Spain, Valencian Community — 2024 — MGRS square 31SBC
 
 ## Overview
 

@@ -1,4 +1,4 @@
-# Spain — 2025 — MGRS square 31SCD
+# Spain, wall to wall — 2025 — MGRS square 31SCD
 
 ## Overview
 

@@ -1,4 +1,4 @@
-# Czech — 2020 — MGRS square 33UVS
+# Czechia — 2020 — MGRS square 33UVS
 
 ## Overview
 

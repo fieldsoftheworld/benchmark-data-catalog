@@ -1,4 +1,4 @@
-# India 10k with splits — 2020 — MGRS square 43PFP
+# India 10k — 2020 — MGRS square 43PFP
 
 ## Overview
 

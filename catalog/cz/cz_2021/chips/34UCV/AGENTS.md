@@ -1,4 +1,4 @@
-# Czech — 2021 — MGRS square 34UCV
+# Czechia — 2021 — MGRS square 34UCV
 
 ## Overview
 

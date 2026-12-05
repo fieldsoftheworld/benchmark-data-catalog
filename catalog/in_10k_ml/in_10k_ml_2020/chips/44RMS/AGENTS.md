@@ -1,4 +1,4 @@
-# India 10k with splits — 2020 — MGRS square 44RMS
+# India 10k — 2020 — MGRS square 44RMS
 
 ## Overview
 

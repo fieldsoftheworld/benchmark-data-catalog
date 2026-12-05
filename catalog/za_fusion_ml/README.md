@@ -4,4 +4,4 @@ Fields of the World benchmark chips cut from the harmonized field boundary colle
 
 | Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
-| [South Africa (Fusion) with splits — 2017](https://source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017) | 2017 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017/collection.json) |
+| [South Africa (Fusion) — 2017](https://source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017) | 2017 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017/collection.json) |

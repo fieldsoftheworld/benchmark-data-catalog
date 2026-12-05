@@ -6,7 +6,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 
 ![Chip locations of every collection, coloured by their admin2 split: train green, validation orange, test purple](https://data.source.coop/ftw/benchmark-data/chips/thumbnail.webp)
 
-**3,082,670 chips**, measured from the table's row count.
+**3,092,274 chips**, measured from the table's row count.
 
 ## Splits across collections
 

@@ -1,4 +1,4 @@
-# Spain Valencia — 2024 — MGRS square 30SXK
+# Spain, Valencian Community — 2024 — MGRS square 30SXK
 
 ## Overview
 

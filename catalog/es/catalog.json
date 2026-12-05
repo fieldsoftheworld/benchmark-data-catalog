@@ -9,7 +9,7 @@
   "title": "Spain Declared Crops (Cultivos Declarados SIGPAC)",
   "description": "Fields of the World benchmark collections cut from the harmonized field boundary collection Spain Declared Crops (Cultivos Declarados SIGPAC) (es), one per year. Train, validation and test splits for every chip are in the chips table of the all-chips collection (chips/chips.parquet).",
   "version": "2.0.0-alpha.1",
-  "updated": "2026-11-25T04:45:57Z",
+  "updated": "2026-12-04T14:21:11Z",
   "links": [
     {
       "rel": "root",
@@ -37,19 +37,19 @@
       "rel": "via",
       "href": "https://source.coop/ftw/harmonized-field-data/es",
       "type": "text/html",
-      "title": "Source field boundary collection"
+      "title": "Spain Declared Crops (Cultivos Declarados SIGPAC)"
     },
     {
       "rel": "child",
       "href": "./es_2025/collection.json",
       "type": "application/json",
-      "title": "Spain \u2014 2025"
+      "title": "Spain, wall to wall \u2014 2025"
     },
     {
       "rel": "child",
       "href": "./es_po_2025/collection.json",
       "type": "application/json",
-      "title": "Spain \u2014 2025"
+      "title": "Spain, presence only \u2014 2025"
     }
   ]
 }

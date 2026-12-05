@@ -10,15 +10,7 @@ Open this collection in the [data browser](https://browser.portolan-sdi.org/#/ex
 
 ## What is in this collection
 
-This collection holds 13,066 chips and 408,201 field polygons. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
-
-Chips per benchmark split:
-
-| split | chips |
-| --- | --- |
-| train | 10,447 |
-| val | 1,299 |
-| test | 1,320 |
+This collection holds 13,120 chips and 429,259 field polygons from the source (`lv_2022_fields.parquet`), 408,201 of which pass the class filter, 1,138 left out because they lie under other fields, leaving 407,063 (`lv_2022_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
@@ -26,37 +18,44 @@ How much of a chip is mapped field, as a distribution over the chips (`field_cov
 | --- | --- |
 | 5th | 1.1% |
 | 25th | 11.1% |
-| 50th | 26.5% |
+| 50th | 26.6% |
 | 75th | 45.3% |
-| 95th | 72.9% |
+| 95th | 72.8% |
 
 Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
-13,066 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+About the masks and the files beside them:
+
+- The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
+- `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
+- `instance_labels` (`<chip>_instance_labels.json`): maps each instance mask value (`instance_value`) to its field's id (`field_id`), and to its crop (`crop_value`) when the masks were built with a crop column. With a crop column every chip has one. Without, only chips whose field ids could not be the mask values (repeated or unusable ids, or a field in separate pieces) have one, and their values are numbered from 1.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids, but not in `<chip>_instance_labels.json`.
+- 1,138 fields were left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of each lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has them.
+
+13,120 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Crops
 
-Crops are harmonized to the EuroCrops HCAT taxonomy. The classes covering most of this collection:
+Crops are harmonized to the EuroCrops HCAT taxonomy. These classes cover most of the area of the fields that make the masks. Each share is of that whole area; together these classes cover 88.6% of it:
 
 | crop | HCAT code | share |
 | --- | --- | --- |
-| Permanent grasslands | 3302000000 | 32.2% |
-| Wheat winter | 3301010101 | 29.6% |
-| Rape winter | 3301060401 | 9.5% |
-| Grasses not elsewhere specified or included | 3301090200 | 7.9% |
-| Wheat in summer with grass or legume sowing | 3301010102 | 5.9% |
-| Oats | 3301010500 | 5.4% |
-| Barley summer | 3301010402 | 3.7% |
-| Rye | 3301010300 | 2.3% |
-| Buckwheat | 3301150200 | 1.9% |
-| Field beans | 3301020100 | 1.6% |
+| Permanent grasslands | 3302000000 | 28.5% |
+| Wheat winter | 3301010101 | 26.2% |
+| Rape winter | 3301060401 | 8.4% |
+| Mixture of grasses or fodder grasses sown on arable land | 3301090200 | 7.0% |
+| Wheat summer | 3301010102 | 5.2% |
+| Oats | 3301010500 | 4.8% |
+| Barley summer | 3301010402 | 3.3% |
+| Rye | 3301010300 | 2.1% |
+| Buckwheat | 3301150200 | 1.7% |
+| Field beans | 3301020100 | 1.4% |
 
 ## Styles
 
 Ready-made map styles ship with the collection:
 
-- **Chips by split** (the default view): chips coloured by their train / val / test assignment.
-- **Field coverage**: chips shaded light to dark by the share of their area covered by fields.
+- **Field coverage** (the default view): chips shaded light to dark by the share of their area covered by fields.
 - **Dominant crop per chip**: chips coloured by the crop covering most of their field area.
 - **Crops**: fields coloured by their harmonized crop (EuroCrops HCAT).
 - **Field outlines**: every field in one colour, for reading the boundaries themselves.
@@ -65,22 +64,22 @@ Ready-made map styles ship with the collection:
 
 - [Rural Support Service Republic of Latvia (Lauku atbalsta dienests)](https://www.lad.gov.lv/lv/lauku-registra-dati): producer, licensor
 - [Fields of the World](https://fieldsofthe.world): processor
-- License: [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html)
+- Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html)
 - Source data: [Latvia Lauki Parcels](https://source.coop/ftw/harmonized-field-data/lv) (harmonized field boundaries; STAC [collection.json](https://data.source.coop/ftw/harmonized-field-data/lv/collection.json))
 - Chips are 2 km (2,000 m) on a side
-- Splits assigned with the `block3x3` strategy, random seed 42
-- Masks rasterized at 10 m per pixel on each chip's own UTM zone grid
+- Masks rasterized at 2.5 m per pixel on each chip's own UTM zone grid
+- Field boundary lines are burned into every pixel they touch (one to two pixels wide)
 
 ## Suggested uses
 
-- Training and evaluating field boundary delineation models on the pre-assigned, reproducible split.
+- Training and evaluating field boundary delineation models against the chip label masks.
 - Comparing model performance across regions by filtering chips on `id`, which carries the grid cell each chip was cut from.
 - Sampling field polygons for crop-type work, using the harmonized HCAT codes.
 
 ## Limitations
 
 - Masks are derived from field boundaries declared for a given year; parcels that changed shape, were subdivided or merged after that declaration are not reflected.
-- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:nodata_pct` on each quarter's child item.
+- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
 - Chips on the border of the source dataset may be only partly covered by field boundaries, and empty area there means unmapped, not fieldless.
 
 ## Access

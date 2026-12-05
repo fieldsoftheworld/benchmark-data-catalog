@@ -1,4 +1,4 @@
-# Spain Balearic Islands — 2024 — MGRS square 31SDD
+# Spain, Balearic Islands — 2024 — MGRS square 31SDD
 
 ## Overview
 

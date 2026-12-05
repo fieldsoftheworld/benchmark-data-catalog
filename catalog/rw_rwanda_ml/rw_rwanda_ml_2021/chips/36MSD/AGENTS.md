@@ -1,4 +1,4 @@
-# Rwanda with splits — 2021 — MGRS square 36MSD
+# Rwanda — 2021 — MGRS square 36MSD
 
 ## Overview
 

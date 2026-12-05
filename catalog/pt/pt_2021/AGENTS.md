@@ -5,9 +5,9 @@
 Benchmark chips for Portugal cut from the 2021 edition of the harmonized field boundary collection pt.
 
 
-It contains 20,329 chips and 2,483,868 field polygons. Chips are pre-assigned to benchmark splits (train 16,177, val 2,088, test 2,064).
+It contains 20,401 chips and 4,882,078 field polygons from the source (`pt_2021_fields.parquet`), 2,483,868 of which pass the class filter, 57 left out because they lie under other fields, leaving 2,483,811 (`pt_2021_fields_filtered.parquet`) that make the masks.
 
-Licensed [License](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply).
+Field polygon license: [No conditions to access and use (INSPIRE)](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply).
 
 ## Accessing the data
 
@@ -18,11 +18,17 @@ The collection ships these files alongside `collection.json`:
 | file | what it is |
 | --- | --- |
 | `pt_2021_fields.parquet` | Field boundary polygons |
-| `pt_2021_fields_filtered.parquet` | Field polygons after the class filter |
+| `pt_2021_fields_filtered.parquet` | Field polygons the masks were drawn from |
 | `pt_2021_boundary_lines.parquet` | Field boundary lines |
 | `pt_2021_chips.parquet` | Chip definitions with field coverage |
 | `pt_2021_field_embeddings.parquet` | Per-field embedding statistics (AlphaEarth Foundations, OlmoEarth v1.3) |
 | `items.parquet` | STAC items in GeoParquet format (collection mirror) |
+| `chips.pmtiles` | Chips (PMTiles) |
+| `fields.pmtiles` | Field boundaries (PMTiles) |
+| `styles/field-coverage.json` | Field coverage |
+| `styles/dominant-crop.json` | Dominant crop per chip |
+| `styles/crops.json` | Crops |
+| `styles/outline.json` | Field outlines |
 
 Query them with DuckDB from inside the collection directory, so the relative paths below resolve:
 
@@ -43,20 +49,23 @@ Columns in the chips table:
 - `hcat_dominant_name_en`: English name for hcat_dominant_code
 - `hcat_dominant_pct`: share of the chip's field area under the dominant crop
 - `hcat_top`: the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)
-- `admin0_iso3`: ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK
-- `admin0_name`: country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
-- `admin1_name`: first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
-- `admin2_name`: second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
-- `split`: which benchmark split the chip belongs to (train / val / test)
+- `admin0_iso3`: ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK
+- `admin0_name`: country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
+- `admin1_name`: first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
+- `admin2_name`: second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
 - `geometry`: the chip footprint, a square polygon in EPSG:4326
 - `bbox`: bounding box of the chip footprint
 
+Columns in the fields table set by FTW (the rest come from the source):
+
+- `id`: field identifier, unique in this table. Where the source repeated an id, identical rows were kept once, the parts of one field were merged into one row, and of several declarations for the same polygon one was kept (one the class filter includes, if the build has one); any other rows sharing an id became `<id>_1`, `<id>_2` and so on. An id ending in `~<n>` (`115462620~1`) came so from the source, which numbered rows it gave one id; those are separate fields here
+
 FTW properties on each STAC item:
 
-- `ftw:admin0_iso3`: ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK
-- `ftw:admin0_name`: country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
-- `ftw:admin1_name`: first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
-- `ftw:admin2_name`: second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)
+- `ftw:admin0_iso3`: ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK
+- `ftw:admin0_name`: country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
+- `ftw:admin1_name`: first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
+- `ftw:admin2_name`: second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)
 - `ftw:calendar_year`: calendar year of the crop cycle the chip documents
 - `ftw:field_coverage_pct`: percent of the chip's area covered by mapped field polygons
 - `ftw:hcat_dominant_code`: EuroCrops HCAT code of the crop covering most of the chip's fields
@@ -64,9 +73,17 @@ FTW properties on each STAC item:
 - `ftw:hcat_dominant_pct`: share of the chip's field area under the dominant crop
 - `ftw:hcat_top`: the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)
 - `ftw:imagery_modes`: imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both
+- `ftw:imagery_year`: mosaic year used
 - `ftw:mosaic_requested_year`: mosaic year the selection asked for
+- `ftw:mosaic_tile`: quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)
 - `ftw:mosaic_year`: mosaic year used
-- `ftw:split`: which benchmark split the chip belongs to (train / val / test)
+- `ftw:nodata_pct`: share of the chip (0-100) the quarter's mosaic has no data for
+- `ftw:q1_nodata_pct`: share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)
+- `ftw:q2_nodata_pct`: share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)
+- `ftw:q3_nodata_pct`: share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)
+- `ftw:q4_nodata_pct`: share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)
+- `ftw:season`: which crop-calendar window (or mosaic quarter) a child imagery item covers
+- `ftw:source`: satellite mission the imagery came from
 - `ftw:summer_harvest_day`: WorldCereal crop calendar: summer crops' end of season, day of year
 - `ftw:summer_planting_day`: WorldCereal crop calendar: summer crops' start of season, day of year
 - `ftw:winter_harvest_day`: WorldCereal crop calendar: winter crops' end of season, day of year
@@ -74,27 +91,26 @@ FTW properties on each STAC item:
 
 Label rasters available as item assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
+About the masks and the files beside them:
+
+- Masks are 2.5 m per pixel, with field boundary lines burned into every pixel they touch (one to two pixels wide).
+- The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
+- `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
+- `instance_labels` (`<chip>_instance_labels.json`): maps each instance mask value (`instance_value`) to its field's id (`field_id`), and to its crop (`crop_value`) when the masks were built with a crop column. With a crop column every chip has one. Without, only chips whose field ids could not be the mask values (repeated or unusable ids, or a field in separate pieces) have one, and their values are numbered from 1.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids, but not in `<chip>_instance_labels.json`.
+- 57 fields were left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of each lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has them.
+
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 22.7% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 22.6% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
-- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:nodata_pct` on each quarter's child item.
-- Respect the pre-assigned splits: they are spatially blocked, so resampling chips at random leaks information between train and test.
+- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
 
 ## Example queries
 
 Every query below was run against this collection when this file was written; the `-- result:` lines are its first rows. Run them from the collection directory.
-
-### Chips per split
-
-```sql
-SELECT "ftw:split" AS split, count(*) AS chips FROM read_parquet('items.parquet') GROUP BY 1 ORDER BY 1;
--- result: test | 2064
--- result: train | 16177
--- result: val | 2088
-```
 
 ### Chips with the highest field coverage
 
@@ -110,15 +126,16 @@ SELECT id, field_coverage_pct FROM read_parquet('pt_2021_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_2021_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: PERMANENT PASTURES | 11423
--- result: OLIVE VALLEY | 2720
--- result: CORN | 1297
+-- result: PERMANENT PASTURES | 11451
+-- result: OLIVE VALLEY | 2745
+-- result: CORN | 1302
 -- result: ... 7 more rows
 ```
 
 ### Field polygons intersecting one chip
 
 ```sql
+INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('pt_2021_fields.parquet') f, (SELECT geometry FROM read_parquet('pt_2021_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
 -- result: 121
 ```
@@ -140,4 +157,4 @@ JOIN read_parquet('pt_2021_field_embeddings.parquet') e USING (id) LIMIT 5;
 
 ## Related collections
 
-The field boundaries here come from [Source field boundary collection](https://data.source.coop/ftw/harmonized-field-data/pt/collection.json); consult it for the original attributes, licensing terms and update cadence.
+The field boundaries here come from [Field boundaries for Portugal](https://data.source.coop/ftw/harmonized-field-data/pt/collection.json); consult it for the original attributes, licensing terms and update cadence.

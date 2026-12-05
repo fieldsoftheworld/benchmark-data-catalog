@@ -1,4 +1,4 @@
-# Lithuania - Eurocrops 2021 — 2021 — MGRS square 34VEH
+# Lithuania (EuroCrops) — 2021 — MGRS square 34VEH
 
 ## Overview
 

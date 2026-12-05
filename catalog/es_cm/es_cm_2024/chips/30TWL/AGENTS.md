@@ -1,4 +1,4 @@
-# Spain Castilla-La Mancha — 2024 — MGRS square 30TWL
+# Spain, Castilla-La Mancha — 2024 — MGRS square 30TWL
 
 ## Overview
 

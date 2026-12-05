@@ -1,4 +1,4 @@
-# Czech — 2024 — MGRS square 34UBV
+# Czechia — 2024 — MGRS square 34UBV
 
 ## Overview
 
