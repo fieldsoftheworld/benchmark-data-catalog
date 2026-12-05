@@ -4,4 +4,4 @@ Fields of the World benchmark chips cut from the harmonized field boundary colle
 
 | Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
-| [Lithuania - Eurocrops 2021 — 2021](https://source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021) | 2021 | [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021/collection.json) |
+| [Lithuania (EuroCrops) — 2021](https://source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021) | 2021 | [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021/collection.json) |

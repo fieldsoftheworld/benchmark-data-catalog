@@ -10,15 +10,7 @@ Open this collection in the [data browser](https://browser.portolan-sdi.org/#/ex
 
 ## What is in this collection
 
-This collection holds 7,141 chips and 94,053 field polygons. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
-
-Chips per benchmark split:
-
-| split | chips |
-| --- | --- |
-| train | 5,692 |
-| val | 734 |
-| test | 715 |
+This collection holds 7,141 chips and 94,053 field polygons from the source (`lacuna_2021_fields.parquet`), 3 left out because they lie under other fields, leaving 94,050 (`lacuna_2021_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
@@ -32,36 +24,42 @@ How much of a chip is mapped field, as a distribution over the chips (`field_cov
 
 Every chip carries these label rasters as STAC assets: `semantic_2class_mask`, `semantic_3class_mask`.
 
-7,135 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+About the masks and the files beside them:
+
+- The labels are presence-only: they mark fields that exist, not where fields are absent. In the semantic masks, value 3 (`unknown`) marks every pixel that is not a labelled field or boundary line: it may or may not be a field. Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background.
+- `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
+- 3 fields were left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of each lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has them.
+
+7,141 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Styles
 
 Ready-made map styles ship with the collection:
 
-- **Chips by split** (the default view): chips coloured by their train / val / test assignment.
-- **Field coverage**: chips shaded light to dark by the share of their area covered by fields.
+- **Field coverage** (the default view): chips shaded light to dark by the share of their area covered by fields.
 - **Field outlines**: every field in one colour, for reading the boundaries themselves.
 
 ## Provenance
 
 - [Agricultural Impacts Research Group, Clark University](https://github.com/agroimpacts/lacunalabels): producer, licensor
 - [Fields of the World](https://fieldsofthe.world): processor
-- License: [License](https://go.planet.com/nicfi-pla-2024)
+- Field polygon license: [Non-commercial use only (Planet NICFI Participant License Agreement 2024)](https://go.planet.com/nicfi-pla-2024)
 - Source data: [Mapping Africa: crop field boundary labels for Africa, 2017-2023](https://source.coop/ftw/harmonized-field-data/lacuna) (harmonized field boundaries; STAC [collection.json](https://data.source.coop/ftw/harmonized-field-data/lacuna/collection.json))
 - Chips are 2 km (2,000 m) on a side
-- Splits assigned with the `block3x3` strategy, random seed 42
-- Masks rasterized at 10 m per pixel on each chip's own UTM zone grid
+- Masks rasterized at 2.5 m per pixel on each chip's own UTM zone grid
+- Field boundary lines are burned into every pixel they touch (one to two pixels wide)
 
 ## Suggested uses
 
-- Training and evaluating field boundary delineation models on the pre-assigned, reproducible split.
+- Training and evaluating field boundary delineation models against the chip label masks.
 - Comparing model performance across regions by filtering chips on `id`, which carries the grid cell each chip was cut from.
 
 ## Limitations
 
-- Masks are derived from field boundaries declared for a given year; parcels that changed shape, were subdivided or merged after that declaration are not reflected.
-- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:nodata_pct` on each quarter's child item.
-- Chips on the border of the source dataset may be only partly covered by field boundaries, and empty area there means unmapped, not fieldless.
+- Masks are derived from field outlines mapped for a given year, such as fields digitised over imagery. They hold only the fields that were mapped: a field that was missed, or that changed after it was mapped, is not reflected.
+- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
+- The labels say where fields are, not where they are not, so unlabelled area in any chip, not only at the edge of the source dataset, may or may not be field.
 
 ## Access
 

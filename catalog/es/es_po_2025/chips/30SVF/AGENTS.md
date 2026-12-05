@@ -1,4 +1,4 @@
-# Spain — 2025 — MGRS square 30SVF
+# Spain, presence only — 2025 — MGRS square 30SVF
 
 ## Overview
 

@@ -1,4 +1,4 @@
-# Czech — 2020 — MGRS square 33UUR
+# Czechia — 2020 — MGRS square 33UUR
 
 ## Overview
 

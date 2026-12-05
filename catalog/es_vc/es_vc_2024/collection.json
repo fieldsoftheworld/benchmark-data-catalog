@@ -2,7 +2,7 @@
   "type": "Collection",
   "id": "es_vc_2024",
   "stac_version": "1.1.0",
-  "description": "Benchmark chips for Spain-VC cut from the 2024 edition of the harmonized field boundary collection es_vc.\n",
+  "description": "Benchmark chips for the Valencian Community, Spain cut from the 2024 edition of the harmonized field boundary collection es_vc.\n",
   "links": [
     {
       "rel": "root",
@@ -13,7 +13,7 @@
       "rel": "via",
       "href": "https://source.coop/ftw/harmonized-field-data/es_vc",
       "type": "text/html",
-      "title": "Source field boundary collection"
+      "title": "Spain Valencia Crop Fields"
     },
     {
       "rel": "derived_from",
@@ -169,6 +169,7 @@
   "stac_extensions": [
     "https://stac-extensions.github.io/file/v2.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
     "https://stac-extensions.github.io/render/v2.0.0/schema.json",
     "https://stac-extensions.github.io/version/v1.2.0/schema.json",
     "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
@@ -187,21 +188,73 @@
       "roles": [
         "labels"
       ],
-      "title": "Binary semantic mask (field/background)"
+      "title": "Binary semantic mask (field/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        }
+      ]
     },
     "semantic_3class_mask": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
         "labels"
       ],
-      "title": "3-class semantic mask (field/boundary/background)"
+      "title": "3-class semantic mask (field/boundary/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        },
+        {
+          "value": 2,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "Field boundary line",
+          "color_hint": "D55E00"
+        }
+      ]
     },
     "decode_boundary_mask": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
         "labels"
       ],
-      "title": "DECODE field boundary mask"
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        }
+      ]
     },
     "decode_distance_mask": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
@@ -237,6 +290,14 @@
         "data"
       ],
       "title": "Q4 quarterly mosaic imagery"
+    },
+    "field_boundaries": {
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "labels",
+        "data"
+      ],
+      "title": "Field outlines clipped to the chip"
     },
     "thumbnail": {
       "type": "image/webp",
@@ -291,15 +352,8 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-11-16T03:03:15Z",
+  "updated": "2026-12-01T01:44:36Z",
   "version": "2.0.0-alpha.1",
-  "ftw:split_type": "block3x3",
-  "ftw:split_seed": 42,
-  "ftw:split_percents": [
-    80,
-    10,
-    10
-  ],
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
     "instance",
@@ -308,21 +362,21 @@
     "decode_boundary",
     "decode_distance"
   ],
-  "ftw:mask_resolution_m": 10.0,
+  "ftw:mask_resolution_m": 2.5,
   "ftw:presence_only": false,
   "ftw:min_coverage_pct": 0.01,
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "48aa27ca520103cbc198ca1e4e0f11c26c52979e",
+    "ftwd_git_commit": "3022fe2939f0afe39eb2944e0a3c9856e2da5d16",
     "config_schema_version": 1,
-    "generated_at": "2026-11-06T10:52:39.087985+00:00",
+    "generated_at": "2026-12-01T01:22:59.830097+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/es_vc/year=2024/es_vc-2024.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/es_vc/collection.json",
       "sha256": "73bd4778ca6785d5a99701fd37eb60c5c9240daf7c7e24c1047e3f24c92812bf",
       "size": 1031454550,
-      "fetched_at": "2026-11-06T10:52:54.251906Z"
+      "fetched_at": null
     },
     "config": {
       "fields_file": "https://data.source.coop/ftw/harmonized-field-data/es_vc/year=2024/es_vc-2024.parquet",
@@ -331,6 +385,7 @@
       "year": 2024,
       "skip_reproject": false,
       "source_via": "https://data.source.coop/ftw/harmonized-field-data/es_vc/collection.json",
+      "source_title": "Spain Valencia Crop Fields",
       "stages": {
         "chips": {
           "min_coverage": 0.01,
@@ -342,20 +397,13 @@
           "grid_source": null,
           "crop_stats": true,
           "land_cover": false,
+          "admin_names": true,
+          "field_embeddings": true,
           "coverage_batch_size": 2000
         },
         "scale": {
           "percent": 100.0,
           "min_blocks_per_square": 1
-        },
-        "splits": {
-          "split_type": "block3x3",
-          "split_percents": [
-            80,
-            10,
-            10
-          ],
-          "random_seed": 42
         },
         "masks": {
           "mask_types": [
@@ -365,13 +413,14 @@
             "decode_boundary",
             "decode_distance"
           ],
-          "resolution": 10.0,
-          "workers": null,
+          "resolution": 2.5,
+          "workers": 16,
           "presence_only": false,
           "class_filter": "filters/es_uso_filter.yaml",
           "skip_existing": true,
           "crop_column": null,
-          "utm": true
+          "utm": true,
+          "field_vectors": true
         },
         "select_images": {
           "enabled": true,
@@ -412,8 +461,8 @@
         }
       },
       "metadata": {
-        "title": "Spain Valencia \u2014 2024",
-        "description": "Benchmark chips for Spain-VC cut from the 2024 edition of the harmonized field boundary collection es_vc.\n",
+        "title": "Spain, Valencian Community \u2014 2024",
+        "description": "Benchmark chips for the Valencian Community, Spain cut from the 2024 edition of the harmonized field boundary collection es_vc.\n",
         "license": "CC-BY-4.0",
         "license_url": null,
         "version": "2.0.0-alpha.1",
@@ -432,6 +481,14 @@
               "licensor"
             ],
             "url": "https://www.fega.gob.es/es/PwfGcp/es/el_fega/index.jsp"
+          },
+          {
+            "name": "Institut Cartogr\u00e0fic Valenci\u00e0, Generalitat Valenciana",
+            "roles": [
+              "producer",
+              "licensor"
+            ],
+            "url": "https://icv.gva.es"
           },
           {
             "name": "Fields of the World",
@@ -470,25 +527,14 @@
           "EP",
           "\u00010"
         ],
-        "source": "datasets/filters/es_uso_filter.yaml",
+        "source": "filters/es_uso_filter.yaml",
         "column_aliases": [
           "crop_code"
         ]
       }
-    },
-    "backfills": [
-      {
-        "steps": [
-          "admin_names",
-          "field_embeddings"
-        ],
-        "ftwd_version": "0.1.0",
-        "ftwd_git_commit": "ddf06f29477deb77415f34e84187fa35873c4814",
-        "generated_at": "2026-11-16T03:02:49.304633+00:00"
-      }
-    ]
+    }
   },
-  "title": "Spain Valencia \u2014 2024",
+  "title": "Spain, Valencian Community \u2014 2024",
   "extent": {
     "spatial": {
       "bbox": [
@@ -526,6 +572,14 @@
       "url": "https://www.fega.gob.es/es/PwfGcp/es/el_fega/index.jsp"
     },
     {
+      "name": "Institut Cartogr\u00e0fic Valenci\u00e0, Generalitat Valenciana",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://icv.gva.es"
+    },
+    {
       "name": "Fields of the World",
       "roles": [
         "processor"
@@ -545,7 +599,7 @@
       "href": "./es_vc_2024_fields.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Field boundary polygons",
-      "file:size": 1059091126,
+      "file:size": 1081904614,
       "table:columns": [
         {
           "name": "metrics:area",
@@ -560,7 +614,7 @@
         {
           "name": "crop:name_en",
           "type": "varchar",
-          "description": "Crop name in English. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "English name for crop:code"
         },
         {
           "name": "id",
@@ -585,7 +639,7 @@
         {
           "name": "crop:name",
           "type": "varchar",
-          "description": "Crop name in the original language. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "the source's own name for crop:code, in its language"
         },
         {
           "name": "admin_province_code",
@@ -608,7 +662,7 @@
           "description": "The bounding box of the field. Per-feature covering column (GeoParquet 1.1), in the source CRS. ([spec](https://github.com/fiboa/specification/blob/main/core/README.md))"
         }
       ],
-      "table:row_count": 2319893,
+      "table:row_count": 2319887,
       "roles": [
         "data"
       ],
@@ -618,7 +672,7 @@
       "href": "./es_vc_2024_fields_filtered.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Field polygons after the class filter",
-      "file:size": 847322402,
+      "file:size": 847300464,
       "table:columns": [
         {
           "name": "metrics:area",
@@ -633,7 +687,7 @@
         {
           "name": "crop:name_en",
           "type": "varchar",
-          "description": "Crop name in English. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "English name for crop:code"
         },
         {
           "name": "id",
@@ -658,7 +712,7 @@
         {
           "name": "crop:name",
           "type": "varchar",
-          "description": "Crop name in the original language. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "the source's own name for crop:code, in its language"
         },
         {
           "name": "admin_province_code",
@@ -681,7 +735,7 @@
           "description": "The bounding box of the field. Per-feature covering column (GeoParquet 1.1), in the source CRS. ([spec](https://github.com/fiboa/specification/blob/main/core/README.md))"
         }
       ],
-      "table:row_count": 2115489,
+      "table:row_count": 2115483,
       "roles": [
         "data"
       ],
@@ -691,7 +745,7 @@
       "href": "./es_vc_2024_boundary_lines.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Field boundary lines",
-      "file:size": 847249894,
+      "file:size": 847244819,
       "table:columns": [
         {
           "name": "metrics:area",
@@ -706,7 +760,7 @@
         {
           "name": "crop:name_en",
           "type": "varchar",
-          "description": "Crop name in English. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "English name for crop:code"
         },
         {
           "name": "id",
@@ -731,7 +785,7 @@
         {
           "name": "crop:name",
           "type": "varchar",
-          "description": "Crop name in the original language. ([spec](https://github.com/fiboa/crop-extension/blob/main/README.md))"
+          "description": "the source's own name for crop:code, in its language"
         },
         {
           "name": "admin_province_code",
@@ -754,7 +808,7 @@
           "description": "The bounding box of the field. Per-feature covering column (GeoParquet 1.1), in the source CRS. ([spec](https://github.com/fiboa/specification/blob/main/core/README.md))"
         }
       ],
-      "table:row_count": 2115489,
+      "table:row_count": 2115483,
       "roles": [
         "data"
       ],
@@ -764,7 +818,7 @@
       "href": "./es_vc_2024_chips.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Chip definitions with field coverage",
-      "file:size": 539115,
+      "file:size": 542205,
       "table:columns": [
         {
           "name": "gzd",
@@ -807,29 +861,24 @@
           "description": "the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)"
         },
         {
-          "name": "split",
-          "type": "varchar",
-          "description": "which benchmark split the chip belongs to (train / val / test)"
-        },
-        {
           "name": "admin0_iso3",
           "type": "varchar",
-          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
         },
         {
           "name": "admin0_name",
           "type": "varchar",
-          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "admin1_name",
           "type": "varchar",
-          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "admin2_name",
           "type": "varchar",
-          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "geometry",
@@ -842,262 +891,18 @@
           "description": "bounding box of the chip footprint"
         }
       ],
-      "table:row_count": 4926,
+      "table:row_count": 4964,
       "roles": [
         "data"
       ],
-      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop, administrative unit and the benchmark split it is assigned to."
-    },
-    "items": {
-      "href": "./items.parquet",
-      "type": "application/vnd.apache.parquet",
-      "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 4968513,
-      "table:columns": [
-        {
-          "name": "type",
-          "type": "varchar",
-          "description": "STAC object type; always \"Feature\" for an item."
-        },
-        {
-          "name": "stac_version",
-          "type": "varchar",
-          "description": "The STAC specification version this item conforms to."
-        },
-        {
-          "name": "stac_extensions",
-          "type": "varchar[]",
-          "description": "Schema URIs of the STAC extensions and the Portolan profile this item declares."
-        },
-        {
-          "name": "id",
-          "type": "varchar",
-          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
-        },
-        {
-          "name": "ftw:admin2_name",
-          "type": "varchar",
-          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
-        },
-        {
-          "name": "ftw:admin1_name",
-          "type": "varchar",
-          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
-        },
-        {
-          "name": "links",
-          "type": "struct",
-          "description": "This item's STAC links (root, parent, collection and related items)."
-        },
-        {
-          "name": "assets",
-          "type": "struct",
-          "description": "This item's STAC assets (imagery and label masks), keyed by asset name."
-        },
-        {
-          "name": "collection",
-          "type": "varchar",
-          "description": "Id of the STAC collection this item belongs to."
-        },
-        {
-          "name": "datetime",
-          "type": "timestamp with time zone",
-          "description": "The item's nominal date/time (STAC common metadata)."
-        },
-        {
-          "name": "start_datetime",
-          "type": "timestamp with time zone",
-          "description": "Start of the item's temporal extent, for an item spanning a range rather than an instant."
-        },
-        {
-          "name": "end_datetime",
-          "type": "timestamp with time zone",
-          "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
-        },
-        {
-          "name": "ftw:calendar_year",
-          "type": "bigint",
-          "description": "calendar year of the crop cycle the chip documents"
-        },
-        {
-          "name": "ftw:split",
-          "type": "varchar",
-          "description": "which benchmark split the chip belongs to (train / val / test)"
-        },
-        {
-          "name": "ftw:field_coverage_pct",
-          "type": "double",
-          "description": "percent of the chip's area covered by mapped field polygons"
-        },
-        {
-          "name": "ftw:hcat_dominant_code",
-          "type": "bigint",
-          "description": "EuroCrops HCAT code of the crop covering most of the chip's fields"
-        },
-        {
-          "name": "ftw:hcat_dominant_name_en",
-          "type": "varchar",
-          "description": "English name for hcat_dominant_code"
-        },
-        {
-          "name": "ftw:hcat_dominant_pct",
-          "type": "double",
-          "description": "share of the chip's field area under the dominant crop"
-        },
-        {
-          "name": "ftw:hcat_top",
-          "type": "struct",
-          "description": "the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)"
-        },
-        {
-          "name": "renders",
-          "type": "struct",
-          "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
-        },
-        {
-          "name": "ftw:summer_planting_day",
-          "type": "bigint",
-          "description": "WorldCereal crop calendar: summer crops' start of season, day of year"
-        },
-        {
-          "name": "ftw:summer_harvest_day",
-          "type": "bigint",
-          "description": "WorldCereal crop calendar: summer crops' end of season, day of year"
-        },
-        {
-          "name": "ftw:winter_planting_day",
-          "type": "bigint",
-          "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
-        },
-        {
-          "name": "ftw:winter_harvest_day",
-          "type": "bigint",
-          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
-        },
-        {
-          "name": "ftw:mosaic_requested_year",
-          "type": "bigint",
-          "description": "mosaic year the selection asked for"
-        },
-        {
-          "name": "ftw:mosaic_year",
-          "type": "bigint",
-          "description": "mosaic year used"
-        },
-        {
-          "name": "ftw:imagery_modes",
-          "type": "varchar[]",
-          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
-        },
-        {
-          "name": "ftw:admin0_iso3",
-          "type": "varchar",
-          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK"
-        },
-        {
-          "name": "ftw:admin0_name",
-          "type": "varchar",
-          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
-        },
-        {
-          "name": "bbox",
-          "type": "struct",
-          "description": "bounding box of the chip footprint"
-        },
-        {
-          "name": "geometry",
-          "type": "geometry",
-          "description": "the chip footprint, a square polygon in EPSG:4326"
-        }
-      ],
-      "table:row_count": 4926,
-      "roles": [
-        "collection-mirror"
-      ],
-      "description": "Every chip's STAC item, mirrored into one GeoParquet file (STAC-GeoParquet) so the collection can be queried without walking the catalog tree."
-    },
-    "chips_tiles": {
-      "href": "./chips.pmtiles",
-      "type": "application/vnd.pmtiles",
-      "title": "Chips (PMTiles)",
-      "roles": [
-        "visual"
-      ],
-      "file:size": 1607427,
-      "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
-    },
-    "fields_tiles": {
-      "href": "./fields.pmtiles",
-      "type": "application/vnd.pmtiles",
-      "title": "Field boundaries (PMTiles)",
-      "roles": [
-        "visual"
-      ],
-      "file:size": 315145363,
-      "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
-    },
-    "style-split": {
-      "href": "./styles/split.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Chips by split",
-      "roles": [
-        "style",
-        "default"
-      ],
-      "file:size": 911,
-      "description": "MapLibre style: chips coloured by their train / validation / test split assignment.",
-      "file:checksum": "12207d2f55eeb4f3b905a163d927eb2d777dfa062846a643f161d67c4d34fae56416"
-    },
-    "style-field-coverage": {
-      "href": "./styles/field-coverage.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Field coverage",
-      "roles": [
-        "style"
-      ],
-      "file:size": 1076,
-      "description": "MapLibre style: chips shaded by the share of their area covered by mapped fields.",
-      "file:checksum": "1220d86fc846d0e01bf338e07da44523761a644c33e9877276da88347fc92f75a778"
-    },
-    "style-dominant-crop": {
-      "href": "./styles/dominant-crop.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Dominant crop per chip",
-      "roles": [
-        "style"
-      ],
-      "file:size": 1724,
-      "description": "MapLibre style: chips coloured by the crop covering most of their field area.",
-      "file:checksum": "12202012511858b0d85d8d61c094acae1edc2f0e36c45a9e0fe538a0dadeb72bc712"
-    },
-    "style-crops": {
-      "href": "./styles/crops.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Crops",
-      "roles": [
-        "style"
-      ],
-      "file:size": 1744,
-      "description": "MapLibre style: fields coloured by their harmonized crop (EuroCrops HCAT).",
-      "file:checksum": "1220d0fe46bf171a7c16e8fed7a205a1e9422920d8398b99458c4635ef71fe5acfb3"
-    },
-    "style-outline": {
-      "href": "./styles/outline.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Field outlines",
-      "roles": [
-        "style"
-      ],
-      "file:size": 710,
-      "description": "MapLibre style: every field in one colour, for reading the boundaries themselves.",
-      "file:checksum": "1220c7a6adf8ed71e599460251c125f995485142287a3ddbdcf29053cc39e1269c88"
+      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
     },
     "field_embeddings": {
       "href": "./es_vc_2024_field_embeddings.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Per-field embedding statistics (AlphaEarth Foundations, OlmoEarth v1.3)",
       "description": "Mean and standard deviation of each embedding dimension over each field's pixels, for 2024; joins onto the fields by `id`. AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, CC-BY-4.0 (source of the aef_* columns). OlmoEarth v1.3 embeddings by Ai2 (Allen Institute for AI), OlmoEarth Artifact License, including its Section 2 use restrictions (source of the olmoearth_* columns).",
-      "file:size": 2082060046,
+      "file:size": 2081904534,
       "table:columns": [
         {
           "name": "id",
@@ -1145,7 +950,7 @@
           "description": "Population standard deviation of each OlmoEarth v1.3 embedding dimension (first 64 of 128) over the field's pixels."
         }
       ],
-      "table:row_count": 2319893,
+      "table:row_count": 2319887,
       "ftw:embedding_products": [
         "aef",
         "olmoearth"
@@ -1153,6 +958,284 @@
       "roles": [
         "data"
       ]
+    },
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "STAC items in GeoParquet format (collection mirror)",
+      "file:size": 6005512,
+      "table:columns": [
+        {
+          "name": "type",
+          "type": "varchar",
+          "description": "STAC object type; always \"Feature\" for an item."
+        },
+        {
+          "name": "stac_version",
+          "type": "varchar",
+          "description": "The STAC specification version this item conforms to."
+        },
+        {
+          "name": "stac_extensions",
+          "type": "varchar[]",
+          "description": "Schema URIs of the STAC extensions and the Portolan profile this item declares."
+        },
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
+        },
+        {
+          "name": "links",
+          "type": "struct",
+          "description": "This item's STAC links (root, parent, collection and related items)."
+        },
+        {
+          "name": "assets",
+          "type": "struct",
+          "description": "This item's STAC assets (imagery and label masks), keyed by asset name."
+        },
+        {
+          "name": "collection",
+          "type": "varchar",
+          "description": "Id of the STAC collection this item belongs to."
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp with time zone",
+          "description": "The item's nominal date/time (STAC common metadata)."
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp with time zone",
+          "description": "Start of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "end_datetime",
+          "type": "timestamp with time zone",
+          "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "ftw:calendar_year",
+          "type": "bigint",
+          "description": "calendar year of the crop cycle the chip documents"
+        },
+        {
+          "name": "ftw:field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "ftw:hcat_dominant_code",
+          "type": "bigint",
+          "description": "EuroCrops HCAT code of the crop covering most of the chip's fields"
+        },
+        {
+          "name": "ftw:hcat_dominant_name_en",
+          "type": "varchar",
+          "description": "English name for hcat_dominant_code"
+        },
+        {
+          "name": "ftw:hcat_dominant_pct",
+          "type": "double",
+          "description": "share of the chip's field area under the dominant crop"
+        },
+        {
+          "name": "ftw:hcat_top",
+          "type": "struct",
+          "description": "the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)"
+        },
+        {
+          "name": "ftw:admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "ftw:admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "renders",
+          "type": "struct",
+          "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
+        },
+        {
+          "name": "portolan:render_order",
+          "type": "varchar[]",
+          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
+        },
+        {
+          "name": "ftw:summer_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' start of season, day of year"
+        },
+        {
+          "name": "ftw:summer_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:winter_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
+        },
+        {
+          "name": "ftw:winter_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        },
+        {
+          "name": "ftw:nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the quarter's mosaic has no data for"
+        },
+        {
+          "name": "ftw:mosaic_tile",
+          "type": "varchar",
+          "description": "quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)"
+        },
+        {
+          "name": "ftw:season",
+          "type": "varchar",
+          "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        }
+      ],
+      "table:row_count": 24820,
+      "roles": [
+        "collection-mirror"
+      ],
+      "description": "Every chip's STAC item, mirrored into one GeoParquet file (STAC-GeoParquet) so the collection can be queried without walking the catalog tree."
+    },
+    "chips_tiles": {
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 1581914,
+      "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
+    },
+    "fields_tiles": {
+      "href": "./fields.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Field boundaries (PMTiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 314788217,
+      "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
+    },
+    "style-field-coverage": {
+      "href": "./styles/field-coverage.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Field coverage",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 1076,
+      "description": "MapLibre style: chips shaded by the share of their area covered by mapped fields.",
+      "file:checksum": "1220d86fc846d0e01bf338e07da44523761a644c33e9877276da88347fc92f75a778"
+    },
+    "style-dominant-crop": {
+      "href": "./styles/dominant-crop.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Dominant crop per chip",
+      "roles": [
+        "style"
+      ],
+      "file:size": 1630,
+      "description": "MapLibre style: chips coloured by the crop covering most of their field area.",
+      "file:checksum": "1220e40c6bb5485c860440798c32e6a9e5636d99da8fe17f2a91855eae41d181b093"
+    },
+    "style-crops": {
+      "href": "./styles/crops.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Crops",
+      "roles": [
+        "style"
+      ],
+      "file:size": 1650,
+      "description": "MapLibre style: fields coloured by their harmonized crop (EuroCrops HCAT).",
+      "file:checksum": "1220186e0112016a4e324973d3b218e0d6291cdf768c19d3f3c318dc4ae397126c92"
+    },
+    "style-outline": {
+      "href": "./styles/outline.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Field outlines",
+      "roles": [
+        "style"
+      ],
+      "file:size": 710,
+      "description": "MapLibre style: every field in one colour, for reading the boundaries themselves.",
+      "file:checksum": "1220c7a6adf8ed71e599460251c125f995485142287a3ddbdcf29053cc39e1269c88"
     },
     "thumbnail": {
       "href": "./thumbnail.webp",
@@ -1162,8 +1245,8 @@
       ],
       "title": "Spain Valencia \u2014 2024 \u2014 Field outlines",
       "description": "Preview image of the collection rendered with its default map style.",
-      "file:size": 244312,
-      "file:checksum": "1220fdb527cffc29ef0cf9a7bc495e07f3574199e360b32b13175932e295cc90eb39"
+      "file:size": 244214,
+      "file:checksum": "122002bca772ee2f2228ced1c7bebc183398d5ce0db6b3834e8e133f785c47f72d9e"
     }
   }
 }

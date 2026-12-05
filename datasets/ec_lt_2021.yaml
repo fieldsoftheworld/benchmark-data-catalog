@@ -15,18 +15,18 @@ metadata:
   description: >
     Benchmark chips for Lithuania cut from the 2021 edition of the
     harmonized field boundary collection ec_lt.
-  # NMA's geoportal.lt record: "Tik nekomerciniam naudojimui (Non-commercial use only)", copyright.
-  license: other
-  license_url: "https://www.geoportal.lt/metadata-catalog/catalog/search/resource/details.page?uuid=%7B7AF3F5B2-DC58-4EC5-916C-813E994B2DCF%7D"
+  # EuroCrops redistributes the data under CC-BY-SA-4.0 and asks to also credit the national source
+  # (fiboa/cli#363: the fiboa maintainers keep the redistributor's licence).
+  license: CC-BY-SA-4.0
   version: 2.0.0-alpha.1
-  attribution: "Nacionalinė mokėjimo agentūra prie Žemės ūkio ministerijos"
+  attribution: "EuroCrops; Nacionalinė mokėjimo agentūra prie Žemės ūkio ministerijos"
   keywords: [field-boundaries, benchmark, ec_lt, 2021]
   providers:
     - name: "Nacionalinė mokėjimo agentūra prie Žemės ūkio ministerijos"
-      roles: [producer, licensor]
+      roles: [producer]
       url: "https://www.geoportal.lt/geoportal/nacionaline-mokejimo-agentura-prie-zemes-ukio-ministerijos#savedSearchId={56542726-DC0B-461E-A32C-3E9A4A693E27}&collapsed=true"
     - name: "EuroCrops"
-      roles: [processor]
+      roles: [processor, licensor]
       url: https://github.com/maja601/EuroCrops
     - name: "Fields of the World"
       roles: [processor]

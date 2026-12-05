@@ -12,13 +12,13 @@
     {
       "rel": "license",
       "href": "https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply",
-      "title": "License"
+      "title": "No conditions to access and use (INSPIRE)"
     },
     {
       "rel": "via",
       "href": "https://source.coop/ftw/harmonized-field-data/pt",
       "type": "text/html",
-      "title": "Source field boundary collection"
+      "title": "Field boundaries for Portugal"
     },
     {
       "rel": "derived_from",
@@ -374,6 +374,14 @@
       ],
       "title": "Q4 quarterly mosaic imagery"
     },
+    "field_boundaries": {
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "labels",
+        "data"
+      ],
+      "title": "Field outlines clipped to the chip"
+    },
     "thumbnail": {
       "type": "image/webp",
       "roles": [
@@ -427,15 +435,8 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-11-21T17:12:56Z",
+  "updated": "2026-12-01T04:04:07Z",
   "version": "2.0.0-alpha.1",
-  "ftw:split_type": "block3x3",
-  "ftw:split_seed": 42,
-  "ftw:split_percents": [
-    80,
-    10,
-    10
-  ],
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
     "instance",
@@ -444,21 +445,21 @@
     "decode_boundary",
     "decode_distance"
   ],
-  "ftw:mask_resolution_m": 10.0,
+  "ftw:mask_resolution_m": 2.5,
   "ftw:presence_only": false,
   "ftw:min_coverage_pct": 0.01,
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "e1c4ed27c547daf8648e39112113baaf335de4d0",
+    "ftwd_git_commit": "3022fe2939f0afe39eb2944e0a3c9856e2da5d16",
     "config_schema_version": 1,
-    "generated_at": "2026-11-21T16:50:45.629925+00:00",
+    "generated_at": "2026-12-01T03:29:47.534906+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/pt/year=2021/pt-2021.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/pt/collection.json",
       "sha256": "948f071bedeca6509683b0562d3dbca2b96549fea59ea1543cf36e5126464890",
       "size": 1720145451,
-      "fetched_at": "2026-11-20T20:40:29.055901Z"
+      "fetched_at": null
     },
     "config": {
       "fields_file": "https://data.source.coop/ftw/harmonized-field-data/pt/year=2021/pt-2021.parquet",
@@ -467,6 +468,7 @@
       "year": 2021,
       "skip_reproject": false,
       "source_via": "https://data.source.coop/ftw/harmonized-field-data/pt/collection.json",
+      "source_title": "Field boundaries for Portugal",
       "stages": {
         "chips": {
           "min_coverage": 0.01,
@@ -486,15 +488,6 @@
           "percent": 100.0,
           "min_blocks_per_square": 1
         },
-        "splits": {
-          "split_type": "block3x3",
-          "split_percents": [
-            80,
-            10,
-            10
-          ],
-          "random_seed": 42
-        },
         "masks": {
           "mask_types": [
             "instance",
@@ -503,13 +496,16 @@
             "decode_boundary",
             "decode_distance"
           ],
-          "resolution": 10.0,
-          "workers": null,
+          "resolution": 2.5,
+          "workers": 16,
           "presence_only": false,
           "class_filter": "filters/portugal_filter.yaml",
           "skip_existing": true,
           "crop_column": null,
-          "utm": true
+          "utm": true,
+          "field_vectors": true,
+          "drop_hidden_fields": true,
+          "hidden_field_share": 0.95
         },
         "select_images": {
           "enabled": true,
@@ -555,7 +551,7 @@
         "license": "other",
         "license_url": "https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply",
         "version": "2.0.0-alpha.1",
-        "attribution": "IPAP - Instituto de Financiamento da Agricultura e Pescas",
+        "attribution": "IFAP - Instituto de Financiamento da Agricultura e Pescas",
         "keywords": [
           "field-boundaries",
           "benchmark",
@@ -564,7 +560,7 @@
         ],
         "providers": [
           {
-            "name": "IPAP - Instituto de Financiamento da Agricultura e Pescas",
+            "name": "IFAP - Instituto de Financiamento da Agricultura e Pescas",
             "roles": [
               "producer",
               "licensor"
@@ -884,7 +880,7 @@
   ],
   "providers": [
     {
-      "name": "IPAP - Instituto de Financiamento da Agricultura e Pescas",
+      "name": "IFAP - Instituto de Financiamento da Agricultura e Pescas",
       "roles": [
         "producer",
         "licensor"
@@ -978,8 +974,8 @@
     "fields_filtered": {
       "href": "./pt_2021_fields_filtered.parquet",
       "type": "application/vnd.apache.parquet",
-      "title": "Field polygons after the class filter",
-      "file:size": 1122683701,
+      "title": "Field polygons the masks were drawn from",
+      "file:size": 1154658646,
       "table:columns": [
         {
           "name": "id",
@@ -1037,7 +1033,8 @@
           "description": "The bounding box of the field. Per-feature covering column (GeoParquet 1.1), in the source CRS. ([spec](https://github.com/fiboa/specification/blob/main/core/README.md))"
         }
       ],
-      "table:row_count": 2483868,
+      "table:row_count": 2483811,
+      "ftw:hidden_fields_dropped": 57,
       "roles": [
         "data"
       ],
@@ -1047,7 +1044,7 @@
       "href": "./pt_2021_boundary_lines.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Field boundary lines",
-      "file:size": 1122431664,
+      "file:size": 1122407706,
       "table:columns": [
         {
           "name": "id",
@@ -1105,7 +1102,7 @@
           "description": "The bounding box of the field. Per-feature covering column (GeoParquet 1.1), in the source CRS. ([spec](https://github.com/fiboa/specification/blob/main/core/README.md))"
         }
       ],
-      "table:row_count": 2483868,
+      "table:row_count": 2483811,
       "roles": [
         "data"
       ],
@@ -1115,7 +1112,7 @@
       "href": "./pt_2021_chips.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Chip definitions with field coverage",
-      "file:size": 2209972,
+      "file:size": 2217652,
       "table:columns": [
         {
           "name": "gzd",
@@ -1160,27 +1157,22 @@
         {
           "name": "admin0_iso3",
           "type": "varchar",
-          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
         },
         {
           "name": "admin0_name",
           "type": "varchar",
-          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "admin1_name",
           "type": "varchar",
-          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "admin2_name",
           "type": "varchar",
-          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
-        },
-        {
-          "name": "split",
-          "type": "varchar",
-          "description": "which benchmark split the chip belongs to (train / val / test)"
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "geometry",
@@ -1193,11 +1185,11 @@
           "description": "bounding box of the chip footprint"
         }
       ],
-      "table:row_count": 20329,
+      "table:row_count": 20401,
       "roles": [
         "data"
       ],
-      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop, administrative unit and the benchmark split it is assigned to."
+      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
     },
     "field_embeddings": {
       "href": "./pt_2021_field_embeddings.parquet",
@@ -1265,7 +1257,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 22431477,
+      "file:size": 23122420,
       "table:columns": [
         {
           "name": "type",
@@ -1333,11 +1325,6 @@
           "description": "calendar year of the crop cycle the chip documents"
         },
         {
-          "name": "ftw:split",
-          "type": "varchar",
-          "description": "which benchmark split the chip belongs to (train / val / test)"
-        },
-        {
           "name": "ftw:field_coverage_pct",
           "type": "double",
           "description": "percent of the chip's area covered by mapped field polygons"
@@ -1361,6 +1348,26 @@
           "name": "ftw:hcat_top",
           "type": "struct",
           "description": "the crops covering the chip's field area, as {code, name_en, pct} entries ordered by share (top 5)"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
         },
         {
           "name": "renders",
@@ -1403,24 +1410,49 @@
           "description": "bounding box of the chip footprint"
         },
         {
+          "name": "ftw:nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the quarter's mosaic has no data for"
+        },
+        {
+          "name": "ftw:mosaic_tile",
+          "type": "varchar",
+          "description": "quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)"
+        },
+        {
+          "name": "ftw:season",
+          "type": "varchar",
+          "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
           "name": "ftw:admin0_iso3",
           "type": "varchar",
-          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
         },
         {
           "name": "ftw:admin0_name",
           "type": "varchar",
-          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "ftw:admin1_name",
           "type": "varchar",
-          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "ftw:admin2_name",
           "type": "varchar",
-          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024)"
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
           "name": "geometry",
@@ -1428,7 +1460,7 @@
           "description": "the chip footprint, a square polygon in EPSG:4326"
         }
       ],
-      "table:row_count": 20329,
+      "table:row_count": 102005,
       "roles": [
         "collection-mirror"
       ],
@@ -1441,7 +1473,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 6121376,
+      "file:size": 6005985,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {
@@ -1451,27 +1483,16 @@
       "roles": [
         "visual"
       ],
-      "file:size": 361159403,
+      "file:size": 361170390,
       "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
-    },
-    "style-split": {
-      "href": "./styles/split.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Chips by split",
-      "roles": [
-        "style",
-        "default"
-      ],
-      "file:size": 911,
-      "description": "MapLibre style: chips coloured by their train / validation / test split assignment.",
-      "file:checksum": "12207d2f55eeb4f3b905a163d927eb2d777dfa062846a643f161d67c4d34fae56416"
     },
     "style-field-coverage": {
       "href": "./styles/field-coverage.json",
       "type": "application/vnd.mapbox.style+json",
       "title": "Field coverage",
       "roles": [
-        "style"
+        "style",
+        "default"
       ],
       "file:size": 1076,
       "description": "MapLibre style: chips shaded by the share of their area covered by mapped fields.",
@@ -1484,9 +1505,9 @@
       "roles": [
         "style"
       ],
-      "file:size": 2214,
+      "file:size": 2238,
       "description": "MapLibre style: chips coloured by the crop covering most of their field area.",
-      "file:checksum": "12200674de97e194e945cd0008a42c5ce3bcb97747cf6afbdbf272cefc4576a2d6b1"
+      "file:checksum": "1220ff080f513aea0a35d3d1201bd9e109ce89c4df2a630d2e283b93e5b2cabcdd50"
     },
     "style-crops": {
       "href": "./styles/crops.json",
@@ -1495,9 +1516,9 @@
       "roles": [
         "style"
       ],
-      "file:size": 2258,
+      "file:size": 2270,
       "description": "MapLibre style: fields coloured by their harmonized crop (EuroCrops HCAT).",
-      "file:checksum": "12202bf6a2bbc964d1abc81e2d8d1f85fbe22a48bcfce9ad0ad0b341e3e64832d61c"
+      "file:checksum": "1220988db8a96d37044e0c19de283dfd43bc6765b59c43a15455568b7c3d8131ef67"
     },
     "style-outline": {
       "href": "./styles/outline.json",
@@ -1518,8 +1539,8 @@
       ],
       "title": "Portugal \u2014 2021 \u2014 Field outlines",
       "description": "Preview image of the collection rendered with its default map style.",
-      "file:size": 305440,
-      "file:checksum": "12203118b1e036c7f35e236bd2bdc92e0a2ad2c6fddcd0941f564667da3964a95023"
+      "file:size": 305430,
+      "file:checksum": "1220c3b44ae693df0cb091f431e4494e1c5198a53d97d2e1e9c6d42ca769e171ef82"
     }
   }
 }

@@ -4,4 +4,4 @@ Fields of the World benchmark chips cut from the harmonized field boundary colle
 
 | Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
-| [India 10k with splits — 2020](https://source.coop/ftw/benchmark-data/in_10k_ml/in_10k_ml_2020) | 2020 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/in_10k_ml/in_10k_ml_2020/collection.json) |
+| [India 10k — 2020](https://source.coop/ftw/benchmark-data/in_10k_ml/in_10k_ml_2020) | 2020 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/in_10k_ml/in_10k_ml_2020/collection.json) |

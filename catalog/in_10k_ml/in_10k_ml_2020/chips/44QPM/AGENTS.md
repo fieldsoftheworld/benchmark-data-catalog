@@ -1,4 +1,4 @@
-# India 10k with splits — 2020 — MGRS square 44QPM
+# India 10k — 2020 — MGRS square 44QPM
 
 ## Overview
 

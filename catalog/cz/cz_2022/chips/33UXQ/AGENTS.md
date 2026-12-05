@@ -1,4 +1,4 @@
-# Czech — 2022 — MGRS square 33UXQ
+# Czechia — 2022 — MGRS square 33UXQ
 
 ## Overview
 

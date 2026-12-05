@@ -4,4 +4,4 @@ Fields of the World benchmark chips cut from the harmonized field boundary colle
 
 | Collection | Year | Field polygon license | Browse |
 | --- | --- | --- | --- |
-| [Spain Valencia — 2024](https://source.coop/ftw/benchmark-data/es_vc/es_vc_2024) | 2024 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/collection.json) |
+| [Spain, Valencian Community — 2024](https://source.coop/ftw/benchmark-data/es_vc/es_vc_2024) | 2024 | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/es_vc/es_vc_2024/collection.json) |

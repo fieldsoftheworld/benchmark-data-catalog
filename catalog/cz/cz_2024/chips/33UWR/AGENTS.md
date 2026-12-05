@@ -1,4 +1,4 @@
-# Czech — 2024 — MGRS square 33UWR
+# Czechia — 2024 — MGRS square 33UWR
 
 ## Overview
 

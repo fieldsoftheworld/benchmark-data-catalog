@@ -1,4 +1,4 @@
-# Czech — 2023 — MGRS square 33UVR
+# Czechia — 2023 — MGRS square 33UVR
 
 ## Overview
 

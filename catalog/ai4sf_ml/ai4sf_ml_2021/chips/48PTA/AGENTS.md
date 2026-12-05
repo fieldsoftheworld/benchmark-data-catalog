@@ -1,4 +1,4 @@
-# Cambodia/Vietnam (AI4SF) with splits — 2021 — MGRS square 48PTA
+# Cambodia/Vietnam (AI4SF) — 2021 — MGRS square 48PTA
 
 ## Overview
 

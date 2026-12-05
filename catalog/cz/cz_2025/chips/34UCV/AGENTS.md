@@ -1,4 +1,4 @@
-# Czech — 2025 — MGRS square 34UCV
+# Czechia — 2025 — MGRS square 34UCV
 
 ## Overview
 

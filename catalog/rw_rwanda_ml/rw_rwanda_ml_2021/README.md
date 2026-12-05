@@ -1,66 +1,63 @@
-# Rwanda with splits — 2021
+# Rwanda — 2021
 
 Benchmark chips for Rwanda cut from the 2021 edition of the harmonized field boundary collection rw_rwanda_ml.
 
 <!-- browse:start -->
-![Rwanda with splits — 2021 thumbnail](https://data.source.coop/ftw/benchmark-data/rw_rwanda_ml/rw_rwanda_ml_2021/thumbnail.webp)
+![Rwanda — 2021 thumbnail](https://data.source.coop/ftw/benchmark-data/rw_rwanda_ml/rw_rwanda_ml_2021/thumbnail.webp)
 
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/rw_rwanda_ml/rw_rwanda_ml_2021/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/rw_rwanda_ml/rw_rwanda_ml_2021/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/rw_rwanda_ml/rw_rwanda_ml_2021/items.parquet) directly.
 <!-- browse:end -->
 
 ## What is in this collection
 
-This collection holds 73 chips and 1,532 field polygons. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
-
-Chips per benchmark split:
-
-| split | chips |
-| --- | --- |
-| train | 58 |
-| val | 7 |
-| test | 8 |
+This collection holds 72 chips and 1,532 field polygons (`rw_rwanda_ml_2021_fields.parquet`), all of them used for the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
 | percentile | field coverage |
 | --- | --- |
-| 5th | 0.3% |
-| 25th | 2.6% |
-| 50th | 8.6% |
-| 75th | 18.9% |
+| 5th | 0.4% |
+| 25th | 2.9% |
+| 50th | 8.8% |
+| 75th | 19.1% |
 | 95th | 33.7% |
 
 Every chip carries these label rasters as STAC assets: `semantic_2class_mask`, `semantic_3class_mask`.
 
-73 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+About the masks and the files beside them:
+
+- In the semantic masks, value 3 (`unknown`) marks pixels outside the label extent that are not a labelled field or boundary line: they may or may not be fields. Inside the extent, such pixels are background (0). Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background.
+- `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
+
+72 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Styles
 
 Ready-made map styles ship with the collection:
 
-- **Chips by split** (the default view): chips coloured by their train / val / test assignment.
-- **Field coverage**: chips shaded light to dark by the share of their area covered by fields.
+- **Field coverage** (the default view): chips shaded light to dark by the share of their area covered by fields.
 - **Field outlines**: every field in one colour, for reading the boundaries themselves.
 
 ## Provenance
 
 - [NASA Harvest](https://source.coop/nasa/rwanda-field-boundary-competition): producer, licensor
 - [Fields of the World](https://fieldsofthe.world): processor
-- License: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
+- Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html)
 - Source data: [Rwanda Crop Field Boundaries with splits](https://source.coop/ftw/harmonized-field-data/rw_rwanda_ml) (harmonized field boundaries; STAC [collection.json](https://data.source.coop/ftw/harmonized-field-data/rw_rwanda_ml/collection.json))
 - Chips are 2 km (2,000 m) on a side
-- Splits assigned with the `block3x3` strategy, random seed 42
-- Masks rasterized at 10 m per pixel on each chip's own UTM zone grid
+- Masks rasterized at 2.5 m per pixel on each chip's own UTM zone grid
+- Field boundary lines are burned into every pixel they touch (one to two pixels wide)
 
 ## Suggested uses
 
-- Training and evaluating field boundary delineation models on the pre-assigned, reproducible split.
+- Training and evaluating field boundary delineation models against the chip label masks.
 - Comparing model performance across regions by filtering chips on `id`, which carries the grid cell each chip was cut from.
 
 ## Limitations
 
 - Masks are derived from field boundaries declared for a given year; parcels that changed shape, were subdivided or merged after that declaration are not reflected.
-- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:nodata_pct` on each quarter's child item.
+- Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
 - Chips on the border of the source dataset may be only partly covered by field boundaries, and empty area there means unmapped, not fieldless.
 
 ## Access

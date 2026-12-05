@@ -1,4 +1,4 @@
-# Spain — 2025 — MGRS square 29SPC
+# Spain, presence only — 2025 — MGRS square 29SPC
 
 ## Overview
 

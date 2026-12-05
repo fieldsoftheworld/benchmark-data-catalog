@@ -1,4 +1,4 @@
-# Czech — 2022 — MGRS square 33UYR
+# Czechia — 2022 — MGRS square 33UYR
 
 ## Overview
 

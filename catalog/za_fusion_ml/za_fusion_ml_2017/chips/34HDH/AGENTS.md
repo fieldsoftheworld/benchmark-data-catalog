@@ -1,4 +1,4 @@
-# South Africa (Fusion) with splits — 2017 — MGRS square 34HDH
+# South Africa (Fusion) — 2017 — MGRS square 34HDH
 
 ## Overview
 

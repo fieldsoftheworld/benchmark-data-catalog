@@ -1,4 +1,4 @@
-# Czech — 2021 — MGRS square 33UWQ
+# Czechia — 2021 — MGRS square 33UWQ
 
 ## Overview
 

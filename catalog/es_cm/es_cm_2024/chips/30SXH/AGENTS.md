@@ -1,4 +1,4 @@
-# Spain Castilla-La Mancha — 2024 — MGRS square 30SXH
+# Spain, Castilla-La Mancha — 2024 — MGRS square 30SXH
 
 ## Overview
 
