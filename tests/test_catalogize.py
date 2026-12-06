@@ -42,6 +42,7 @@ from pathlib import Path
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
+import rustac
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -2059,6 +2060,87 @@ with tempfile.TemporaryDirectory() as tmp:
     check(found == {Path("styles/outline.json"), Path("styles/crops.json"), Path("styles/field-coverage.json"),
                     Path("styles/dominant-crop.json")},
           f"only styles/<name>.json hrefs count, absolute ones too: {found}")
+
+# A partial update (tools/add_chips.py): staging holds only the added chip c, the chips
+# parquet lists a (kept) and c, and the published items.parquet has a and b (dropped),
+# each with an imagery child item. items.parquet is a's published rows plus c's staged
+# JSON, in _item_documents' order; b goes, children and all.
+def feature(item_id: str, square: str, *, parent_url: bool) -> dict:
+    parent = (public_url(f"be_wal/be_wal_2022/chips/{square}/catalog.json") if parent_url
+              else "../catalog.json")
+    return {"type": "Feature", "stac_version": "1.1.0", "id": item_id,
+            "geometry": {"type": "Point", "coordinates": [5.0, 50.0]}, "bbox": [5.0, 50.0, 5.0, 50.0],
+            "properties": {"datetime": "2022-06-01T00:00:00Z"},
+            "links": [{"rel": "parent", "href": parent, "type": "application/json"}],
+            "assets": {"mask": {"href": f"./{item_id}_mask.tif", "type": "image/tiff"}}}
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    staging, catalog = Path(tmp) / "staging", Path(tmp) / "catalog"
+    staged = staging / "be_wal_2022"
+    write_json(catalog / "be_wal" / "be_wal_2022" / "collection.json", {})
+    chips = ["ftw-31UFS0002", "ftw-31UFS0004", "ftw-31UGS0002"]  # a, b, c
+    staged.mkdir(parents=True)
+    pq.write_table(pa.table({"id": [chips[0], chips[2]]}), str(staged / "be_wal_2022_chips.parquet"))
+    published = [feature(f"{c}_2022{suffix}", c[4:9], parent_url=True)
+                 for c in chips[:2] for suffix in ("", "_q1_s2")]
+    carry = Path(tmp) / "published_items.parquet"
+    rustac.write_sync(str(carry), published, format="parquet")
+    c_dir = staged / "chips" / "31UGS" / f"{chips[2]}_2022"
+    for suffix in ("", "_q1_s2"):
+        write_json(c_dir / f"{chips[2]}_2022{suffix}.json", feature(f"{chips[2]}_2022{suffix}", "31UGS",
+                                                                     parent_url=False))
+    write_json(staged / "items.parquet.json", {})  # not under chips/: ignored
+    out = catalogize.rewrite_items_parquet("be_wal_2022", staging=staging, catalog=catalog, carry=carry)
+    rows = duckdb.sql(f"SELECT id, links FROM read_parquet('{out}')").fetchall()
+    check([r[0] for r in rows] == ["ftw-31UFS0002_2022", "ftw-31UFS0002_2022_q1_s2",
+                                   "ftw-31UGS0002_2022", "ftw-31UGS0002_2022_q1_s2"],
+          f"carried rows of the kept chip, then the staged chip, the dropped one gone: {[r[0] for r in rows]}")
+    staged_parent = [link["href"] for link in rows[2][1] if link["rel"] == "parent"]
+    check(staged_parent == [public_url("be_wal/be_wal_2022/chips/31UGS/catalog.json")],
+          f"the staged item's links are made public as in a full rebuild: {staged_parent}")
+    check(catalogize._chip_dir_name("ftw-31UFS0002_2022_q1_s2", {"ftw-31UFS0002"}) == "ftw-31UFS0002_2022",
+          "a child item's chip directory is the longest prefix naming a listed chip")
+    check(catalogize._chip_dir_name("ftw-31UFS0004_2022", {"ftw-31UFS0002"}) is None,
+          "an item of a chip the chips parquet does not list has no directory")
+
+    # catalogize refuses to rebuild items.parquet without the carry while an update is open.
+    real_work = catalogize.ADD_CHIPS_WORK
+    catalogize.ADD_CHIPS_WORK = Path(tmp) / "work"
+    try:
+        (Path(tmp) / "work" / "be_wal_2022" / "published").mkdir(parents=True)
+        (Path(tmp) / "work" / "be_wal_2022" / "published" / "items.parquet").write_bytes(b"")
+        catalogize._check_partial_update("be_wal_2022", None, staging)  # another staging: no refusal
+        try:
+            catalogize._check_partial_update("be_wal_2022", None)
+            check(False, "a rebuild without --carry-items during a partial update is refused")
+        except SystemExit as exc:
+            check("--carry-items" in str(exc), f"the refusal names --carry-items: {exc}")
+        catalogize._check_partial_update("be_wal_2022", carry)  # with the carry it goes ahead
+    finally:
+        catalogize.ADD_CHIPS_WORK = real_work
+
+# A chip with no staged directory keeps the imagery child links its sub-catalog lists;
+# a staged chip's are recomputed from staging.
+with tempfile.TemporaryDirectory() as tmp:
+    square_dir = Path(tmp) / "31UFS"
+    kept, added = "ftw-31UFS0002_2022", "ftw-31UFS0004_2022"
+    write_json(square_dir / added / f"{added}.json", {"type": "Feature", "id": added})
+    write_json(square_dir / added / f"{added}_q2_s2.json", {"type": "Feature", "id": f"{added}_q2_s2"})
+    doc = {"links": [
+        {"rel": "root", "href": "../../../../catalog.json"},
+        {"rel": "item", "href": f"./{kept}/{kept}.json"},
+        {"rel": "item", "href": f"./{added}/{added}.json"},
+        {"rel": "item", "href": f"./{kept}/{kept}_q1_s2.json", "title": f"{kept}_q1_s2"},
+        {"rel": "item", "href": f"./{added}/{added}_stale_s2.json"},
+        {"rel": "parent", "href": "../../collection.json"},
+    ]}
+    chip_links = catalogize._add_child_item_links(doc, square_dir)
+    hrefs = [link["href"] for link in doc["links"]]
+    check(len(chip_links) == 2, f"two chips: {chip_links}")
+    check(hrefs == ["../../../../catalog.json", f"./{kept}/{kept}.json", f"./{added}/{added}.json",
+                    f"./{kept}/{kept}_q1_s2.json", f"./{added}/{added}_q2_s2.json", "../../collection.json"],
+          f"the unstaged chip keeps its child link, the staged one's come from staging: {hrefs}")
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))
