@@ -66,24 +66,6 @@
     },
     {
       "rel": "child",
-      "href": "./chips/33CWM/catalog.json",
-      "type": "application/json",
-      "title": "33CWM"
-    },
-    {
-      "rel": "child",
-      "href": "./chips/33CXM/catalog.json",
-      "type": "application/json",
-      "title": "33CXM"
-    },
-    {
-      "rel": "child",
-      "href": "./chips/33CXN/catalog.json",
-      "type": "application/json",
-      "title": "33CXN"
-    },
-    {
-      "rel": "child",
       "href": "./chips/33UUB/catalog.json",
       "type": "application/json",
       "title": "33UUB"
@@ -291,6 +273,24 @@
       "href": "./chips/33VXL/catalog.json",
       "type": "application/json",
       "title": "33VXL"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33WWM/catalog.json",
+      "type": "application/json",
+      "title": "33WWM"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33WXM/catalog.json",
+      "type": "application/json",
+      "title": "33WXM"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33WXN/catalog.json",
+      "type": "application/json",
+      "title": "33WXN"
     },
     {
       "rel": "child",
@@ -622,7 +622,7 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-01T04:42:29Z",
+  "updated": "2026-12-06T07:08:00Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
@@ -1111,7 +1111,7 @@
       "href": "./se_2017_chips.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Chip definitions with field coverage",
-      "file:size": 3508580,
+      "file:size": 3507912,
       "table:columns": [
         {
           "name": "gzd",
@@ -1256,7 +1256,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 36416447,
+      "file:size": 36409690,
       "table:columns": [
         {
           "name": "type",
@@ -1472,7 +1472,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 12688754,
+      "file:size": 12688723,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {

@@ -48,3 +48,14 @@ rather than a claim about the current state of `catalog/`.
   - Masks agree with recorded coverage (r >= 0.998 on 600 random chips per
     dataset), every class is covered by its filter, and splits are about
     80/10/10 in 3x3 blocks.
+- **se band W ids (2026-12-06)**: FTW grid v0.2 gave 18 cells in Västerbotten band C
+  instead of W (`ftw-33CWM6472` for `ftw-33WWM6472`; same digits and geometry), so 68
+  chips of se_2017..se_2025 carried them. They were renamed in place, not rebuilt: a
+  rebuild on grid v0.3 drops 25 other published chips (the border-chip step is sensitive
+  to the grid's row order) and adds one. The chips files, `items.parquet`, `chips.pmtiles`
+  and the 17 square sub-catalogs (33CWM, 33CXM, 33CXN to 33WWM, 33WXM, 33WXN) were
+  rewritten with the new ids; every other value, and every mask, image and field file, is
+  unchanged. The rasters and per-chip field files of the 68 chips stay in EPSG:32733 (UTM
+  33S with a 10,000 km false northing), which places them correctly; a v0.3 build would
+  write EPSG:32633. The chips table carries each chip's published splits to its new id
+  (ftwd `RENAMED_CHIPS`).
