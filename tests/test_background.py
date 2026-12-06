@@ -51,8 +51,9 @@ check(es is not None and es.pooled and set(es.own_area("es_2025").exclude)
       "es_2025 leaves out Andalucía, Cantabria, Castilla y León, Galicia, Ceuta, Melilla and the regions "
       "with their own 2024 register")
 table = background.UnitTable.load()
-check(es is not None and all(not table.area(es.own_area("es_2025")) & table.area(es.own_area(d))
-                             for d in es.datasets if d != "es_2025"),
+check(es is not None and all(table.area(es.own_area(d)) for d in es.datasets)
+      and all(not table.area(es.own_area("es_2025")) & table.area(es.own_area(d))
+              for d in es.datasets if d != "es_2025"),
       "es_2025's region and the regional registers' regions don't overlap")
 check(es is not None and set(es.datasets) == {"es_2025", "es_cat_2024", "es_cm_2024", "es_ib_2024", "es_vc_2024"}
       and es.area("es_cat_2024") == background.Area(("gaul1:3886",)),
