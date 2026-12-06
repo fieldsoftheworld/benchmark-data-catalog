@@ -390,6 +390,16 @@ dataset of the same year. It writes the new picks back to `selection.csv`; revie
 diff and commit it. `gate` and `select` read the root chips table, so run them where
 it is staged (the builder).
 
+Every background chip is looked at before it enters the collection.
+`tools/background_sheet.py` draws contact sheets of a built background run: each chip
+in Q3 and its clearest other quarter, all at one fixed stretch (reflectance 0 to 3000),
+so water shows as water rather than stretched noise. Reject a chip, into `exclude.csv`
+with the reason, only if it shows contained field-like shapes. Managed alpine pasture
+(Alm, Alp) and other land the class filters treat as background stays in as a hard
+negative.
+
+    uv run python tools/background_sheet.py staging/at_2022_background -o work/background/sheets/at
+
 ## Version
 
 2.0.0-alpha.1, the reviewer sample. Version 1.0 lives at

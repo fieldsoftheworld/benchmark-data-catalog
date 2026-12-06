@@ -290,6 +290,54 @@ owners = background.nearest_owner(shapely.points([(5, 5), (15, 5), (25, 5), (28,
 check(owners.tolist() == ["a", "b", "b", "c", "c"], f"centre's region, else the nearest: {owners.tolist()}")
 check(background.nearest_owner(shapely.points(np.zeros((0, 2))), parts, ["a", "b", "c"]).size == 0, "no cells")
 
+# ---- contact sheets -----------------------------------------------------------------------
+
+import background_sheet  # noqa: E402
+
+rgb = np.array([[[0, 1500], [3000, 6000]], [[0, 1500], [3000, -32768]], [[0, 1500], [3000, 100]]], dtype=np.int16)
+img = background_sheet.stretch(rgb, -32768)
+check(img.shape == (2, 2, 3) and img[0, 0].tolist() == [0, 0, 0] and img[0, 1].tolist() == [128, 128, 128]
+      and img[1, 0].tolist() == [255, 255, 255] and img[1, 1].tolist() == [0, 0, 0],
+      f"fixed stretch 0-3000, nodata black: {img.tolist()}")
+dark = background_sheet.stretch(np.full((3, 2, 2), 150, dtype=np.int16), None)
+check(dark.max() == 13, f"a dark chip (water) stays dark, not stretched to its own range: {dark.max()}")
+check(background_sheet.clearest_other({"q1": 0.0, "q2": 5.0, "q4": 0.0}) == "q4", "least nodata, ties in order")
+check(background_sheet.clearest_other({"q1": None, "q2": 50.0}) == "q2", "unknown nodata last")
+check(background_sheet.clearest_other({}) is None, "no other quarter")
+
+try:
+    import rasterio
+    from rasterio.transform import from_origin
+except ImportError:
+    rasterio = None
+if rasterio is not None:
+    with tempfile.TemporaryDirectory() as tmp:
+        run = Path(tmp) / "run"
+        for k in range(3):
+            chip_dir = run / "chips" / "32UNA" / f"ftw-32UNA000{k}_2023"
+            chip_dir.mkdir(parents=True)
+            for quarter in ("q1", "q2", "q3", "q4"):
+                with rasterio.open(chip_dir / f"ftw-32UNA000{k}_2023_{quarter}_image_s2.tif", "w", driver="GTiff",
+                                   width=4, height=4, count=4, dtype="int16", nodata=-32768,
+                                   transform=from_origin(0, 4, 1, 1)) as dst:
+                    dst.write(np.full((4, 4, 4), 500 * (k + 1), dtype=np.int16))
+                    dst.descriptions = ("red", "green", "blue", "nir")
+        con = duckdb.connect()
+        con.execute(f"""COPY (SELECT * FROM (VALUES ('ftw-32UNA0000', 'land', 'xx_2023'), ('ftw-32UNA0001', 'ocean', 'xx_2023'))
+                        t(id, background_class, source_dataset)) TO '{run / "xx_chips.parquet"}' (FORMAT parquet)""")
+        chips = background_sheet.chips_in(run)
+        check([(c.item_id, c.background_class) for c in chips]
+              == [("ftw-32UNA0000_2023", "land"), ("ftw-32UNA0001_2023", "ocean"), ("ftw-32UNA0002_2023", "")],
+              f"chips of a run with their labels: {chips}")
+        out = Path(tmp) / "sheets"
+        check(background_sheet.write_sheets(chips, out, per_sheet=2) == 2, "two sheets of two")
+        with (out / "index.csv").open() as f:
+            index = list(csv.DictReader(f))
+        check([(r["sheet"], r["number"], r["id"], r["year"], r["other_quarter"]) for r in index]
+              == [("sheet_001.jpg", "1", "ftw-32UNA0000", "2023", "q2"), ("sheet_001.jpg", "2", "ftw-32UNA0001", "2023", "q2"),
+                  ("sheet_002.jpg", "3", "ftw-32UNA0002", "2023", "q2")], f"index: {index}")
+        check((out / "sheet_002.jpg").is_file(), "sheets written")
+
 if errors:
     for e in errors:
         print(f"FAIL   {e}")
