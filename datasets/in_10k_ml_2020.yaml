@@ -38,7 +38,7 @@ stages:
   masks:
     mask_types: [semantic_2_class, semantic_3_class]
     resolution: 2.5
-    workers: null
+    workers: 16
     presence_only: true
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
