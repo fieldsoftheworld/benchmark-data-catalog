@@ -484,6 +484,10 @@ got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=Tru
                  all_chips=(("d", "c1"), ("d", "c2"), ("d", "c3")))
 check(isinstance(got, str) and "chips table still lists 1 chip(s)" in got and "c2" in got,
       f"--partial refuses while the published chips table lists the dropped chip, got {got}")
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=True,
+                 all_chips=(("d", "c2_2023"),))
+check(isinstance(got, str) and "chips table still lists" in got,
+      f"a table id that is the directory name (a dataset without a year) is caught too, got {got}")
 got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG)
 check(refused(got, "chips parquet id c1 has no staged directory"),
       f"without --partial the same staging is refused, got {got}")

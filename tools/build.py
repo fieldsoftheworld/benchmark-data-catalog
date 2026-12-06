@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import resource
 import subprocess
 import sys
 from pathlib import Path
@@ -193,12 +194,13 @@ def raise_open_files_limit(want: int = OPEN_FILES) -> int:
     Run in ftwd's process before it starts (``preexec_fn``), so a build doesn't depend on
     the shell's ``ulimit -n``.
     """
-    import resource
-
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     target = want if hard == resource.RLIM_INFINITY else min(want, hard)
     if soft != resource.RLIM_INFINITY and soft < target:
-        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+        except (ValueError, OSError):  # best effort: a kernel cap below the hard limit
+            return soft
         return target
     return soft
 

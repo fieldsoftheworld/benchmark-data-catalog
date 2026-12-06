@@ -250,7 +250,8 @@ def keep_published_geometry(new: Path, published: Path) -> int:
     whose geometry was replaced.
     """
     table = pq.read_table(new)
-    names = [c for c in ("geometry", "bbox") if c in table.schema.names]
+    published_names = set(pq.read_schema(published).names)
+    names = [c for c in ("geometry", "bbox") if c in table.schema.names and c in published_names]
     old = pq.read_table(published, columns=["id", *names])
     at = {str(chip): i for i, chip in enumerate(old.column("id").to_pylist())}
     ids = [str(v) for v in table.column("id").to_pylist()]
@@ -261,7 +262,7 @@ def keep_published_geometry(new: Path, published: Path) -> int:
         index = table.schema.get_field_index(name)
         table = table.set_column(index, table.schema.field(name), pa.array(merged, type=table.schema.field(name).type))
     tmp = new.with_name(new.name + ".tmp")
-    pq.write_table(table, tmp)
+    pq.write_table(table, tmp, compression="zstd")  # as ftwd writes it
     tmp.replace(new)
     return sum(chip in at for chip in ids)
 
@@ -534,11 +535,12 @@ GATES = ("test_links.py", "test_stac_valid.py", "test_conformance.py")
 
 
 def gate_env(dataset_id: str, staging: Path | None) -> dict[str, str]:
-    """The environment a gate runs one dataset in: links in CI mode, the others overlaid on ``staging``.
+    """The environment a gate runs one dataset in, its item JSON overlaid from ``staging``.
 
-    ``staging`` None is the CI mode a partial update's staging needs (only the added
-    chips' item JSON are there); after the upload it is the item JSON fetched back
-    from the bucket, so every published item is validated.
+    ``staging`` None is CI mode (no overlay), which a partial update's staging needs for
+    the links and conformance gates (only the added chips' item JSON are there); after
+    the upload it is the item JSON fetched back from the bucket, so every published item
+    is validated. ``CI_LIGHT`` skips data hrefs, which the fetch doesn't download.
     """
     import os
 
@@ -624,6 +626,9 @@ def main(argv: list[str] | None = None) -> int:
             status = 1
             continue
         print(json.dumps({"dataset": dataset_id, **{k: v for k, v in state.items() if k != "done"}}))
+        if args.check_live and not all(state["live_gates"].values()):
+            print(f"{dataset_id}: a gate failed over the published items", file=sys.stderr)
+            status = 1
     return status
 
 

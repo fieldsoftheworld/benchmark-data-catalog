@@ -114,6 +114,27 @@ with tempfile.TemporaryDirectory() as tmp:
           f"the kept chip gets the published geometry and bbox, the added one keeps its own: {out.to_pylist()}")
     check(out.column("field_coverage_pct").to_pylist() == [5.0, 6.0] and out.schema.metadata == {b"geo": b"{}"},
           "every other column and the file's metadata stay")
+    check(pq.ParquetFile(new).metadata.row_group(0).column(0).compression == "ZSTD", "written with ZSTD, as ftwd")
+    check(add_chips.keep_published_geometry(new, old) == 1 and pq.read_table(new).equals(out),
+          "a rerun changes nothing")
+    pq.write_table(pa.table({"id": ["a"], "geometry": [b"old-a"]}), old)  # an older file without bbox
+    check(add_chips.keep_published_geometry(new, old) == 1, "a published file without bbox puts back the geometry")
+
+# The gates: CI mode (no overlay) before the upload, the fetched items after.
+env = add_chips.gate_env("be_wal_2022", None)
+check((env["BDC_SCOPE_DATASETS"], env["BDC_STAGING_DIR"], env["CI_LIGHT"]) == ("be_wal_2022", "/nonexistent", "1"),
+      f"before the upload the gates run in CI mode: {env['BDC_STAGING_DIR']}")
+check(add_chips.gate_env("be_wal_2022", Path("/w/live"))["BDC_STAGING_DIR"] == "/w/live",
+      "after the upload they read the fetched item JSON")
+real_live = add_chips.check_live
+add_chips.check_live = lambda update: {"test_links.py": True, "test_conformance.py": False}
+try:
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        status = add_chips.main(["be_wal_2022", "--check-live"])
+    check(status == 1, "--check-live exits 1 when a gate fails over the published items")
+finally:
+    add_chips.check_live = real_live
 
 # The temporal extent: the fields' extent widened by every chip item (not the child items),
 # so a dropped chip no longer widens it.

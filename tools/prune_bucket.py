@@ -142,7 +142,8 @@ def table_lists(table: str, dataset_id: str, stale: list[str]) -> list[str]:
             if len(PurePosixPath(rel).parts) >= 4 and PurePosixPath(rel).parts[0] == "chips"}
     if not dirs:
         return []
-    ids = {d.rpartition("_")[0] if d.rpartition("_")[2].isdigit() else d for d in dirs}
+    # A directory is <id>_<year> or <id>; ask for both, as _chip_id reads them.
+    ids = dirs | {d.rpartition("_")[0] for d in dirs if d.rpartition("_")[2].isdigit()}
     rows = duckdb.execute(
         "SELECT DISTINCT id FROM read_parquet(?) WHERE dataset = ? AND id IN (SELECT unnest(?))",
         [table, dataset_id, sorted(ids)]).fetchall()
@@ -491,8 +492,8 @@ def main() -> int:
     parser.add_argument("--partial", action="store_true",
                         help="after a partial update (tools/add_chips.py): staging holds the added chips only")
     parser.add_argument("--chips-table", default=None,
-                        help="with --partial: the all-chips table that must no longer list the dropped "
-                             "chips (default: the published one)")
+                        help="with --partial: the published all-chips table, which must no longer list "
+                             "the dropped chips (default: its public URL; for tests only otherwise)")
     args = parser.parse_args()
 
     config = load_config()
