@@ -26,6 +26,7 @@ TESTS = [
     "test_batch_tools.py",
     "test_filters.py",
     "test_catalogize.py",
+    "test_add_chips.py",
     "test_thumbnails.py",
     "test_links.py",
     "test_publish.py",
