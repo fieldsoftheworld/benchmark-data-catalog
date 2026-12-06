@@ -2110,6 +2110,7 @@ with tempfile.TemporaryDirectory() as tmp:
     try:
         (Path(tmp) / "work" / "be_wal_2022" / "published").mkdir(parents=True)
         (Path(tmp) / "work" / "be_wal_2022" / "published" / "items.parquet").write_bytes(b"")
+        catalogize._check_partial_update("be_wal_2022", None, staging)  # another staging: no refusal
         try:
             catalogize._check_partial_update("be_wal_2022", None)
             check(False, "a rebuild without --carry-items during a partial update is refused")

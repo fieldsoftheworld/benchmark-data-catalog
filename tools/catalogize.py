@@ -2567,14 +2567,15 @@ def _check_group(dataset_id: str, recipe: dict, catalog: Path) -> None:
 ADD_CHIPS_WORK = ROOT / "work" / "add_chips"
 
 
-def _check_partial_update(dataset_id: str, carry: Path | None) -> None:
+def _check_partial_update(dataset_id: str, carry: Path | None, staging: Path = STAGING) -> None:
     """Exit when a partial update of ``dataset_id`` is in progress and ``carry`` is not given.
 
     Its staging holds only the added chips, so ``items.parquet`` rebuilt from that alone
-    would list those chips and nothing else.
+    would list those chips and nothing else. Only this repository's own staging is the
+    update's (a test's temp staging is not).
     """
     saved = ADD_CHIPS_WORK / dataset_id / "published" / "items.parquet"
-    if carry is None and saved.is_file():
+    if carry is None and staging.resolve() == STAGING.resolve() and saved.is_file():
         sys.exit(
             f"{dataset_id}: a partial update is in progress (tools/add_chips.py); pass "
             f"--carry-items {saved}, or delete {saved.parent.parent} once that update is published"
@@ -2598,7 +2599,7 @@ def rebuild_items(
     """
     _check_staged(dataset_id, staging)
     _check_group(dataset_id, recipe if recipe is not None else _load_recipe(dataset_id), catalog)
-    _check_partial_update(dataset_id, carry)
+    _check_partial_update(dataset_id, carry, staging)
     rewrite_staging_items(dataset_id, staging=staging, catalog=catalog)
     return rewrite_items_parquet(dataset_id, staging=staging, catalog=catalog, carry=carry)
 
