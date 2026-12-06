@@ -233,7 +233,11 @@ def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, d
 
 def _year_problems(source: Source, rows: dict[str, dict]) -> list[str]:
     """Datasets sharing a region need a year each; a union is one year; pooled ones of a
-    year must not share a unit (a cell would have two datasets of its year)."""
+    year must not share a unit (a cell would have two datasets of its year).
+
+    Only the unit strings are compared: a country and a unit inside it (ESP and
+    gaul1:3886) in one year pass, and ftwd then gives each cell to one of them by hash.
+    """
     years: dict[str, list[str]] = {}
     for dataset in source.datasets:
         if dataset in rows:
@@ -460,6 +464,12 @@ def cells_path(source: Source, dataset: str) -> Path:
     return WORK / source.name / f"{dataset}_cells.parquet"
 
 
+def coverage_path(source: Source, dataset: str) -> Path:
+    """The cells a dataset covers: its region's for a pooled source; for a union, its
+    share of the split candidates (the shares do not overlap)."""
+    return candidates_path(source, dataset) if source.union else cells_path(source, dataset)
+
+
 def union_path(source: Source, kind: str) -> Path:
     """A union source's merged ``fields``, its ``filter`` or its ``candidates``."""
     suffix = ".yaml" if kind == "filter" else ".parquet"
@@ -542,6 +552,11 @@ def run_candidates(source: Source, ftwd: str) -> int:
 UNION_COLUMN = "background_field"
 
 
+def _q(value) -> str:
+    """A value for a single-quoted SQL literal."""
+    return str(value).replace("'", "''")
+
+
 def union_fields_query(parts: list[tuple[str, Path, str, str, str]]) -> str:
     """SQL for the merged fields of a union: (dataset, file, geometry column, its CRS, kept
     condition) per register. Each polygon keeps its register and whether that register's
@@ -550,11 +565,11 @@ def union_fields_query(parts: list[tuple[str, Path, str, str, str]]) -> str:
     for dataset, path, geom, crs, kept in parts:
         geometry = f'"{geom}"'
         if crs not in ("OGC:CRS84", "EPSG:4326"):  # GeoParquet's EPSG:4326 is lon/lat too
-            geometry = f"ST_Transform({geometry}, '{crs}', 'OGC:CRS84', always_xy := true)"
+            geometry = f"ST_Transform({geometry}, '{_q(crs)}', 'OGC:CRS84', always_xy := true)"
         selects.append(
-            f"SELECT '{dataset}' AS register, "
+            f"SELECT '{_q(dataset)}' AS register, "
             f"CASE WHEN COALESCE(({kept}), FALSE) THEN 'field' ELSE 'other' END AS {UNION_COLUMN}, "
-            f"{geometry} AS geometry FROM read_parquet('{path}') "
+            f"{geometry} AS geometry FROM read_parquet('{_q(path)}') "
             f'WHERE "{geom}" IS NOT NULL'
         )
     return " UNION ALL ".join(selects)
@@ -667,7 +682,7 @@ def split_union_candidates(source: Source, con) -> dict[str, int]:
         for dataset in source.datasets:
             write_geoparquet(candidates_path(source, dataset), conn=con, query=f"""
                 SELECT {columns} FROM read_parquet('{union}') c JOIN _owners o ON o.id = c.id
-                WHERE o.dataset = '{dataset}' ORDER BY c.id""")
+                WHERE o.dataset = '{_q(dataset)}' ORDER BY c.id""")
             counts[dataset] = int(con.execute(
                 "SELECT count(*) FROM _owners WHERE dataset = ?", [dataset]).fetchone()[0])
     finally:
@@ -784,8 +799,8 @@ def select_argv(ftwd: str, source: Source, counts: dict[str, int], exclude: Path
     for dataset in source.datasets:
         argv += ["--candidates", dataset, str(_year(dataset)), str(candidates_path(source, dataset)),
                  str(counts.get(dataset, 0))]
-        if source.pooled:  # a cell gets a year only from the datasets whose region holds it
-            argv += ["--coverage", dataset, str(cells_path(source, dataset))]
+        if source.dataset_areas:  # a cell gets a year only from the datasets covering it
+            argv += ["--coverage", dataset, str(coverage_path(source, dataset))]
     argv += ["--exclude", str(exclude), "-o", str(out)]
     if previous is not None:
         argv += ["--previous", str(previous)]
@@ -796,7 +811,7 @@ def select_argv(ftwd: str, source: Source, counts: dict[str, int], exclude: Path
 
 def run_select(source: Source, ftwd: str, chips: str, drop_stale: bool) -> int:
     needed = [candidates_path(source, d) for d in source.datasets]
-    needed += [cells_path(source, d) for d in source.datasets] if source.pooled else []
+    needed += [cells_path(source, d) for d in source.datasets] if source.pooled else []  # union: candidates
     missing = [str(path) for path in needed if not path.is_file()]
     if missing:
         print(f"error  no candidates (run `candidates {source.name}` first): {', '.join(missing)}")

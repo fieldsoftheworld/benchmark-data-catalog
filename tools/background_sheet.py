@@ -52,10 +52,18 @@ class Chip:
 
 def stretch(rgb: np.ndarray, nodata: float | None, vmax: float = STRETCH_MAX) -> np.ndarray:
     """(3, h, w) reflectance to an (h, w, 3) uint8 image, 0..vmax linear, nodata black."""
-    out = np.clip(rgb.astype(np.float64) / vmax * 255.0, 0, 255)
-    if nodata is not None:
-        out[:, (rgb == nodata).any(axis=0)] = 0
+    out = np.clip(np.nan_to_num(rgb.astype(np.float64)) / vmax * 255.0, 0, 255)
+    missing = _missing(rgb, nodata)
+    if missing is not None:
+        out[:, missing] = 0
     return np.moveaxis(np.round(out).astype(np.uint8), 0, -1)
+
+
+def _missing(rgb: np.ndarray, nodata: float | None) -> np.ndarray | None:
+    """Pixels where any band is nodata (NaN nodata included), or None without nodata."""
+    if nodata is None:
+        return None
+    return (np.isnan(rgb) if np.isnan(nodata) else rgb == nodata).any(axis=0)
 
 
 def clearest_other(nodata_pct: dict[str, float | None]) -> str | None:
@@ -85,7 +93,8 @@ def nodata_pct(path: Path) -> float | None:
     if not path.is_file():
         return None
     rgb, nodata = read_rgb(path)
-    return 100.0 * float((rgb == nodata).any(axis=0).mean()) if nodata is not None else 0.0
+    missing = _missing(rgb, nodata)
+    return 100.0 * float(missing.mean()) if missing is not None else 0.0
 
 
 def tile_image(path: Path | None):

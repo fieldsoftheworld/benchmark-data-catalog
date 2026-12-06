@@ -201,6 +201,9 @@ check("--region-cells" not in argv, "a shared region needs no cells")
 argv = background.select_argv("ftwd", pooled, {}, Path("ex.csv"), None, Path("o.parquet"), False)
 check(argv.count("--coverage") == 3 and argv[argv.index("--coverage") + 1:][:2]
       == ["aa_2020", str(background.cells_path(pooled, "aa_2020"))], f"pooled coverage: {argv}")
+argv = background.select_argv("ftwd", union, {}, Path("ex.csv"), None, Path("o.parquet"), False)
+check(argv[argv.index("--coverage") + 1:][:2] == ["aa_2020", str(background.candidates_path(union, "aa_2020"))],
+      f"a union's datasets cover their share of the split candidates: {argv}")
 argv = background.ftwd_candidates_argv("ftwd", union.union_area, Path("u.parquet"), Path("o.parquet"), band_km=2,
                                        class_filter=Path("u.yaml"))
 check(argv.count("--region") == 2 and argv[argv.index("--class-filter") + 1] == "u.yaml", f"union argv: {argv}")
@@ -301,6 +304,8 @@ check(img.shape == (2, 2, 3) and img[0, 0].tolist() == [0, 0, 0] and img[0, 1].t
       f"fixed stretch 0-3000, nodata black: {img.tolist()}")
 dark = background_sheet.stretch(np.full((3, 2, 2), 150, dtype=np.int16), None)
 check(dark.max() == 13, f"a dark chip (water) stays dark, not stretched to its own range: {dark.max()}")
+nan = background_sheet.stretch(np.array([[[np.nan, 3000.0]]] * 3), float("nan"))
+check(nan[0].tolist() == [[0, 0, 0], [255, 255, 255]], f"NaN nodata black: {nan.tolist()}")
 check(background_sheet.clearest_other({"q1": 0.0, "q2": 5.0, "q4": 0.0}) == "q4", "least nodata, ties in order")
 check(background_sheet.clearest_other({"q1": None, "q2": 50.0}) == "q2", "unknown nodata last")
 check(background_sheet.clearest_other({}) is None, "no other quarter")
