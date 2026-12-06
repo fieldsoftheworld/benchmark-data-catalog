@@ -365,6 +365,41 @@ The instance stops itself after an hour with no build and nobody logged in,
 keeping its disk (`staging/`); `builder.sh start` brings it back.
 `builder.sh terminate` deletes the disk too.
 
+## Background chips
+
+Background chips are grid cells with no field after the class filter, so their masks
+are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
+source its region as GAUL 2024 units (a country's ISO3 code, or `gaul1:`/`gaul2:`
+codes), the units it leaves out (islands or regions its register does not cover) and
+its datasets; label-extent and presence-only datasets are listed as not eligible.
+`tests/test_background.py` checks that every published dataset is in one of the two.
+A source whose datasets have different regions gives each its own: Spain (`es`) pools
+the national 2025 register and the regional 2024 ones, so a cell is picked once and gets
+a year only from the registers covering it; Switzerland (`ch`) is a union of the
+cantonal registers, which hold parcels across canton borders, so a cell is background
+only if no canton has a field there.
+
+    uv run python tools/background.py gate              # >= 99% of each dataset's chips in its region
+    uv run python tools/background.py candidates at     # ftwd background-candidates per dataset
+    uv run python tools/background.py select at         # ftwd select-background, frozen
+
+`select` keeps the committed `datasets/background/<source>/selection.csv` (ids and
+candidate columns, no geometry) as the previous selection and leaves out the ids in
+`exclude.csv` (review rejections, decided stale picks) and the chips of every other
+dataset of the same year. It writes the new picks back to `selection.csv`; review the
+diff and commit it. `gate` and `select` read the root chips table, so run them where
+it is staged (the builder).
+
+Every background chip is looked at before it enters the collection.
+`tools/background_sheet.py` draws contact sheets of a built background run: each chip
+in Q3 and its clearest other quarter, all at one fixed stretch (reflectance 0 to 3000, gamma 0.7),
+so water shows as water rather than stretched noise. Reject a chip, into `exclude.csv`
+with the reason, only if it shows contained field-like shapes. Managed alpine pasture
+(Alm, Alp) and other land the class filters treat as background stays in as a hard
+negative.
+
+    uv run python tools/background_sheet.py staging/at_2022_background -o work/background/sheets/at
+
 ## Adding the chips a new ftwd selects
 
 When a new ftwd selects other chips from the same fields (ftwd PR 176 changed the border

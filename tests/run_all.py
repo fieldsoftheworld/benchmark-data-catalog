@@ -34,6 +34,7 @@ TESTS = [
     "test_prune_bucket.py",
     "test_merge_es_2025.py",
     "test_label_extent.py",
+    "test_background.py",
     "test_catalog_stats.py",
     "test_chips_table.py",
     "test_chips_tiles.py",
