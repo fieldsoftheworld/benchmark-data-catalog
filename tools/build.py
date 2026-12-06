@@ -182,6 +182,27 @@ def subprocess_env() -> dict[str, str]:
     return env
 
 
+#: Open files ftwd may hold: tippecanoe (the docs stage) opens temp files per CPU and fails
+#: with "Too many open files" under the usual 1024 on a many-core builder.
+OPEN_FILES = 65536
+
+
+def raise_open_files_limit(want: int = OPEN_FILES) -> int:
+    """Raise this process's soft open-files limit to ``want`` (at most the hard limit); the new soft limit.
+
+    Run in ftwd's process before it starts (``preexec_fn``), so a build doesn't depend on
+    the shell's ``ulimit -n``.
+    """
+    import resource
+
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    target = want if hard == resource.RLIM_INFINITY else min(want, hard)
+    if soft != resource.RLIM_INFINITY and soft < target:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+        return target
+    return soft
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
 
@@ -200,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         cwd=ROOT,
         env=subprocess_env(),
         check=False,
+        preexec_fn=raise_open_files_limit,
     )
 
     if result.returncode == 0:

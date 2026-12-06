@@ -77,6 +77,20 @@ check(
     "--dry-run is appended",
 )
 
+# --- ftwd runs with a raised open-files limit (tippecanoe in the docs stage) --
+import resource as _resource
+
+_soft, _hard = _resource.getrlimit(_resource.RLIMIT_NOFILE)
+try:
+    _resource.setrlimit(_resource.RLIMIT_NOFILE, (256, _hard))
+    got = build.raise_open_files_limit(1024)
+    now = _resource.getrlimit(_resource.RLIMIT_NOFILE)[0]
+    check(got == now == min(1024, _hard) if _hard != _resource.RLIM_INFINITY else got == now == 1024,
+          f"the soft limit is raised to the wanted one, at most the hard limit: {got}, {now}")
+    check(build.raise_open_files_limit(128) == now, "a limit already above the wanted one is left alone")
+finally:
+    _resource.setrlimit(_resource.RLIMIT_NOFILE, (_soft, _hard))
+
 # --- the recipe check: exists, name == id, and published in datasets.yaml -
 message = exit_message(lambda: build._check_recipe("no-such-dataset"))
 check("datasets.yaml" in message, f"an unknown dataset id names datasets.yaml: {message!r}")

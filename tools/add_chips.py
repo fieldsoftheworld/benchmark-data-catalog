@@ -20,20 +20,24 @@ The steps, each recorded in ``work/add_chips/<id>/state.json`` so a rerun resume
 2. ``chips``: ftwd's chips stage (and splits, when the recipe has them), as a build runs it (crop stats, admin names, label
    extent, field embeddings kept when current), into the staged chips parquet;
 3. ``diff``: ``added.txt``, ``dropped.txt`` and ``dropped.csv`` (for
-   ``chips_table.py --drop-chips``); with neither, the published chips parquet is put
-   back and the dataset is done;
+   ``chips_table.py --drop-chips``), and the kept chips' published geometry put back in
+   the chips parquet; with neither added nor dropped chips, the published chips parquet
+   is put back and the dataset is done;
 4. ``build``: ftwd ``--from masks --through download_images --chip-ids added.txt``:
    masks, field outlines, items and all imagery of the added chips only;
 5. ``merge``: the staged sub-catalogs of the squares that gain or lose chips, the
-   collection's square links and imagery item assets, and ``items.parquet`` (the
-   published rows less the dropped chips, plus the added chips' items);
+   collection's square links and imagery item assets, ``items.parquet`` (the
+   published rows less the dropped chips, plus the added chips' items), and the
+   temporal extent recomputed from the fields and the merged items;
 6. ``docs``: ftwd's docs stage over the merged collection (tiles, styles, README, AGENTS);
 7. ``catalogize``: ``catalogize.py <id> --carry-items published/items.parquet``;
 8. ``report``: ``report.json`` and ``bucket_plan.tsv``, the keys the upload adds and
    overwrites and the keys ``prune_bucket.py --partial`` deletes once it is live.
 
 Nothing is uploaded or deleted. Then, with the maintainer's say-so, as after a build:
-``catalogize.py --root``, the gates, ``upload_data.py --only <id>``, ``publish.py``,
+``catalogize.py --root``, the gates listed in ``report.json``, ``upload_data.py --only
+<id>``, ``publish.py``, ``add_chips.py <id> --check-live`` (the gates over the published
+item JSON),
 ``chips_table.py --staged <id> --drop-chips work/add_chips/dropped.csv`` (every
 dataset's ``dropped.csv`` concatenated), and ``prune_bucket.py <id> --partial``.
 Once the update is published, delete ``work/add_chips/<id>/`` and ``staging/<id>/chips/``
@@ -50,9 +54,12 @@ import json
 import shutil
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
+import pyarrow as pa
 import pyarrow.parquet as pq
+from pystac.utils import datetime_to_str
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -192,16 +199,71 @@ def merged_item_assets(new: dict, published: dict) -> dict:
     return assets
 
 
-def merged_interval(new: dict, published: dict) -> list[list[str]]:
-    """The temporal extent spanning both the new build's and the published collection's."""
+def fields_extent(fields: Path, year: int | None) -> tuple[datetime, datetime]:
+    """The extent ftwd's stac stage starts from: the fields' dates, else the build's year."""
+    from ftw_dataset_tools.api import stac
 
-    def interval(doc: dict) -> list[str]:
-        return ((doc.get("extent") or {}).get("temporal") or {}).get("interval", [[None, None]])[0]
+    column = stac.detect_datetime_column(fields)
+    if column and year is not None and stac.get_year_from_datetime_column(fields, column) is None:
+        column = None
+    if column:
+        return stac.get_temporal_extent_from_data(fields, column)
+    if year is None:
+        raise AddChipsError(f"{fields}: no dates and no recipe year to date the collection by")
+    return stac.get_temporal_extent_from_year(year)
 
-    pairs = [interval(new), interval(published)]
-    starts = [p[0] for p in pairs if p and p[0]]
-    ends = [p[1] for p in pairs if p and p[1]]
-    return [[min(starts) if starts else None, max(ends) if ends else None]]
+
+def items_interval(items: Path, chip_items: set[str], base: tuple[datetime, datetime]) -> list[list[str]]:
+    """The collection's temporal extent as ftwd sets it: ``base`` widened to every chip item.
+
+    ``chip_items`` are the chip item ids (not their imagery child items); each spans its
+    ``start_datetime``-``end_datetime``, else its ``datetime``. Recomputed from the merged
+    ``items.parquet``, so chips the update drops no longer widen it.
+    """
+    import duckdb
+
+    cols = {r[0] for r in duckdb.sql(f"DESCRIBE SELECT * FROM read_parquet('{items}')").fetchall()}
+
+    def col(name: str) -> str:
+        return f'"{name}"' if name in cols else "NULL"
+
+    rows = duckdb.sql(
+        f"SELECT id, coalesce({col('start_datetime')}, {col('datetime')}), "
+        f"coalesce({col('end_datetime')}, {col('datetime')}) FROM read_parquet('{items}')").fetchall()
+    windows = [base] + [(_utc(a), _utc(b)) for i, a, b in rows if i in chip_items and a and b]
+    start = min(w[0] for w in windows)
+    end = max(w[1] for w in windows)
+    return [[datetime_to_str(start.astimezone(UTC)), datetime_to_str(end.astimezone(UTC))]]
+
+
+def _utc(value) -> datetime:
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def keep_published_geometry(new: Path, published: Path) -> int:
+    """Put the published ``geometry`` and ``bbox`` back on the chips both files hold.
+
+    A kept chip keeps its published item, masks and imagery, so its row keeps the
+    published footprint too; only the added chips have the new grid's. Returns the rows
+    whose geometry was replaced.
+    """
+    table = pq.read_table(new)
+    names = [c for c in ("geometry", "bbox") if c in table.schema.names]
+    old = pq.read_table(published, columns=["id", *names])
+    at = {str(chip): i for i, chip in enumerate(old.column("id").to_pylist())}
+    ids = [str(v) for v in table.column("id").to_pylist()]
+    for name in names:
+        values = table.column(name).to_pylist()
+        before = old.column(name).to_pylist()
+        merged = [before[at[chip]] if chip in at else value for chip, value in zip(ids, values, strict=True)]
+        index = table.schema.get_field_index(name)
+        table = table.set_column(index, table.schema.field(name), pa.array(merged, type=table.schema.field(name).type))
+    tmp = new.with_name(new.name + ".tmp")
+    pq.write_table(table, tmp)
+    tmp.replace(new)
+    return sum(chip in at for chip in ids)
 
 
 # --- the steps ---------------------------------------------------------------------
@@ -233,7 +295,7 @@ class Update:
         return step in self.state["done"]
 
     def mark(self, step: str, **facts) -> None:
-        self.state["done"] = [s for s in STEPS if s in {*self.state["done"], step}]
+        self.state["done"] = [s for s in (*STEPS, "live") if s in {*self.state["done"], step}]
         self.state.update(facts)
         self.work.mkdir(parents=True, exist_ok=True)
         write_json(self.state_path, self.state)
@@ -278,10 +340,13 @@ class Update:
         published = chip_ids(self.saved / f"{self.id}_chips.parquet")
         added, dropped = chip_sets(published, chip_ids(self.chips_parquet))
         write_lists(self.work, self.id, added, dropped)
+        kept = 0
         if not added and not dropped:
             shutil.copy2(self.saved / f"{self.id}_chips.parquet", self.chips_parquet)
+        else:
+            kept = keep_published_geometry(self.chips_parquet, self.saved / f"{self.id}_chips.parquet")
         self.mark("diff", published=len(published), added=len(added), dropped=len(dropped),
-                  unchanged=not added and not dropped)
+                  unchanged=not added and not dropped, kept_geometry=kept)
 
     # 4
     def build(self, run) -> None:
@@ -299,6 +364,7 @@ class Update:
         self.write_collection(sorted(by_square))
         rebuild_items(self.id, staging=self.staged.parent, catalog=self.catalog,
                       carry=self.saved / "items.parquet")
+        self.write_extent()
         self.mark("merge", squares=len(by_square), touched_squares=sorted(touched))
 
     def write_square(self, square: str, names: list[str]) -> None:
@@ -316,13 +382,23 @@ class Update:
         published = read_json(self.saved / "collection.json")
         doc = collection_with_squares(read_json(path), squares)
         doc["item_assets"] = merged_item_assets(doc, published)
-        doc.setdefault("extent", {}).setdefault("temporal", {})["interval"] = merged_interval(doc, published)
+        write_json(path, doc)
+
+    def write_extent(self) -> None:
+        """The collection's temporal extent, from the fields and the merged items.parquet."""
+        path = self.staged / "collection.json"
+        doc = read_json(path)
+        names = {chip_dir_name(c, self.year) for c in chip_ids(self.chips_parquet)}
+        base = fields_extent(self.staged / f"{self.id}_fields.parquet", self.year)
+        doc.setdefault("extent", {}).setdefault("temporal", {})["interval"] = items_interval(
+            self.staged / "items.parquet", names, base)
         write_json(path, doc)
 
     # 6
     def docs(self, run) -> None:
         run(self.id, "--only", "docs")
         self.write_collection(sorted(squares_of(chip_ids(self.chips_parquet), self.year)))
+        self.write_extent()
         self.mark("docs")
 
     # 7
@@ -339,6 +415,14 @@ class Update:
                                              "touched_squares")},
             "kept_rows_changed": kept_rows_changed(self.saved / f"{self.id}_chips.parquet",
                                                    self.chips_parquet),
+            "gates": {
+                "now": [
+                    f"CI_LIGHT=1 BDC_SCOPE_DATASETS={self.id} uv run python tests/test_stac_valid.py",
+                    *(f"CI_LIGHT=1 BDC_STAGING_DIR=/nonexistent BDC_SCOPE_DATASETS={self.id} "
+                      f"uv run python tests/{gate}" for gate in ("test_links.py", "test_conformance.py")),
+                ],
+                "after_upload": f"uv run python tools/add_chips.py {self.id} --check-live",
+            },
         }
         if remote is not None and config is not None and not self.state.get("unchanged"):
             plan = bucket_plan(self, remote, config)
@@ -445,6 +529,39 @@ def plan_summary(plan: list[tuple[str, str, int]]) -> dict:
     return out
 
 
+#: The gates for one dataset, and how each runs (see check_live and the README).
+GATES = ("test_links.py", "test_stac_valid.py", "test_conformance.py")
+
+
+def gate_env(dataset_id: str, staging: Path | None) -> dict[str, str]:
+    """The environment a gate runs one dataset in: links in CI mode, the others overlaid on ``staging``.
+
+    ``staging`` None is the CI mode a partial update's staging needs (only the added
+    chips' item JSON are there); after the upload it is the item JSON fetched back
+    from the bucket, so every published item is validated.
+    """
+    import os
+
+    env = {**os.environ, "BDC_SCOPE_DATASETS": dataset_id, "CI_LIGHT": "1"}
+    env["BDC_STAGING_DIR"] = str(staging) if staging is not None else "/nonexistent"
+    return env
+
+
+def check_live(update: "Update") -> dict[str, bool]:
+    """After the upload: fetch the dataset's published item JSON and run the gates over it."""
+    from backfill import fetch
+
+    live = update.work / "live"
+    fetch(update.id, staging=live, catalog=update.catalog)
+    results = {}
+    for gate in GATES:
+        cmd = [sys.executable, str(ROOT / "tests" / gate)]
+        print("$", " ".join(cmd), flush=True)
+        results[gate] = subprocess.run(cmd, cwd=ROOT, env=gate_env(update.id, live)).returncode == 0
+    update.mark("live", live_gates=results)
+    return results
+
+
 def run_build(dataset_id: str, *args: str) -> None:
     """``tools/build.py <id> <args>`` with this interpreter (its pin check applies)."""
     cmd = [sys.executable, str(ROOT / "tools" / "build.py"), dataset_id, *args]
@@ -463,8 +580,10 @@ def _remote(dataset_ids: list[str], verify: bool) -> tuple[dict | None, dict | N
 
 
 def update_one(dataset_id: str, *, through: str, remote: dict | None, config: dict | None,
-               report_only: bool) -> dict:
+               report_only: bool, live: bool = False) -> dict:
     update = Update(dataset_id)
+    if live:
+        return {"live_gates": check_live(update)}
     if report_only:
         if not update.done("diff"):
             raise AddChipsError(f"{dataset_id}: no chip sets yet; run through the diff step first")
@@ -489,15 +608,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("dataset_ids", nargs="+")
     parser.add_argument("--through", choices=STEPS, default=STEPS[-1], help="stop after this step")
     parser.add_argument("--report", action="store_true", help="only rewrite the report and bucket plan")
+    parser.add_argument("--check-live", action="store_true",
+                        help="after the upload: fetch the published item JSON and run the gates over it")
     parser.add_argument("--no-verify", action="store_true",
                         help="don't list the bucket: no published-file check, no bucket plan")
     args = parser.parse_args(argv)
-    remote, config = _remote(args.dataset_ids, not args.no_verify)
+    remote, config = _remote(args.dataset_ids, not (args.no_verify or args.check_live))
     status = 0
     for dataset_id in args.dataset_ids:
         try:
             state = update_one(dataset_id, through=args.through, remote=remote, config=config,
-                               report_only=args.report)
+                               report_only=args.report, live=args.check_live)
         except (AddChipsError, subprocess.CalledProcessError) as err:
             print(f"{dataset_id}: {err}", file=sys.stderr)
             status = 1

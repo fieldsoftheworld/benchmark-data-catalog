@@ -8,6 +8,7 @@ id is a real one (``be_wal_2022``) because ``Update.year`` reads its recipe.
 Run: python3 tests/test_add_chips.py
 """
 import json
+from datetime import UTC, datetime
 import sys
 import tempfile
 from pathlib import Path
@@ -97,9 +98,38 @@ def interval(a: str, b: str) -> dict:
     return {"extent": {"temporal": {"interval": [[a, b]]}}}
 
 
-check(add_chips.merged_interval(interval("2022-03-01T00:00:00Z", "2022-12-31T23:59:59Z"),
-                                interval("2022-01-01T00:00:00Z", "2022-11-30T00:00:00Z"))
-      == [["2022-01-01T00:00:00Z", "2022-12-31T23:59:59Z"]], "the extent spans both")
+# The published geometry goes back onto the chips both files hold; added chips keep theirs.
+with tempfile.TemporaryDirectory() as tmp:
+    new, old = Path(tmp) / "new.parquet", Path(tmp) / "old.parquet"
+    box = pa.struct([("xmin", pa.float64()), ("ymin", pa.float64()), ("xmax", pa.float64()), ("ymax", pa.float64())])
+    pq.write_table(pa.table({"id": ["a", "b"], "geometry": [b"old-a", b"old-gone"],
+                             "bbox": pa.array([{"xmin": 0, "ymin": 0, "xmax": 1, "ymax": 1}] * 2, box)}), old)
+    table = pa.table({"id": ["a", "c"], "field_coverage_pct": [5.0, 6.0], "geometry": [b"new-a", b"new-c"],
+                      "bbox": pa.array([{"xmin": 0.1, "ymin": 0, "xmax": 1, "ymax": 1}] * 2, box)})
+    pq.write_table(table.replace_schema_metadata({b"geo": b"{}"}), new)
+    check(add_chips.keep_published_geometry(new, old) == 1, "one chip kept")
+    out = pq.read_table(new)
+    check(out.column("geometry").to_pylist() == [b"old-a", b"new-c"]
+          and out.column("bbox").to_pylist()[0]["xmin"] == 0 and out.column("bbox").to_pylist()[1]["xmin"] == 0.1,
+          f"the kept chip gets the published geometry and bbox, the added one keeps its own: {out.to_pylist()}")
+    check(out.column("field_coverage_pct").to_pylist() == [5.0, 6.0] and out.schema.metadata == {b"geo": b"{}"},
+          "every other column and the file's metadata stay")
+
+# The temporal extent: the fields' extent widened by every chip item (not the child items),
+# so a dropped chip no longer widens it.
+with tempfile.TemporaryDirectory() as tmp:
+    items = Path(tmp) / "items.parquet"
+    pq.write_table(pa.table({
+        "id": ["k_2022", "k_2022_q1_s2", "gone_2022"],
+        "start_datetime": ["2022-03-01T00:00:00Z", "2020-01-01T00:00:00Z", "2021-06-01T00:00:00Z"],
+        "end_datetime": ["2023-02-28T00:00:00Z", "2020-02-01T00:00:00Z", "2021-07-01T00:00:00Z"]}), items)
+    base = (datetime(2022, 1, 1, tzinfo=UTC), datetime(2022, 12, 31, 23, 59, 59, tzinfo=UTC))
+    got = add_chips.items_interval(items, {"k_2022"}, base)
+    check(got == [["2022-01-01T00:00:00Z", "2023-02-28T00:00:00Z"]],
+          f"the extent spans the fields' year and the kept chip, not the dropped one or a child: {got}")
+    fields = Path(tmp) / "fields.parquet"
+    pq.write_table(pa.table({"id": [1]}), fields)
+    check(add_chips.fields_extent(fields, 2022) == base, "fields without dates take the recipe year")
 
 # --- the steps on a hand-built staging --------------------------------------------
 with tempfile.TemporaryDirectory() as tmp:
@@ -142,8 +172,18 @@ with tempfile.TemporaryDirectory() as tmp:
     write_json(staged / "chips" / "31UGR" / "catalog.json", {"stale": True})
 
     calls = []
+    pq.write_table(pa.table({"id": [1]}), staged / "be_wal_2022_fields.parquet")
+
+    def fake_rebuild(*a, **kw):
+        calls.append(kw)
+        pq.write_table(pa.table({
+            "id": [f"{KEPT}", f"{KEPT}_q1_s2", "ftw-31UFS0004_2022"],
+            "start_datetime": ["2022-03-01T00:00:00Z", "2019-01-01T00:00:00Z", "2021-01-01T00:00:00Z"],
+            "end_datetime": ["2023-01-31T00:00:00Z", "2019-02-01T00:00:00Z", "2021-02-01T00:00:00Z"]}),
+            staged / "items.parquet")
+
     real = add_chips.rebuild_items
-    add_chips.rebuild_items = lambda *a, **kw: calls.append(kw)
+    add_chips.rebuild_items = fake_rebuild
     try:
         update.merge()
     finally:
@@ -161,8 +201,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check(hrefs(coll, "child") == ["./chips/31UFS/catalog.json", "./chips/31UGS/catalog.json"],
           f"the collection links the squares that have chips: {hrefs(coll, 'child')}")
     check(set(coll["item_assets"]) == {"q1_image", "q2_image"}, f"item assets merged: {coll['item_assets']}")
-    check(coll["extent"]["temporal"]["interval"] == [["2022-01-01", "2023-01-31"]],
-          f"the extent spans both: {coll['extent']}")
+    check(coll["extent"]["temporal"]["interval"] == [["2022-01-01T00:00:00Z", "2023-01-31T00:00:00Z"]],
+          f"the extent comes from the merged items, without the dropped chip: {coll['extent']}")
 
     # The bucket plan's deletions: the dropped chips' files and the emptied square's files.
     under = "benchmark-data/be_wal/be_wal_2022/"

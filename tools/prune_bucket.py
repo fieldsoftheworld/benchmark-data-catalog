@@ -25,7 +25,8 @@ Source Cooperative's proxy has no DeleteObjects, so keys go one at a time.
 ``--partial`` prunes after a partial update (``tools/add_chips.py``), whose staging holds
 the added chips alone: it refuses unless every staged file, chip files included, is in the
 bucket unchanged, every staged chip directory is in the chips parquet, and every stale
-chip key belongs to a chip the chips parquet no longer lists (a dropped one). It deletes
+chip key belongs to a chip the chips parquet no longer lists (a dropped one), and unless
+the published all-chips table no longer lists those chips for the dataset. It deletes
 those chips' files and the sub-catalog files of squares the collection no longer links.
 """
 
@@ -59,7 +60,8 @@ from upload_data import collect_data_uploads, data_root  # noqa: E402
 
 
 def stale_keys(
-    dataset_id: str, config: dict[str, str], remote: dict, root: Path = ROOT, *, partial: bool = False
+    dataset_id: str, config: dict[str, str], remote: dict, root: Path = ROOT, *, partial: bool = False,
+    chips_table: str | None = None,
 ) -> list[str]:
     """Keys under the dataset's ``<source>/<id>/`` prefix that the current build does not publish."""
     _, prefix = split_s3_uri(config["write_prefix"])
@@ -104,6 +106,15 @@ def stale_keys(
         # expect is a reason to keep every object, never to guess.
         sys.exit(f"{dataset_id}: unexpected staging or catalog content ({type(err).__name__}: {err}); "
                  "refusing to prune")
+    if partial and not gaps:
+        listed = table_lists(chips_table or default_chips_table(config), dataset_id,
+                             [k[len(under):] for k in stale])
+        if listed:
+            sys.exit(
+                f"{dataset_id}: the published chips table still lists {len(listed):,} chip(s) prune "
+                f"would delete (e.g. {listed[0]}); rebuild and publish it with chips_table.py "
+                "--drop-chips first"
+            )
     if gaps:
         shown = ", ".join(gaps[:5]) + (f" and {len(gaps) - 5:,} more" if len(gaps) > 5 else "")
         sys.exit(
@@ -112,6 +123,30 @@ def stale_keys(
             "what is published, and pruning against it would delete the rest."
         )
     return stale
+
+
+def default_chips_table(config: dict[str, str]) -> str:
+    """The published all-chips table: ``<public_base>/chips/chips.parquet``."""
+    return f"{config['public_base'].rstrip('/')}/chips/chips.parquet"
+
+
+def table_lists(table: str, dataset_id: str, stale: list[str]) -> list[str]:
+    """The chips of ``stale`` (dataset-relative keys) that ``table`` still lists for the dataset.
+
+    Pruning a chip the published table lists leaves the table pointing at deleted files,
+    so a partial update rebuilds the table with ``--drop-chips`` before it prunes.
+    """
+    import duckdb
+
+    dirs = {PurePosixPath(rel).parts[2] for rel in stale
+            if len(PurePosixPath(rel).parts) >= 4 and PurePosixPath(rel).parts[0] == "chips"}
+    if not dirs:
+        return []
+    ids = {d.rpartition("_")[0] if d.rpartition("_")[2].isdigit() else d for d in dirs}
+    rows = duckdb.execute(
+        "SELECT DISTINCT id FROM read_parquet(?) WHERE dataset = ? AND id IN (SELECT unnest(?))",
+        [table, dataset_id, sorted(ids)]).fetchall()
+    return sorted(r[0] for r in rows)
 
 
 def catalog_mismatch(published: Path, remote: tuple[int, str] | None) -> str | None:
@@ -455,6 +490,9 @@ def main() -> int:
     parser.add_argument("--confirm", action="store_true", help="actually delete")
     parser.add_argument("--partial", action="store_true",
                         help="after a partial update (tools/add_chips.py): staging holds the added chips only")
+    parser.add_argument("--chips-table", default=None,
+                        help="with --partial: the all-chips table that must no longer list the dropped "
+                             "chips (default: the published one)")
     args = parser.parse_args()
 
     config = load_config()
@@ -463,7 +501,7 @@ def main() -> int:
     status = 0
     for dataset_id in args.dataset_ids:
         remote = remote_index(bucket, prefix, config, only={dataset_id})
-        stale = stale_keys(dataset_id, config, remote, partial=args.partial)
+        stale = stale_keys(dataset_id, config, remote, partial=args.partial, chips_table=args.chips_table)
         print(
             f"{dataset_id}: {len(remote)} object(s) in the bucket, {len(stale)} stale"
         )

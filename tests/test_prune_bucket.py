@@ -171,7 +171,8 @@ PUBLISHED = [*TOP, *CHIPS, "collection.json", "chips/A/catalog.json", "chips/B/c
 def prune_case(staged: dict[str, str], published=PUBLISHED, collection=COLLECTION, ids=("c1", "c2"),
                catalog: dict[str, str] | None = None, chips_table: pa.Table | None = None,
                publish_catalog: bool = True, after_publish=None, uploaded: bool = True,
-               partial: bool = False, chips_uploaded: bool = True):
+               partial: bool = False, chips_uploaded: bool = True,
+               all_chips: tuple = (("d", "c1"), ("d", "c3"), ("x", "c2"))):
     """``stale_keys`` (dataset-relative) for dataset d with these staged files, or the refusal.
 
     ``catalog`` adds or replaces files in ``catalog/g/d/``; ``chips_table`` replaces the
@@ -204,8 +205,11 @@ def prune_case(staged: dict[str, str], published=PUBLISHED, collection=COLLECTIO
         if after_publish:  # a local edit to catalog/ after it was published
             after_publish(root / "catalog/g/d")
         try:
+            table = root / "all_chips.parquet"
+            pq.write_table(pa.table({"dataset": [d for d, _ in all_chips], "id": [c for _, c in all_chips]}), table)
             return [k.removeprefix("benchmark-data/g/d/")
-                    for k in prune_bucket.stale_keys("d", CONFIG, remote, root, partial=partial)]
+                    for k in prune_bucket.stale_keys("d", CONFIG, remote, root, partial=partial,
+                                                     chips_table=str(table))]
         except SystemExit as err:
             return str(err)
 
@@ -476,6 +480,10 @@ c2_files = sorted(chip_files("B", "c2_2023"))
 got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=True)
 check(got == sorted([*c2_files, "chips/B/catalog.json"]),
       f"--partial prunes the dropped chip and its emptied square only, got {got}")
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=True,
+                 all_chips=(("d", "c1"), ("d", "c2"), ("d", "c3")))
+check(isinstance(got, str) and "chips table still lists 1 chip(s)" in got and "c2" in got,
+      f"--partial refuses while the published chips table lists the dropped chip, got {got}")
 got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG)
 check(refused(got, "chips parquet id c1 has no staged directory"),
       f"without --partial the same staging is refused, got {got}")
