@@ -17,7 +17,7 @@ The steps, each recorded in ``work/add_chips/<id>/state.json`` so a rerun resume
 1. ``snapshot``: check that the staged chips parquet and ``items.parquet`` are the
    bucket's and that ``catalog/<source>/<id>/`` is published, then save both files and
    the staged ``collection.json`` to ``published/``;
-2. ``chips``: ftwd's chips stage, as a build runs it (crop stats, admin names, label
+2. ``chips``: ftwd's chips stage (and splits, when the recipe has them), as a build runs it (crop stats, admin names, label
    extent, field embeddings kept when current), into the staged chips parquet;
 3. ``diff``: ``added.txt``, ``dropped.txt`` and ``dropped.csv`` (for
    ``chips_table.py --drop-chips``); with neither, the published chips parquet is put
@@ -36,9 +36,11 @@ Nothing is uploaded or deleted. Then, with the maintainer's say-so, as after a b
 ``catalogize.py --root``, the gates, ``upload_data.py --only <id>``, ``publish.py``,
 ``chips_table.py --staged <id> --drop-chips work/add_chips/dropped.csv`` (every
 dataset's ``dropped.csv`` concatenated), and ``prune_bucket.py <id> --partial``.
-Delete ``work/add_chips/<id>/`` once the update is published: while it holds
-``published/items.parquet``, ``catalogize.py <id>`` refuses to run without
-``--carry-items``.
+Once the update is published, delete ``work/add_chips/<id>/`` and ``staging/<id>/chips/``
+together, as after any publish: while the work folder holds ``published/items.parquet``,
+``catalogize.py <id>`` refuses to run without ``--carry-items``, and with the added chips
+alone left in ``staging/<id>/chips/`` a plain ``catalogize.py <id>`` would rebuild
+``items.parquet`` from them alone.
 """
 from __future__ import annotations
 
@@ -225,9 +227,7 @@ class Update:
 
     @property
     def year(self) -> int | None:
-        import yaml
-
-        return yaml.safe_load((ROOT / "datasets" / f"{self.id}.yaml").read_text()).get("year")
+        return self.recipe().get("year")
 
     def done(self, step: str) -> bool:
         return step in self.state["done"]
@@ -258,9 +258,19 @@ class Update:
             shutil.copy2(self.staged / name.format(id=self.id), self.saved / name.format(id=self.id))
         self.mark("snapshot", verified=remote is not None)
 
+    def recipe(self) -> dict:
+        import yaml
+
+        return yaml.safe_load((ROOT / "datasets" / f"{self.id}.yaml").read_text())
+
     # 2
     def chips(self, run) -> None:
-        run(self.id, "--only", "chips")
+        stages = self.recipe().get("stages") or {}
+        if float((stages.get("scale") or {}).get("percent", 100)) < 100:
+            raise AddChipsError(f"{self.id}: stages.scale keeps part of the chips; rebuild it instead")
+        # Through splits: a recipe with stages.splits (wri_trazo_ml, predefined) gets its
+        # split column back, as a build writes it; without one the stage is skipped.
+        run(self.id, "--from", "chips", "--through", "splits")
         self.mark("chips")
 
     # 3
@@ -456,6 +466,8 @@ def update_one(dataset_id: str, *, through: str, remote: dict | None, config: di
                report_only: bool) -> dict:
     update = Update(dataset_id)
     if report_only:
+        if not update.done("diff"):
+            raise AddChipsError(f"{dataset_id}: no chip sets yet; run through the diff step first")
         return update.report(remote, config)
     for step in STEPS[: STEPS.index(through) + 1]:
         if update.done(step) or (update.state.get("unchanged") and step not in ("report",)):

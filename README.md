@@ -378,7 +378,8 @@ pruned) and keeps its own files in `work/add_chips/<id>/`:
     uv run python tools/add_chips.py be_wal_2022 --through diff # only the added and dropped chips
 
 It checks that the staged chips parquet and `items.parquet` and `catalog/<source>/<id>/` are
-the bucket's, saves them, and runs ftwd's chips stage. Then
+the bucket's, saves them, and runs ftwd's chips stage (and splits, for a recipe that has
+them). Then
 `ftwd run --chip-ids added.txt` builds the masks, field outlines, items and imagery of the
 added chips only. It merges the touched square sub-catalogs, the collection's square links
 and `items.parquet` (the published rows without the dropped chips, plus the added chips'
@@ -399,9 +400,11 @@ maintainer's say-so:
 any other chip that vanished is still refused. New chips get `split_hash_v1` and
 `split_admin2_v1` as in any build, and existing chips keep theirs. `prune_bucket.py
 --partial` refuses until every staged file is live, and deletes only the dropped chips' files
-and the sub-catalog files of squares left with no chips. Delete `work/add_chips/<id>/` once
-the update is published: until then `catalogize.py <id>` refuses to run without
-`--carry-items`.
+and the sub-catalog files of squares left with no chips. Once the update is published,
+delete `work/add_chips/<id>/` and `staging/<id>/chips/` together: until then
+`catalogize.py <id>` refuses to run without `--carry-items`, and with only the added chips
+staged a plain `catalogize.py <id>` would rebuild `items.parquet` from them alone. A recipe
+with `stages.scale` is refused (rebuild it instead).
 
 ## Version
 

@@ -300,7 +300,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.35" },
     { name = "certifi", specifier = ">=2024" },
     { name = "duckdb", specifier = ">=1.1" },
-    { name = "ftw-dataset-tools", git = "https://github.com/fieldsoftheworld/ftw-dataset-tools?rev=988b21577a87978a0dc082c647430fa30e74705c" },
+    { name = "ftw-dataset-tools", git = "https://github.com/fieldsoftheworld/ftw-dataset-tools?rev=4cd9af6af103ae80efb6d6aae484574942f3c786" },
     { name = "pillow", specifier = ">=10" },
     { name = "pyarrow", specifier = ">=15" },
     { name = "pyflakes", specifier = ">=3.2" },
@@ -868,7 +868,7 @@ wheels = [
 [[package]]
 name = "ftw-dataset-tools"
 version = "0.1.0"
-source = { git = "https://github.com/fieldsoftheworld/ftw-dataset-tools?rev=988b21577a87978a0dc082c647430fa30e74705c#988b21577a87978a0dc082c647430fa30e74705c" }
+source = { git = "https://github.com/fieldsoftheworld/ftw-dataset-tools?rev=4cd9af6af103ae80efb6d6aae484574942f3c786#4cd9af6af103ae80efb6d6aae484574942f3c786" }
 dependencies = [
     { name = "click" },
     { name = "duckdb" },
