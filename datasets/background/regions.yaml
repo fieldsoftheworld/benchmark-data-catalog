@@ -9,6 +9,17 @@
 # other land, so no cell on or next to them is taken. The sea band around the region is
 # band_km wide and cut at the halfway line to other land.
 #
+# When the datasets of a source have different regions, datasets is a mapping that
+# gives each its own region and exclude:
+#   - pooled (es): each dataset's candidates and gate use its own region, and a cell
+#     gets a year only from the datasets whose region holds it (mixed by the hash
+#     where several do), so a cell is picked once across all of them.
+#   - union: true (ch): the datasets are pieces of one register whose parcels cross
+#     the pieces' borders. The fields are the union of every piece's file (each after
+#     its own class filter), the region the union of their regions, and the gate is on
+#     the union. A picked cell goes to the dataset whose region holds its centre, else
+#     the nearest one. The datasets are of one year.
+#
 # tools/background.py reads this file: `gate` checks that at least 99% of each
 # dataset's chips lie in its region (a wrong unit shows up there), `candidates` and
 # `select` find and pick the cells. The picks are frozen in <source>/selection.csv and
@@ -35,60 +46,30 @@ sources:
   bg:
     region: [BGR]
     datasets: [bg_2021, bg_2022, bg_2023, bg_2024, bg_2025]
-  ch_ag:
-    region: [gaul1:3921]  # Aargau
-    datasets: [ch_ag_2025]
-  ch_ai:
-    region: [gaul1:3923]  # Appenzell Innerrhoden
-    datasets: [ch_ai_2025]
-  ch_ar:
-    region: [gaul1:3922]  # Appenzell Ausserrhoden
-    datasets: [ch_ar_2025]
-  ch_be:
-    region: [gaul1:3926]  # Bern
-    datasets: [ch_be_2025]
-  ch_bl:
-    region: [gaul1:3924]  # Basel-Landschaft
-    datasets: [ch_bl_2025]
-  ch_fr:
-    region: [gaul1:3927]  # Fribourg
-    datasets: [ch_fr_2025]
-  ch_ge:
-    region: [gaul1:3928]  # Genève
-    datasets: [ch_ge_2025]
-  ch_ju:
-    region: [gaul1:3931]  # Jura
-    datasets: [ch_ju_2025]
-  ch_lu:
-    region: [gaul1:3932]  # Luzern
-    datasets: [ch_lu_2025]
-  ch_sg:
-    region: [gaul1:3939]  # St. Gallen
-    datasets: [ch_sg_2025]
-  ch_sh:
-    region: [gaul1:3936]  # Schaffhausen
-    datasets: [ch_sh_2025]
-  ch_so:
-    region: [gaul1:3938]  # Solothurn
-    datasets: [ch_so_2025]
-  ch_sz:
-    region: [gaul1:3937]  # Schwyz
-    datasets: [ch_sz_2025]
-  ch_tg:
-    region: [gaul1:3940]  # Thurgau
-    datasets: [ch_tg_2025]
-  ch_ur:
-    region: [gaul1:3942]  # Uri
-    datasets: [ch_ur_2025]
-  ch_vs:
-    region: [gaul1:3943]  # Valais
-    datasets: [ch_vs_2025]
-  ch_zg:
-    region: [gaul1:3945]  # Zug
-    datasets: [ch_zg_2025]
-  ch_zh:
-    region: [gaul1:3946]  # Zürich
-    datasets: [ch_zh_2025]
+  ch:
+    # Each canton's register also holds parcels in its neighbours, so a canton alone
+    # fails the 99% gate: one source on the union of the cantonal registers. BS, GL,
+    # GR, NE, NW, OW, TI and VD have no dataset and count as other land.
+    union: true
+    datasets:
+      ch_ag_2025: {region: [gaul1:3921]}  # Aargau
+      ch_ai_2025: {region: [gaul1:3923]}  # Appenzell Innerrhoden
+      ch_ar_2025: {region: [gaul1:3922]}  # Appenzell Ausserrhoden
+      ch_be_2025: {region: [gaul1:3926]}  # Bern
+      ch_bl_2025: {region: [gaul1:3924]}  # Basel-Landschaft
+      ch_fr_2025: {region: [gaul1:3927]}  # Fribourg
+      ch_ge_2025: {region: [gaul1:3928]}  # Genève
+      ch_ju_2025: {region: [gaul1:3931]}  # Jura
+      ch_lu_2025: {region: [gaul1:3932]}  # Luzern
+      ch_sg_2025: {region: [gaul1:3939]}  # St. Gallen
+      ch_sh_2025: {region: [gaul1:3936]}  # Schaffhausen
+      ch_so_2025: {region: [gaul1:3938]}  # Solothurn
+      ch_sz_2025: {region: [gaul1:3937]}  # Schwyz
+      ch_tg_2025: {region: [gaul1:3940]}  # Thurgau
+      ch_ur_2025: {region: [gaul1:3942]}  # Uri
+      ch_vs_2025: {region: [gaul1:3943]}  # Valais
+      ch_zg_2025: {region: [gaul1:3945]}  # Zug
+      ch_zh_2025: {region: [gaul1:3946]}  # Zürich
   cz:
     region: [CZE]
     datasets: [cz_2019, cz_2020, cz_2021, cz_2022, cz_2023, cz_2024, cz_2025]
@@ -105,26 +86,24 @@ sources:
     region: [EST]
     datasets: [ee_2017, ee_2018, ee_2019, ee_2020, ee_2021, ee_2022, ee_2023, ee_2024]
   es:
-    # es_2025 leaves out the parcels of these four regions (tools/merge_es_2025.py)
-    region: [ESP]
-    exclude:
-      - gaul1:3880  # Andalucía
-      - gaul1:3883  # Cantabria
-      - gaul1:3884  # Castilla y León
-      - gaul1:3892  # Galicia
-    datasets: [es_2025]
-  es_cat:
-    region: [gaul1:3886]  # Cataluña
-    datasets: [es_cat_2024]
-  es_cm:
-    region: [gaul1:3885]  # Castilla-La Mancha
-    datasets: [es_cm_2024]
-  es_ib:
-    region: [gaul1:3893]  # Illes Balears
-    datasets: [es_ib_2024]
-  es_vc:
-    region: [gaul1:3890]  # Comunitat Valenciana
-    datasets: [es_vc_2024]
+    # One pooled source, so a cell is picked once with one year. es_2025 leaves out the
+    # parcels of four regions (tools/merge_es_2025.py), and Ceuta and Melilla; the
+    # regional 2024 registers cover their own region, where a cell's year is mixed
+    # between them and es_2025.
+    datasets:
+      es_2025:
+        region: [ESP]
+        exclude:
+          - gaul1:3880  # Andalucía
+          - gaul1:3883  # Cantabria
+          - gaul1:3884  # Castilla y León
+          - gaul1:3892  # Galicia
+          - gaul1:3887  # Ceuta
+          - gaul1:3895  # Melilla
+      es_cat_2024: {region: [gaul1:3886]}  # Cataluña
+      es_cm_2024: {region: [gaul1:3885]}  # Castilla-La Mancha
+      es_ib_2024: {region: [gaul1:3893]}  # Illes Balears
+      es_vc_2024: {region: [gaul1:3890]}  # Comunitat Valenciana
   fi:
     region: [FIN]
     exclude:

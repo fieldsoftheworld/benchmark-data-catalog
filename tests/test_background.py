@@ -45,8 +45,20 @@ check(len(regions.sources) > 0, "regions.yaml has no sources")
 for name, source in regions.sources.items():
     check(source.band_km == 2.0, f"{name}: the sea band is 2 km (#62)")
 es = regions.sources.get("es")
-check(es is not None and set(es.exclude) == {"gaul1:3880", "gaul1:3883", "gaul1:3884", "gaul1:3892"},
-      "es leaves out Andalucía, Cantabria, Castilla y León and Galicia")
+check(es is not None and es.pooled and set(es.own_area("es_2025").exclude)
+      == {"gaul1:3880", "gaul1:3883", "gaul1:3884", "gaul1:3892", "gaul1:3887", "gaul1:3895"},
+      "es_2025 leaves out Andalucía, Cantabria, Castilla y León, Galicia, Ceuta and Melilla")
+check(es is not None and set(es.datasets) == {"es_2025", "es_cat_2024", "es_cm_2024", "es_ib_2024", "es_vc_2024"}
+      and es.area("es_cat_2024") == background.Area(("gaul1:3886",)),
+      "es pools the national and regional registers, each with its own region")
+ch = regions.sources.get("ch")
+check(ch is not None and ch.union and len(ch.datasets) == 18 and len(ch.region) == 18
+      and all(ch.area(d) == ch.union_area for d in ch.datasets),
+      "ch is the union of the 18 cantonal registers, gated on the union")
+check(not any(name.startswith("ch_") for name in regions.sources), "no canton is a source of its own")
+lt = regions.sources.get("lt")
+check(lt is not None and set(lt.datasets) == {"ec_lt_2021", "lt_2024", "lt_2025"}, "lt is one source")
+check(regions.not_eligible.get("za_fusion_ml_2017") is not None, "za_fusion_ml is not eligible")
 pt = regions.sources.get("pt")
 check(pt is not None and {"gaul1:3722", "gaul1:3723", "gaul1:3720"} <= set(pt.exclude),
       "pt leaves out Madeira and the Azores")
@@ -57,6 +69,8 @@ for dataset in ("ai4sf_ml_2021", "rw_rwanda_ml_2021", "wri_trazo_ml_2022", "gloc
 
 ROWS = {
     "aa_2020": {"year": "2020", "wall_to_wall": "Yes"},
+    "ab_2020": {"year": "2020", "wall_to_wall": "Yes"},
+    "ac_2021": {"year": "2021", "wall_to_wall": "Yes"},
     "aa_2021": {"year": "2021", "wall_to_wall": "Yes"},
     "bb_2020": {"year": "2020", "wall_to_wall": "Presence-only"},
     "cc_2020": {"year": "2020", "wall_to_wall": "Yes"},
@@ -88,6 +102,59 @@ check(any("in sources aa and ab" in p for p in found) and any("in not_eligible" 
       f"a dataset placed twice: {found}")
 found = findings(good, {}, {"aa_2020"})
 check(any("aa_2021 is not a published dataset" in p for p in found), f"unpublished dataset: {found}")
+
+# ---- pooled and union sources ------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / "regions.yaml"
+    path.write_text("""band_km: 2
+sources:
+  aa:
+    region: [AAA]
+    datasets: [aa_2020]
+  es:
+    datasets:
+      ab_2020: {region: [AAA], exclude: ["gaul1:1"]}
+      ac_2021: {region: ["gaul1:1"]}
+  ch:
+    union: true
+    datasets:
+      aa_2020: {region: ["gaul1:2"]}
+      ab_2020: {region: ["gaul1:3"]}
+""")
+    loaded = background.load_regions(path).sources
+    check(not loaded["aa"].pooled and loaded["aa"].area("aa_2020") == background.Area(("AAA",)),
+          "a list of datasets shares the source's region")
+    es_like, ch_like = loaded["es"], loaded["ch"]
+    check(es_like.pooled and es_like.area("ab_2020") == background.Area(("AAA",), ("gaul1:1",))
+          and es_like.area("ac_2021") == background.Area(("gaul1:1",)), f"pooled areas: {es_like}")
+    check([names for _, names in es_like.area_groups()] == [("ab_2020",), ("ac_2021",)], "a group per region")
+    check(ch_like.union and not ch_like.pooled and ch_like.region == ("gaul1:2", "gaul1:3")
+          and [names for _, names in ch_like.area_groups()] == [("aa_2020", "ab_2020")],
+          f"a union is gated as one region: {ch_like}")
+    for bad, match in (("  xx:\n    union: true\n    datasets: [aa_2020]\n", "union needs a region"),
+                       ("  xx:\n    region: [AAA]\n    datasets:\n      aa_2020: {region: [AAA]}\n", "not both"),
+                       ("  xx:\n    datasets:\n      aa_2020:\n", "needs a region")):
+        path.write_text("sources:\n" + bad)
+        try:
+            background.load_regions(path)
+            check(False, f"accepted: {bad}")
+        except SystemExit as err:
+            check(match in str(err), f"{match}: {err}")
+
+A, B = background.Area(("AAA",)), background.Area(("gaul1:1",))
+pooled = Source("es", (), ("aa_2020", "ab_2020", "ac_2021"), dataset_areas=(("aa_2020", A), ("ab_2020", B), ("ac_2021", A)))
+check(findings({"es": pooled}, {}, {"aa_2020", "ab_2020", "ac_2021"}) == [],
+      "pooled datasets of one year with their own regions are fine")
+clash = Source("es", (), ("aa_2020", "ab_2020"), dataset_areas=(("aa_2020", A), ("ab_2020", A)))
+found = findings({"es": clash}, {}, {"aa_2020", "ab_2020"})
+check(any("share AAA" in p for p in found), f"pooled datasets of one year sharing a unit: {found}")
+union = Source("ch", ("AAA", "gaul1:1"), ("aa_2020", "ac_2021"), dataset_areas=(("aa_2020", A), ("ac_2021", B)),
+               union=True)
+found = findings({"ch": union}, {}, {"aa_2020", "ac_2021"})
+check(any("one year" in p for p in found), f"a union over two years: {found}")
+empty = Source("es", (), ("aa_2020",), dataset_areas=(("aa_2020", background.Area(())),))
+check(any("no region for aa_2020" in p for p in findings({"es": empty}, {}, {"aa_2020"})), "a dataset without region")
 
 # ---- the gate's region test -------------------------------------------------------------
 
@@ -124,6 +191,19 @@ check("--grid-source" not in argv and argv[argv.index("--band-km") + 1] == "2", 
 grid_recipe = {"stages": {"chips": {"grid_source": "s3://grid/v0.3/*.parquet"}}}
 argv = background.candidates_argv("ftwd", pt_like, "pt_2023", grid_recipe, Path("/f.parquet"))
 check(argv[argv.index("--grid-source") + 1] == "s3://grid/v0.3/*.parquet", "the recipe's grid source")
+
+argv = background.candidates_argv("ftwd", pooled, "ab_2020", recipe, Path("/f.parquet"))
+check(argv[argv.index("--region") + 1] == "gaul1:1" and argv.count("--region") == 1
+      and argv[argv.index("--region-cells") + 1] == str(background.cells_path(pooled, "ab_2020")),
+      f"a pooled dataset: its own region and its cells: {argv}")
+argv = background.candidates_argv("ftwd", pt_like, "pt_2023", recipe, Path("/f.parquet"))
+check("--region-cells" not in argv, "a shared region needs no cells")
+argv = background.select_argv("ftwd", pooled, {}, Path("ex.csv"), None, Path("o.parquet"), False)
+check(argv.count("--coverage") == 3 and argv[argv.index("--coverage") + 1:][:2]
+      == ["aa_2020", str(background.cells_path(pooled, "aa_2020"))], f"pooled coverage: {argv}")
+argv = background.ftwd_candidates_argv("ftwd", union.union_area, Path("u.parquet"), Path("o.parquet"), band_km=2,
+                                       class_filter=Path("u.yaml"))
+check(argv.count("--region") == 2 and argv[argv.index("--class-filter") + 1] == "u.yaml", f"union argv: {argv}")
 
 aa = Source("aa", ("AAA",), ("aa_2020", "aa_2021"))
 argv = background.select_argv("ftwd", aa, {"aa_2020": 5}, Path("ex.csv"), None, Path("o.parquet"), False)
@@ -183,6 +263,32 @@ with tempfile.TemporaryDirectory() as tmp:
           f"previous from the record: {got}")
     record.unlink()
     check(background.write_previous(aa, con, tmp / "work" / "p2.parquet") is None, "no record, no previous")
+
+# ---- union fields and owners ------------------------------------------------------------
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    con = duckdb.connect()
+    con.execute("INSTALL spatial; LOAD spatial;")
+    lv95 = tmp / "a.parquet"  # Swiss LV95 metres, as the cantonal files
+    con.execute(f"""COPY (SELECT * FROM (VALUES ('wheat', ST_Point(2600000, 1200000)), ('forest', ST_Point(2600100, 1200000)),
+                                                (NULL, ST_Point(2600200, 1200000))) t(crop, geom)) TO '{lv95}' (FORMAT parquet)""")
+    lonlat = tmp / "b.parquet"
+    con.execute(f"COPY (SELECT 'maize' AS crop, ST_Point(8.5, 47.4) AS geometry) TO '{lonlat}' (FORMAT parquet)")
+    query = background.union_fields_query([
+        ("aa_2025", lonlat, "geometry", "EPSG:4326", "crop IN ('maize')"),
+        ("bb_2025", lv95, "geom", "EPSG:2056", "crop IN ('wheat')"),
+    ])
+    got = con.execute(f"SELECT register, {background.UNION_COLUMN}, round(ST_X(geometry), 2), round(ST_Y(geometry), 2) "
+                      f"FROM ({query}) ORDER BY register, ST_X(geometry)").fetchall()
+    check(got == [("aa_2025", "field", 8.5, 47.4), ("bb_2025", "field", 7.44, 46.95),
+                  ("bb_2025", "other", 7.44, 46.95), ("bb_2025", "other", 7.44, 46.95)],
+          f"union fields: each register's filter, a NULL class is not a field, LV95 to lon/lat: {got}")
+
+parts = np.array([shapely.box(0, 0, 10, 10), shapely.box(10, 0, 20, 10), shapely.box(30, 0, 40, 10)])
+owners = background.nearest_owner(shapely.points([(5, 5), (15, 5), (25, 5), (28, 5), (50, 50)]), parts, ["a", "b", "c"])
+check(owners.tolist() == ["a", "b", "b", "c", "c"], f"centre's region, else the nearest: {owners.tolist()}")
+check(background.nearest_owner(shapely.points(np.zeros((0, 2))), parts, ["a", "b", "c"]).size == 0, "no cells")
 
 if errors:
     for e in errors:
