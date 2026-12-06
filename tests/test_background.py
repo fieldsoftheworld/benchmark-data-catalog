@@ -148,11 +148,40 @@ check(findings({"es": pooled}, {}, {"aa_2020", "ab_2020", "ac_2021"}) == [],
       "pooled datasets of one year with their own regions are fine")
 clash = Source("es", (), ("aa_2020", "ab_2020"), dataset_areas=(("aa_2020", A), ("ab_2020", A)))
 found = findings({"es": clash}, {}, {"aa_2020", "ab_2020"})
-check(any("share AAA" in p for p in found), f"pooled datasets of one year sharing a unit: {found}")
+check(any("overlap in 1 unit(s)" in p for p in found), f"pooled datasets of one year sharing a unit: {found}")
 union = Source("ch", ("AAA", "gaul1:1"), ("aa_2020", "ac_2021"), dataset_areas=(("aa_2020", A), ("ac_2021", B)),
                union=True)
 found = findings({"ch": union}, {}, {"aa_2020", "ac_2021"})
 check(any("one year" in p for p in found), f"a union over two years: {found}")
+# Containment, by second-level unit: AAA holds gaul1:1 (gaul2 11, 12) and gaul1:2 (gaul2 21).
+UNITS = background.UnitTable((("AAA", 1, 11), ("AAA", 1, 12), ("AAA", 2, 21), ("BBB", 3, 31)))
+check(UNITS.gaul2("AAA") == {11, 12, 21} and UNITS.gaul2("gaul1:1") == {11, 12} and UNITS.gaul2("gaul2:21") == {21}
+      and UNITS.gaul2("gaul1:9") is None, "units expand to their second-level units")
+NAT = background.Area(("AAA",))
+
+
+def pooled_pair(first: background.Area, second: background.Area) -> list[str]:
+    source = Source("es", (), ("aa_2020", "ab_2020"), dataset_areas=(("aa_2020", first), ("ab_2020", second)))
+    return background.check_regions(Regions({"es": source}, {}), {"aa_2020", "ab_2020"}, ROWS, RECIPES, UNITS)
+
+
+found = pooled_pair(NAT, B)
+check(any("aa_2020 and ab_2020 (2020) overlap in 2 unit(s)" in p for p in found),
+      f"a country and a unit inside it in one year: {found}")
+found = pooled_pair(background.Area(("gaul1:1",)), background.Area(("gaul2:12",)))
+check(any("overlap in 1 unit(s)" in p for p in found), f"a gaul1 and a gaul2 inside it: {found}")
+check(pooled_pair(background.Area(("AAA",), ("gaul1:1",)), B) == [],
+      "a country less the unit, next to the unit, is fine")
+check(pooled_pair(background.Area(("gaul1:2",)), background.Area(("BBB",))) == [], "disjoint units are fine")
+found = pooled_pair(NAT, background.Area(("gaul1:9",)))
+check(any("gaul1:9 is not in gaul_units.csv" in p for p in found), f"a unit missing from the table: {found}")
+years_apart = Source("es", (), ("aa_2020", "ac_2021"), dataset_areas=(("aa_2020", NAT), ("ac_2021", B)))
+check(background.check_regions(Regions({"es": years_apart}, {}), {"aa_2020", "ac_2021"}, ROWS, RECIPES, UNITS) == [],
+      "pooled datasets of different years may overlap (es_2025 and es_cat_2024)")
+table = background.UnitTable.load()
+check(table.gaul2("gaul1:3886") is not None and table.gaul2("gaul1:3886") <= table.gaul2("ESP"),
+      "the committed table puts Cataluña inside Spain")
+
 empty = Source("es", (), ("aa_2020",), dataset_areas=(("aa_2020", background.Area(())),))
 check(any("no region for aa_2020" in p for p in findings({"es": empty}, {}, {"aa_2020"})), "a dataset without region")
 

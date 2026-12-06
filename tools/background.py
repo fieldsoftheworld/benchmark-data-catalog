@@ -2,6 +2,7 @@
 """Background chips per source: the region gate, the candidates and the frozen selection.
 
     uv run python tools/background.py check                 # regions.yaml against the manifest
+    uv run python tools/background.py units                 # gaul_units.csv for the check (network)
     uv run python tools/background.py gate                  # every source, staged chips table
     uv run python tools/background.py gate at dk --chips <chips.parquet or URL>
     uv run python tools/background.py candidates at         # one candidates file per dataset
@@ -14,7 +15,10 @@ and its datasets; this tool works from it:
 
 - ``check``: every published dataset is in exactly one source or in ``not_eligible``,
   sources hold only wall-to-wall datasets without a label extent, the units parse.
-  ``tests/test_background.py`` runs the same check.
+  The regions of pooled datasets of one year must not overlap, compared by GAUL
+  second-level unit from the committed ``gaul_units.csv`` (``units`` writes it), so a
+  country and a unit inside it are caught. ``tests/test_background.py`` runs the same
+  check.
 - ``gate``: at least ``GATE_SHARE`` of each dataset's chips (a union source's chips
   together) must lie in its region (a union's: the union of its datasets'): a
   chip's centre inside the region's land (excluded units left out) or within the sea
@@ -61,6 +65,7 @@ from common import PUBLIC_BASE, ROOT, STAGING, load_manifest  # noqa: E402
 
 BACKGROUND = ROOT / "datasets" / "background"
 REGIONS = BACKGROUND / "regions.yaml"
+UNITS = BACKGROUND / "gaul_units.csv"
 WORK = ROOT / "work" / "background"
 STAGED_CHIPS = STAGING / "chips" / "chips.parquet"
 PUBLISHED_CHIPS = f"{PUBLIC_BASE}/chips/chips.parquet"
@@ -203,7 +208,8 @@ def load_regions(path: Path = REGIONS) -> Regions:
 # --------------------------------------------------------------------------- check
 
 
-def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, dict]) -> list[str]:
+def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, dict],
+                     units: UnitTable | None = None) -> list[str]:
     problems = []
     if not _SOURCE.match(source.name):
         problems.append(f"{source.name}: source names are lower-case ids")
@@ -228,46 +234,97 @@ def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, d
         masks = ((recipes.get(dataset) or {}).get("stages") or {}).get("masks") or {}
         if masks.get("label_extent") or masks.get("presence_only"):
             problems.append(f"{source.name}: {dataset} has a label extent or presence-only labels")
-    return problems + _year_problems(source, rows)
+    return problems + _year_problems(source, rows, units)
 
 
-def _year_problems(source: Source, rows: dict[str, dict]) -> list[str]:
-    """Datasets sharing a region need a year each; a union is one year; pooled ones of a
-    year must not share a unit (a cell would have two datasets of its year).
+@dataclass(frozen=True)
+class UnitTable:
+    """Which GAUL 2024 second-level units each unit holds: ``gaul_units.csv``, the units
+    of the countries regions.yaml uses (``background.py units`` writes it)."""
 
-    Only the unit strings are compared: a country and a unit inside it (ESP and
-    gaul1:3886) in one year pass, and ftwd then gives each cell to one of them by hash.
-    """
+    rows: tuple[tuple[str, int, int], ...]  # (iso3, gaul1, gaul2)
+
+    @classmethod
+    def load(cls, path: Path = None) -> UnitTable:
+        path = path or UNITS
+        with path.open(newline="") as f:
+            return cls(tuple((r["iso3_code"], int(r["gaul1_code"]), int(r["gaul2_code"])) for r in csv.DictReader(f)))
+
+    def gaul2(self, unit: str) -> frozenset[int] | None:
+        """The second-level units of ``unit`` (AUT, gaul1:1, gaul2:5); None when unknown."""
+        if unit.startswith("gaul1:"):
+            found = {g2 for _, g1, g2 in self.rows if g1 == int(unit[6:])}
+        elif unit.startswith("gaul2:"):
+            found = {g2 for _, _, g2 in self.rows if g2 == int(unit[6:])}
+        else:
+            found = {g2 for iso3, _, g2 in self.rows if iso3 == unit}
+        return frozenset(found) or None
+
+    def area(self, area: Area) -> frozenset[int]:
+        """The second-level units of a region less those of its excluded units."""
+        def units(values):
+            return frozenset().union(*(self.gaul2(u) or () for u in values))
+        return units(area.region) - units(area.exclude)
+
+
+def _unknown_units(source: Source, units: UnitTable) -> list[str]:
+    areas = [source.own_area(d) for d in source.datasets]
+    return [f"{source.name}: unit {u} is not in {UNITS.name}; run `tools/background.py units`"
+            for u in dict.fromkeys(u for a in areas for u in (*a.region, *a.exclude))
+            if _UNIT.match(u) and units.gaul2(u) is None]
+
+
+def _overlaps(source: Source, year: str, names: list[str], units: UnitTable | None) -> list[str]:
+    """Pooled datasets of one year whose regions (less their excluded units) share land:
+    a country and a unit inside it, or two units one inside the other, included."""
+    problems = []
+    for i, first in enumerate(names):
+        for second in names[i + 1:]:
+            a, b = source.own_area(first), source.own_area(second)
+            if units is None:  # without the table, only the unit codes are compared
+                shared = len(set(a.region) & set(b.region))
+            else:
+                shared = len(units.area(a) & units.area(b))
+            if shared:
+                problems.append(f"{source.name}: {first} and {second} ({year}) overlap in {shared} "
+                                "unit(s); a cell would have two datasets of its year")
+    return problems
+
+
+def _year_problems(source: Source, rows: dict[str, dict], units: UnitTable | None = None) -> list[str]:
+    """Datasets sharing a region need a year each; a union is one year; the regions of
+    pooled datasets of one year must not overlap (compared by second-level unit, so a
+    country and a unit inside it are caught)."""
     years: dict[str, list[str]] = {}
     for dataset in source.datasets:
         if dataset in rows:
             years.setdefault(rows[dataset]["year"], []).append(dataset)
     if source.union:
         return [f"{source.name}: a union is one register in pieces, so one year ({sorted(years)})"] if len(years) > 1 else []
-    problems = []
+    problems = _unknown_units(source, units) if units is not None else []
     for year, names in sorted(years.items()):
         if len(names) < 2:
             continue
         if not source.pooled:
             problems.append(f"{source.name}: two datasets in one year ({', '.join(names)}); a cell gets one year")
             continue
-        seen: dict[str, str] = {}
-        for dataset in names:
-            for unit in source.own_area(dataset).region:
-                if unit in seen:
-                    problems.append(f"{source.name}: {seen[unit]} and {dataset} ({year}) share {unit}")
-                seen[unit] = dataset
+        problems += _overlaps(source, year, names, units)
     return problems
 
 
 def check_regions(
-    regions: Regions, published: set[str], rows: dict[str, dict], recipes: dict[str, dict]
+    regions: Regions, published: set[str], rows: dict[str, dict], recipes: dict[str, dict],
+    units: UnitTable | None = None,
 ) -> list[str]:
-    """What is wrong with ``regions`` against the published datasets; empty when nothing."""
+    """What is wrong with ``regions`` against the published datasets; empty when nothing.
+
+    With ``units`` the units must be in the table and pooled regions are compared by
+    second-level unit; without it only by unit code.
+    """
     problems = []
     placed: dict[str, str] = {}
     for source in regions.sources.values():
-        problems += _source_problems(source, rows, recipes)
+        problems += _source_problems(source, rows, recipes, units)
         for dataset in source.datasets:
             if dataset in placed:
                 problems.append(f"{dataset} is in sources {placed[dataset]} and {source.name}")
@@ -295,7 +352,34 @@ def _recipes(datasets: set[str]) -> dict[str, dict]:
 def run_check(regions: Regions) -> list[str]:
     published = set(load_manifest()["datasets"])
     rows = {r["dataset_id"]: r for r in tracking.load()}
-    return check_regions(regions, published, rows, _recipes(published))
+    units = UnitTable.load() if UNITS.is_file() else None
+    problems = [] if units else [f"{UNITS.relative_to(ROOT)} is missing; run `tools/background.py units`"]
+    return problems + check_regions(regions, published, rows, _recipes(published), units)
+
+
+def write_units(regions: Regions, path: Path = None) -> int:
+    """Write ``gaul_units.csv``: the GAUL 2024 units of every country regions.yaml uses."""
+    from ftw_dataset_tools.api.admin_names import GAUL_SOURCE
+
+    path = path or UNITS
+    areas = [s.own_area(d) for s in regions.sources.values() for d in s.datasets]
+    units = {u for a in areas for u in (*a.region, *a.exclude)}
+    iso3 = sorted(u for u in units if not u.startswith("gaul"))
+    codes = {lvl: sorted(int(u.split(":")[1]) for u in units if u.startswith(lvl + ":")) for lvl in ("gaul1", "gaul2")}
+    con = _connect()
+    countries = con.execute(
+        f"""SELECT DISTINCT iso3_code FROM read_parquet('{GAUL_SOURCE}')
+            WHERE gaul1_code IN (SELECT unnest(?)) OR gaul2_code IN (SELECT unnest(?))""",
+        [codes["gaul1"] or [-1], codes["gaul2"] or [-1]]).fetchall()
+    iso3 = sorted(set(iso3) | {r[0] for r in countries})
+    rows = con.execute(
+        f"""SELECT DISTINCT iso3_code, gaul1_code, gaul2_code FROM read_parquet('{GAUL_SOURCE}')
+            WHERE iso3_code IN (SELECT unnest(?)) ORDER BY ALL""", [iso3]).fetchall()
+    with path.open("w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["iso3_code", "gaul1_code", "gaul2_code"])
+        writer.writerows(rows)
+    return len(rows)
 
 
 # --------------------------------------------------------------------------- gate
@@ -868,6 +952,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="check regions.yaml against the manifest")
+    sub.add_parser("units", help=f"write {UNITS.name} from the GAUL layer (needs the network)")
     gate = sub.add_parser("gate", help="share of each dataset's chips inside its region")
     gate.add_argument("sources", nargs="*", help="sources (default: all)")
     for name in ("candidates", "select"):
@@ -893,6 +978,9 @@ def _chips_table(arg: str | None) -> str:
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     regions = load_regions()
+    if args.command == "units":
+        print(f"Wrote {write_units(regions):,} units to {UNITS.relative_to(ROOT)}")
+        return 0
     problems = run_check(regions)
     if problems or args.command == "check":
         for p in problems:
