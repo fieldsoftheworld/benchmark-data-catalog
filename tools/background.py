@@ -15,8 +15,8 @@ and its datasets; this tool works from it:
 - ``check``: every published dataset is in exactly one source or in ``not_eligible``,
   sources hold only wall-to-wall datasets without a label extent, the units parse.
   ``tests/test_background.py`` runs the same check.
-- ``gate``: at least ``GATE_SHARE`` of each dataset's chips must lie in its region (a
-  union source's: the union): a
+- ``gate``: at least ``GATE_SHARE`` of each dataset's chips (a union source's chips
+  together) must lie in its region (a union's: the union of its datasets'): a
   chip's centre inside the region's land (excluded units left out) or within the sea
   band of it. A wrong unit, or one left out that the data covers, fails here. The chips
   come from the root chips table (``staging/chips/chips.parquet`` by default, the
@@ -434,21 +434,43 @@ def _connect():
     return con
 
 
+def union_row(source: Source, rows: list[GateRow]) -> GateRow:
+    """A union source's gate: all its datasets' chips together against the union.
+
+    Each cantonal register also holds a few parcels abroad or in cantons without a
+    dataset, which a small canton's share cannot absorb; the region is the union's, so
+    the union's chips are what must lie in it.
+    """
+    return GateRow(source.name, "(union)", sum(r.chips for r in rows), sum(r.inside for r in rows),
+                   sum(r.left_out for r in rows))
+
+
+def gated_rows(source: Source, rows: list[GateRow]) -> tuple[list[tuple[str, GateRow]], list[str]]:
+    """(verdict, row) to print, and what failed: per dataset, or for a union its total
+    (its datasets then shown for information)."""
+    if not source.union:
+        lines = [("ok  " if r.passed else "FAIL", r) for r in rows]
+        return lines, [r.dataset for r in rows if not r.passed]
+    total = union_row(source, rows)
+    lines = [("    ", r) for r in rows] + [("ok  " if total.passed else "FAIL", total)]
+    return lines, [] if total.passed else [f"{source.name} (union)"]
+
+
 def run_gate(regions: Regions, names: list[str], chips: str) -> int:
     con = _connect()
     failed = []
     for name in names:
-        rows, empty = gate_source(con, regions.sources[name], chips)
-        for row in rows:
-            verdict = "ok  " if row.passed else "FAIL"
+        source = regions.sources[name]
+        rows, empty = gate_source(con, source, chips)
+        lines, failures = gated_rows(source, rows)
+        for verdict, row in lines:
             extra = f" ({row.left_out:,} more in excluded units)" if row.left_out else ""
             print(f"{verdict} {row.source:8} {row.dataset:14} {row.inside:>8,}/{row.chips:<8,} "
                   f"{100 * row.share:6.2f}% in the region{extra}", flush=True)
-            if not row.passed:
-                failed.append(row.dataset)
+        failed += failures
         if empty:
             print(f"note {name:8} first-level units without chips: {'; '.join(empty)}", flush=True)
-    print(f"\n{len(failed)} dataset(s) under {100 * GATE_SHARE:g}%: {', '.join(failed) or 'none'}")
+    print(f"\n{len(failed)} under {100 * GATE_SHARE:g}%: {', '.join(failed) or 'none'}")
     return 1 if failed else 0
 
 

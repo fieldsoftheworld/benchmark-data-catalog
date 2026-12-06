@@ -177,6 +177,15 @@ check([(r.dataset, r.chips, r.inside, r.left_out) for r in rows]
       == [("aa_2020", 3, 2, 1), ("aa_2021", 1, 1, 0)],
       f"chips in excluded units are counted apart: {rows}")
 
+union_rows = [background.GateRow("ch", "aa_2020", 44, 43), background.GateRow("ch", "ac_2021", 1000, 1000)]
+lines, failed = background.gated_rows(union, union_rows)
+check(failed == [] and lines[-1][1].chips == 1044 and lines[-1][1].inside == 1043 and lines[0][0].strip() == "",
+      f"a union is gated on its chips together, its datasets shown: {lines}")
+lines, failed = background.gated_rows(union, [background.GateRow("ch", "aa_2020", 100, 90)])
+check(failed == ["ch (union)"], f"a union under 99% fails: {failed}")
+lines, failed = background.gated_rows(two, union_rows)
+check(failed == ["aa_2020"], f"other sources are gated per dataset: {failed}")
+
 # ---- ftwd argvs ----------------------------------------------------------------------------
 
 pt_like = Source("pt", ("PRT",), ("pt_2023",), exclude=("gaul1:3722",), band_km=2.0)
