@@ -245,7 +245,7 @@ class UnitTable:
     rows: tuple[tuple[str, int, int], ...]  # (iso3, gaul1, gaul2)
 
     @classmethod
-    def load(cls, path: Path = None) -> UnitTable:
+    def load(cls, path: Path | None = None) -> UnitTable:
         path = path or UNITS
         with path.open(newline="") as f:
             return cls(tuple((r["iso3_code"], int(r["gaul1_code"]), int(r["gaul2_code"])) for r in csv.DictReader(f)))
@@ -357,16 +357,23 @@ def run_check(regions: Regions) -> list[str]:
     return problems + check_regions(regions, published, rows, _recipes(published), units)
 
 
-def write_units(regions: Regions, path: Path = None) -> int:
+def write_units(regions: Regions, path: Path | None = None) -> int:
     """Write ``gaul_units.csv``: the GAUL 2024 units of every country regions.yaml uses."""
-    from ftw_dataset_tools.api.admin_names import GAUL_SOURCE
-
     path = path or UNITS
     areas = [s.own_area(d) for s in regions.sources.values() for d in s.datasets]
     units = {u for a in areas for u in (*a.region, *a.exclude)}
     iso3 = sorted(u for u in units if not u.startswith("gaul"))
     codes = {lvl: sorted(int(u.split(":")[1]) for u in units if u.startswith(lvl + ":")) for lvl in ("gaul1", "gaul2")}
     con = _connect()
+    try:
+        return _write_units(con, path, iso3, codes)
+    finally:
+        con.close()
+
+
+def _write_units(con, path: Path, iso3: list[str], codes: dict[str, list[int]]) -> int:
+    from ftw_dataset_tools.api.admin_names import GAUL_SOURCE
+
     countries = con.execute(
         f"""SELECT DISTINCT iso3_code FROM read_parquet('{GAUL_SOURCE}')
             WHERE gaul1_code IN (SELECT unnest(?)) OR gaul2_code IN (SELECT unnest(?))""",
