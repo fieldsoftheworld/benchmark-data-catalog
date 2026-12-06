@@ -40,6 +40,7 @@ from ftw_dataset_tools.api.chips_table import (  # noqa: E402
     TABLE_NAME,
     ChipsTableError,
     build_chips_table,
+    read_drop_chips,
     resolve_inputs,
 )
 
@@ -79,14 +80,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drop", nargs="*", default=[],
                         help="datasets whose frozen splits may be lost: left out entirely, or "
                              "chips a rebuild no longer has")
+    parser.add_argument("--drop-chips", type=Path, default=None,
+                        help="CSV (dataset, id) of chips that may go with their frozen splits, "
+                             "e.g. the dropped.csv files of tools/add_chips.py, concatenated")
     parser.add_argument("--out", type=Path, default=ROOT / "work" / TABLE_NAME)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
     try:
+        drop_chips = read_drop_chips(args.drop_chips) if args.drop_chips else None
         local_dirs, groups = staged_inputs(sorted(set(args.staged)))
         inputs = resolve_inputs(CATALOG / "catalog.json", PUBLIC_BASE, local_dirs, groups)
         rows = build_chips_table(inputs, args.out, args.previous, drop=args.drop,
-                                 workers=args.workers)
+                                 workers=args.workers, drop_chips=drop_chips)
     except (ChipsTableError, LayoutError, OSError, duckdb.Error) as err:
         sys.exit(f"chips table: {with_seed_hint(err, args.previous)}")
     print(f"wrote {args.out}: {rows:,} chips from {len(inputs)} datasets")

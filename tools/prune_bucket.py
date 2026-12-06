@@ -21,6 +21,12 @@ not list exactly its staged chip directories lacks published files that pruning
 against it would delete. A chip's files are pruned only when staging has no
 directory for it, the chips parquet does not list it and catalog/ does not link it.
 Source Cooperative's proxy has no DeleteObjects, so keys go one at a time.
+
+``--partial`` prunes after a partial update (``tools/add_chips.py``), whose staging holds
+the added chips alone: it refuses unless every staged file, chip files included, is in the
+bucket unchanged, every staged chip directory is in the chips parquet, and every stale
+chip key belongs to a chip the chips parquet no longer lists (a dropped one). It deletes
+those chips' files and the sub-catalog files of squares the collection no longer links.
 """
 
 from __future__ import annotations
@@ -53,7 +59,7 @@ from upload_data import collect_data_uploads, data_root  # noqa: E402
 
 
 def stale_keys(
-    dataset_id: str, config: dict[str, str], remote: dict, root: Path = ROOT
+    dataset_id: str, config: dict[str, str], remote: dict, root: Path = ROOT, *, partial: bool = False
 ) -> list[str]:
     """Keys under the dataset's ``<source>/<id>/`` prefix that the current build does not publish."""
     _, prefix = split_s3_uri(config["write_prefix"])
@@ -77,7 +83,7 @@ def stale_keys(
             f"{dataset_id}: {unpublished}; refusing to prune. Prune compares the bucket with "
             f"the published catalog: publish catalog/{rel}/ first (tools/publish.py)."
         )
-    not_uploaded = data_unuploaded(under, remote, data_uploads)
+    not_uploaded = data_unuploaded(under, remote, data_uploads, every=partial)
     if not_uploaded:
         sys.exit(
             f"{dataset_id}: {not_uploaded}; refusing to prune. The bucket's chips, items and "
@@ -90,7 +96,7 @@ def stale_keys(
             k for k in remote
             if k.startswith(under) and k not in wanted and not _referenced(k[len(under):], files, chips)
         )
-        gaps = staging_gaps(staged, [k[len(under):] for k in stale], published)
+        gaps = staging_gaps(staged, [k[len(under):] for k in stale], published, partial=partial)
     except UnresolvedItemLink as err:
         sys.exit(f"{dataset_id}: catalog/{rel}/{err}, which prune cannot resolve to a chip; refusing to prune")
     except (AttributeError, KeyError, OSError, TypeError, ValueError, pa.ArrowException) as err:
@@ -123,17 +129,19 @@ def catalog_mismatch(published: Path, remote: tuple[int, str] | None) -> str | N
     return None
 
 
-def data_unuploaded(under: str, remote: dict, uploads: list) -> str | None:
+def data_unuploaded(under: str, remote: dict, uploads: list, *, every: bool = False) -> str | None:
     """The first top-level staged data file the bucket does not hold unchanged, or None.
 
     The dataset's own files (``<id>_chips.parquet``, ``items.parquet``, the PMTiles)
     list its chips. Until they are uploaded the bucket's copies list the old build's,
     dropped chips included, so pruning those chips would leave them dangling. Chip
     files are not compared: the top-level files are the cheap sign of an upload.
+    ``every`` compares the chip files too (a partial update stages only the added chips,
+    so all of them must be live before the dropped ones go).
     """
     for upload in uploads:
         rel = upload.key[len(under):] if upload.key.startswith(under) else None
-        if rel and "/" not in rel and not is_unchanged(upload, remote):
+        if rel and (every or "/" not in rel) and not is_unchanged(upload, remote):
             return f"the bucket's {rel} is not the staged one"
     return None
 
@@ -161,7 +169,9 @@ def _referenced(rel: str, files: set[str], chips: set[tuple[str, str]]) -> bool:
     return rel in files or (len(parts) >= 4 and parts[0] == "chips" and (parts[1], parts[2]) in chips)
 
 
-def staging_gaps(staged: Path, stale: list[str], published: Path | None = None) -> list[str]:
+def staging_gaps(
+    staged: Path, stale: list[str], published: Path | None = None, *, partial: bool = False
+) -> list[str]:
     """Why ``staged`` is not a full build to prune against; empty when it is.
 
     ``stale`` holds the dataset-relative paths prune would delete, ``published`` the
@@ -176,7 +186,8 @@ def staging_gaps(staged: Path, stale: list[str], published: Path | None = None) 
     - a stale key in the directory of a chip the build still has (``chip_gaps``).
 
     A chip the rebuild dropped is in neither the staged chips parquet nor staging, so
-    its files are prunable.
+    its files are prunable. ``partial`` checks a partial update's staging instead
+    (``partial_chip_gaps``).
     """
     doc, gaps = _staged_collection(staged)
     if doc is None:
@@ -193,7 +204,34 @@ def staging_gaps(staged: Path, stale: list[str], published: Path | None = None) 
             style = staged / href.removeprefix("./")
             source = style if style.is_file() or published is None else published / href.removeprefix("./")
             gaps += _style_gaps(key, source, style.parent)
-    return gaps + chip_gaps(staged, stale, doc["assets"].get("chips"))
+    check = partial_chip_gaps if partial else chip_gaps
+    return gaps + check(staged, stale, doc["assets"].get("chips"))
+
+
+def partial_chip_gaps(staged: Path, stale: list[str], chips_asset: dict | None) -> list[str]:
+    """Why a partial update's staging cannot tell its dropped chips; empty when it can.
+
+    Staging holds the added chips only, so the chips parquet lists chips with no staged
+    directory. Every staged directory must still be in it, and every stale chip key
+    must be in the directory of a chip it does not list: a key of a listed chip that is
+    neither staged nor linked by catalog/ is a mismatch, not a drop.
+    """
+    href = (chips_asset or {}).get("href") or ""
+    if not href or urlsplit(href).scheme or not _on_disk(href, staged, None):
+        return ["no staged chips parquet (the collection's chips asset) to tell kept chips from dropped"]
+    path = staged / href.removeprefix("./")
+    if "id" not in pq.read_schema(path).names:
+        return [f"the staged chips parquet {path.name} has no id column"]
+    ids = set(pq.read_table(path, columns=["id"]).column("id").to_pylist())
+    if not ids:
+        return [f"the staged chips parquet {path.name} lists no chips"]
+    names = sorted(d.name for d in staged.glob("chips/*/*") if d.is_dir())
+    gaps = [f"chip directory {name} is not in the chips parquet" for name in names if _chip_id(name, ids) is None]
+    for rel in stale:
+        parts = PurePosixPath(rel).parts
+        if len(parts) >= 4 and parts[0] == "chips" and _chip_id(parts[2], ids) is not None:
+            gaps.append(f"chip {parts[1]}/{parts[2]} is in the chips parquet ({rel} would be deleted)")
+    return gaps[:5] + ([f"{len(gaps) - 5:,} more"] if len(gaps) > 5 else [])
 
 
 def _staged_collection(staged: Path) -> tuple[dict | None, list[str]]:
@@ -415,6 +453,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dataset_ids", nargs="+")
     parser.add_argument("--confirm", action="store_true", help="actually delete")
+    parser.add_argument("--partial", action="store_true",
+                        help="after a partial update (tools/add_chips.py): staging holds the added chips only")
     args = parser.parse_args()
 
     config = load_config()
@@ -423,7 +463,7 @@ def main() -> int:
     status = 0
     for dataset_id in args.dataset_ids:
         remote = remote_index(bucket, prefix, config, only={dataset_id})
-        stale = stale_keys(dataset_id, config, remote)
+        stale = stale_keys(dataset_id, config, remote, partial=args.partial)
         print(
             f"{dataset_id}: {len(remote)} object(s) in the bucket, {len(stale)} stale"
         )

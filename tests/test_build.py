@@ -66,6 +66,12 @@ check(
     "--only masks passes through",
 )
 check(
+    build.command("be_wal_2022", from_="masks", through="download_images", chip_ids=_P("w/a.txt"))
+    == [_FTWD, "run", "datasets/be_wal_2022.yaml", "--from", "masks", "--through",
+        "download_images", "--chip-ids", "w/a.txt"],
+    "--chip-ids passes through",
+)
+check(
     build.command("be_wal_2022", dry_run=True)
     == [_FTWD, "run", "datasets/be_wal_2022.yaml", "--dry-run"],
     "--dry-run is appended",

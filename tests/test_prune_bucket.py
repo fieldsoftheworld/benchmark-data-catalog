@@ -43,16 +43,19 @@ def touch(path: Path, text: str = "x") -> None:
     path.write_text(text)
 
 
-def as_published(remote: dict, catalog_dir: Path, key: str, staged_dir: Path | None = None) -> dict:
+def as_published(remote: dict, catalog_dir: Path, key: str, staged_dir: Path | None = None,
+                 every: bool = False) -> dict:
     """``remote`` with every file of ``catalog_dir`` listed as published (``key`` is its collection.json).
 
-    With ``staged_dir``, its top-level data files are listed as uploaded too (catalog/ wins).
+    With ``staged_dir``, its top-level data files are listed as uploaded too (catalog/ wins);
+    with ``every``, its chip files as well.
     """
     out = dict(remote)
     base = key.rsplit("/", 1)[0]
-    staged = [p for p in staged_dir.iterdir() if p.is_file() and not (catalog_dir / p.name).exists()] if staged_dir else []
+    walk = staged_dir.rglob("*") if every and staged_dir else staged_dir.iterdir() if staged_dir else []
+    staged = [p for p in walk if p.is_file() and not (catalog_dir / p.relative_to(staged_dir)).exists()]
     for local in [*(p for p in catalog_dir.rglob("*") if p.is_file()), *staged]:
-        rel = local.name if local in staged else local.relative_to(catalog_dir).as_posix()
+        rel = local.relative_to(staged_dir).as_posix() if local in staged else local.relative_to(catalog_dir).as_posix()
         out[f"{base}/{rel}"] = (
             local.stat().st_size, f'"{md5(local)}"')
     return out
@@ -167,7 +170,8 @@ PUBLISHED = [*TOP, *CHIPS, "collection.json", "chips/A/catalog.json", "chips/B/c
 
 def prune_case(staged: dict[str, str], published=PUBLISHED, collection=COLLECTION, ids=("c1", "c2"),
                catalog: dict[str, str] | None = None, chips_table: pa.Table | None = None,
-               publish_catalog: bool = True, after_publish=None, uploaded: bool = True):
+               publish_catalog: bool = True, after_publish=None, uploaded: bool = True,
+               partial: bool = False, chips_uploaded: bool = True):
     """``stale_keys`` (dataset-relative) for dataset d with these staged files, or the refusal.
 
     ``catalog`` adds or replaces files in ``catalog/g/d/``; ``chips_table`` replaces the
@@ -196,11 +200,12 @@ def prune_case(staged: dict[str, str], published=PUBLISHED, collection=COLLECTIO
         remote = dict.fromkeys((f"benchmark-data/g/d/{k}" for k in published), (1, "e"))
         if "collection.json" in published and publish_catalog and (root / "catalog/g/d/collection.json").is_file():
             remote = as_published(remote, root / "catalog/g/d", "benchmark-data/g/d/collection.json",
-                                  root / "staging/d" if uploaded else None)
+                                  root / "staging/d" if uploaded else None, every=partial and chips_uploaded)
         if after_publish:  # a local edit to catalog/ after it was published
             after_publish(root / "catalog/g/d")
         try:
-            return [k.removeprefix("benchmark-data/g/d/") for k in prune_bucket.stale_keys("d", CONFIG, remote, root)]
+            return [k.removeprefix("benchmark-data/g/d/")
+                    for k in prune_bucket.stale_keys("d", CONFIG, remote, root, partial=partial)]
         except SystemExit as err:
             return str(err)
 
@@ -455,6 +460,36 @@ for href in ("https://data.source.coop/ftw/benchmark-data/g/d/chips/C/c9_2023/c9
         {"links": [{"rel": "item", "href": href}]})})
     check(isinstance(got, str) and "prune cannot resolve to a chip" in got and href in got,
           f"item link {href!r} is refused, got {got}")
+
+# --partial: a partial update (tools/add_chips.py) staged only the added chip c3 (square C);
+# c1 is kept (catalog/ links it, staging has no directory for it) and c2, with square B,
+# is dropped.
+def links(*chips: str) -> str:
+    return json.dumps({"links": [{"rel": "item", "href": f"./{c}/{c}.json"} for c in chips]})
+
+
+ADDED = chip_files("C", "c3_2023")
+PARTIAL = {**{name: "x" for name in TOP}, "styles/outline.json": STYLE, **ADDED}
+PARTIAL_CATALOG = {"chips/A/catalog.json": links("c1_2023"), "chips/B/catalog.json": None,
+                   "chips/C/catalog.json": links("c3_2023")}
+c2_files = sorted(chip_files("B", "c2_2023"))
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=True)
+check(got == sorted([*c2_files, "chips/B/catalog.json"]),
+      f"--partial prunes the dropped chip and its emptied square only, got {got}")
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG)
+check(refused(got, "chips parquet id c1 has no staged directory"),
+      f"without --partial the same staging is refused, got {got}")
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog=PARTIAL_CATALOG, partial=True, chips_uploaded=False)
+check(isinstance(got, str) and "chips/C/c3_2023/" in got and "upload_data.py --only d" in got,
+      f"--partial refuses until the added chips' files are live, got {got}")
+got = prune_case(PARTIAL, ids=("c1", "c3"), catalog={**PARTIAL_CATALOG, "chips/A/catalog.json": "{}"},
+                 partial=True)
+check(refused(got, "chip A/c1_2023 is in the chips parquet"),
+      f"--partial refuses to delete a listed chip catalog/ does not link, got {got}")
+got = prune_case({**PARTIAL, **chip_files("D", "c7_2023")}, ids=("c1", "c3"), catalog=PARTIAL_CATALOG,
+                 partial=True)
+check(refused(got, "chip directory c7_2023 is not in the chips parquet"),
+      f"--partial refuses a staged chip the chips parquet does not list, got {got}")
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))

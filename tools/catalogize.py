@@ -572,6 +572,11 @@ def _item_documents(relpath: str, chips_root: Path) -> list[dict]:
     directory both come from the path, so a child item's assets resolve
     against its chip's directory rather than its own id.
     """
+    return [doc for _, doc in _keyed_item_documents(relpath, chips_root)]
+
+
+def _keyed_item_documents(relpath: str, chips_root: Path) -> list[tuple[tuple[str, ...], dict]]:
+    """``_item_documents``, each with its path under ``chips_root`` as a tuple of parts."""
     items = []
     for path in sorted(chips_root.rglob("*.json")):
         doc = read_json(path)
@@ -585,12 +590,72 @@ def _item_documents(relpath: str, chips_root: Path) -> list[dict]:
             relpath, square, doc.get("links") or [], item_dir=item_dir
         )
         doc["assets"] = _rewrite_item_assets(relpath, item_dir, square, doc.get("assets") or {})
-        items.append(doc)
+        items.append((rel.parts, doc))
     return items
 
 
+def _staged_chip_ids(dataset_dir: Path) -> set[str]:
+    """The ids in the staged chips parquet (``<id>_chips.parquet``), or an empty set."""
+    path = dataset_dir / f"{dataset_dir.name}_chips.parquet"
+    if not path.is_file():
+        return set()
+    return {str(v) for v in pq.read_table(path, columns=["id"]).column("id").to_pylist()}
+
+
+def _chip_dir_name(item_id: str, chip_ids: set[str]) -> str | None:
+    """The chip directory an item belongs to: ``<chip>[_<year>]``, or a prefix of a child's id.
+
+    A chip item's id is its directory's name, the chips parquet id with the year; an
+    imagery child item's id extends it (``<chip>_<year>_q1_s2``).
+    """
+    parts = item_id.split("_")
+    for end in range(len(parts), 0, -1):
+        name = "_".join(parts[:end])
+        base, _, year = name.rpartition("_")
+        if name in chip_ids or (year.isdigit() and base in chip_ids):
+            return name
+    return None
+
+
+def _square_of(doc: dict) -> str | None:
+    """The square of a published item row, from its ``parent`` link (``.../chips/<square>/catalog.json``)."""
+    for link in doc.get("links") or []:
+        parts = PurePosixPath(urlsplit(link.get("href") or "").path).parts
+        if link.get("rel") == "parent" and len(parts) >= 3 and parts[-3] == "chips":
+            return parts[-2]
+    return None
+
+
+def carried_items(carry: Path, dataset_dir: Path) -> list[tuple[tuple[str, ...], dict]]:
+    """The rows of ``carry`` (a published ``items.parquet``) to keep, each with its sort key.
+
+    A row is kept when its chip is in the staged chips parquet and has no staged
+    directory: the staged item JSON replaces the chips that are staged, and a chip the
+    chips parquet no longer lists is dropped with its imagery child items. The key is
+    ``_item_documents``'s order, ``(square, chip directory, file name)``.
+    """
+    chip_ids = _staged_chip_ids(dataset_dir)
+    staged = {d.name for d in dataset_dir.glob("chips/*/*") if d.is_dir()}
+    kept = []
+    for doc in rustac.read_sync(str(carry))["features"]:
+        chip_dir = _chip_dir_name(doc["id"], chip_ids)
+        square = _square_of(doc)
+        if chip_dir is None or chip_dir in staged:
+            continue
+        if square is None:
+            sys.exit(f"{carry}: item {doc['id']} has no parent link to a chips/<square>/ sub-catalog")
+        kept.append(((square, chip_dir, f"{doc['id']}.json"), doc))
+    return kept
+
+
+def _items_with_carry(relpath: str, dataset_dir: Path, carry: Path) -> list[dict]:
+    """The staged item JSON and the carried published rows, in ``_item_documents``'s order."""
+    rows = carried_items(carry, dataset_dir) + _keyed_item_documents(relpath, dataset_dir / "chips")
+    return [doc for _, doc in sorted(rows, key=lambda row: row[0])]
+
+
 def rewrite_items_parquet(
-    dataset_id: str, *, staging: Path = STAGING, catalog: Path = CATALOG
+    dataset_id: str, *, staging: Path = STAGING, catalog: Path = CATALOG, carry: Path | None = None
 ) -> Path:
     """Rebuild ``staging/<id>/items.parquet`` from the item JSON on disk.
 
@@ -602,6 +667,10 @@ def rewrite_items_parquet(
     (``_item_documents``) and written back as stac-geoparquet with
     ``rustac``, the same writer ftwd itself uses.
 
+    ``carry`` (a partial update: the published ``items.parquet``, saved before the
+    build overwrote it) adds its rows for the chips the staged chips parquet lists
+    that have no staged directory (``carried_items``).
+
     Writes to a temporary file in the same directory and ``os.replace``s it
     over ``items.parquet`` at the end, so a process killed mid-write leaves
     the original file intact instead of a truncated, corrupt one. The
@@ -609,9 +678,11 @@ def rewrite_items_parquet(
     from, hence the explicit ``format``.
     """
     path = staging / dataset_id / "items.parquet"
-    items = _item_documents(
-        dataset_relpath(dataset_id, catalog=catalog), staging / dataset_id / "chips"
-    )
+    relpath = dataset_relpath(dataset_id, catalog=catalog)
+    if carry is not None:
+        items = _items_with_carry(relpath, staging / dataset_id, carry)
+    else:
+        items = _item_documents(relpath, staging / dataset_id / "chips")
     if not items:
         sys.exit(
             f"no item JSON found under {staging / dataset_id / 'chips'}; run: {_build_hint(dataset_id)}"
@@ -1668,13 +1739,34 @@ def _child_item_links(square_dir: Path, chip_links: list[dict]) -> list[dict]:
     return sorted(links, key=lambda link: link["href"])
 
 
+def _unstaged_child_links(doc: dict, square_dir: Path, chip_links: list[dict]) -> list[dict]:
+    """``doc``'s child item links of the chips it links that have no staged directory.
+
+    A partial update (``tools/add_chips.py``) stages only the chips it adds; the others
+    keep the children their published sub-catalog lists.
+    """
+    unstaged = {
+        PurePosixPath(link.get("href", "")).parent.name
+        for link in chip_links
+        if not (square_dir / PurePosixPath(link.get("href", "")).parent.name).is_dir()
+    }
+    return [
+        link
+        for link in doc.get("links", [])
+        if link.get("rel") == "item"
+        and not _is_chip_item_link(link)
+        and PurePosixPath(link.get("href", "")).parent.name in unstaged
+    ]
+
+
 def _add_child_item_links(doc: dict, square_dir: Path) -> list[dict]:
     """List every child Feature in ``doc``'s item directories, after the chip links.
 
     Returns the chip item links, so the caller can count chips without
     counting the children just added. Idempotent: any child link already
     present is dropped and recomputed, and the ones kept go immediately after
-    the last chip link, leaving every other link where it was.
+    the last chip link, leaving every other link where it was. A chip with no
+    staged directory keeps the child links ``doc`` already has for it.
     """
     links = [
         link
@@ -1682,7 +1774,10 @@ def _add_child_item_links(doc: dict, square_dir: Path) -> list[dict]:
         if link.get("rel") != "item" or _is_chip_item_link(link)
     ]
     chip_links = [link for link in links if link.get("rel") == "item"]
-    children = _child_item_links(square_dir, chip_links)
+    children = sorted(
+        _child_item_links(square_dir, chip_links) + _unstaged_child_links(doc, square_dir, chip_links),
+        key=lambda link: link["href"],
+    )
     if children:
         last = max(i for i, link in enumerate(links) if link.get("rel") == "item")
         links = links[: last + 1] + children + links[last + 1 :]
@@ -2468,8 +2563,31 @@ def _check_group(dataset_id: str, recipe: dict, catalog: Path) -> None:
         )
 
 
+#: Where ``tools/add_chips.py`` keeps each partial update's published files and lists.
+ADD_CHIPS_WORK = ROOT / "work" / "add_chips"
+
+
+def _check_partial_update(dataset_id: str, carry: Path | None) -> None:
+    """Exit when a partial update of ``dataset_id`` is in progress and ``carry`` is not given.
+
+    Its staging holds only the added chips, so ``items.parquet`` rebuilt from that alone
+    would list those chips and nothing else.
+    """
+    saved = ADD_CHIPS_WORK / dataset_id / "published" / "items.parquet"
+    if carry is None and saved.is_file():
+        sys.exit(
+            f"{dataset_id}: a partial update is in progress (tools/add_chips.py); pass "
+            f"--carry-items {saved}, or delete {saved.parent.parent} once that update is published"
+        )
+
+
 def rebuild_items(
-    dataset_id: str, *, staging: Path = STAGING, catalog: Path = CATALOG, recipe: dict | None = None
+    dataset_id: str,
+    *,
+    staging: Path = STAGING,
+    catalog: Path = CATALOG,
+    recipe: dict | None = None,
+    carry: Path | None = None,
 ) -> Path:
     """Publish the staged item JSON's links and rebuild ``items.parquet`` from it.
 
@@ -2480,8 +2598,9 @@ def rebuild_items(
     """
     _check_staged(dataset_id, staging)
     _check_group(dataset_id, recipe if recipe is not None else _load_recipe(dataset_id), catalog)
+    _check_partial_update(dataset_id, carry)
     rewrite_staging_items(dataset_id, staging=staging, catalog=catalog)
-    return rewrite_items_parquet(dataset_id, staging=staging, catalog=catalog)
+    return rewrite_items_parquet(dataset_id, staging=staging, catalog=catalog, carry=carry)
 
 
 def catalogize(
@@ -2491,15 +2610,17 @@ def catalogize(
     staging: Path = STAGING,
     catalog: Path = CATALOG,
     now: datetime | None = None,
+    carry: Path | None = None,
 ) -> list[Path]:
     """Copy ``staging/<id>``'s git-owned metadata into ``catalog/<source>/<id>``, published.
 
     Returns every file written under ``catalog/<source>/<id>/``. ``items.parquet`` is
     rewritten too, but stays in ``staging/<id>/`` (it is data, never
-    committed), so it is not part of the returned list.
+    committed), so it is not part of the returned list. ``carry`` is a partial
+    update's published ``items.parquet`` (``rewrite_items_parquet``).
     """
     recipe = _load_recipe(dataset_id)
-    rebuild_items(dataset_id, staging=staging, catalog=catalog, recipe=recipe)
+    rebuild_items(dataset_id, staging=staging, catalog=catalog, recipe=recipe, carry=carry)
 
     written = copy_committed(dataset_id, staging=staging, catalog=catalog)
     written += enrich_collection(
@@ -2534,14 +2655,23 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="only rebuild staging/<id>/items.parquet (the imagery pass runs this before ftwd's docs)",
     )
+    parser.add_argument(
+        "--carry-items",
+        type=Path,
+        default=None,
+        help="a partial update: the published items.parquet, whose rows of the chips that "
+        "are not staged are kept (tools/add_chips.py)",
+    )
     args = parser.parse_args(argv)
     if not args.dataset_id and not args.root:
         parser.error("a dataset_id is required unless --root is given alone")
     if args.items_only and (args.root or not args.dataset_id):
         parser.error("--items-only takes a dataset_id and no --root")
+    if args.carry_items is not None and not args.carry_items.is_file():
+        parser.error(f"--carry-items {args.carry_items}: no such file")
     if args.items_only:
         _check_dataset_recipe(args.dataset_id)
-        print(rebuild_items(args.dataset_id))
+        print(rebuild_items(args.dataset_id, carry=args.carry_items))
         return 0
 
     from common import load_manifest
@@ -2550,7 +2680,7 @@ def main(argv: list[str] | None = None) -> int:
     written: list[Path] = []
     if args.dataset_id:
         _check_dataset_recipe(args.dataset_id)
-        written += catalogize(args.dataset_id, manifest=manifest)
+        written += catalogize(args.dataset_id, manifest=manifest, carry=args.carry_items)
     if args.root:
         written += regenerate_root(manifest)
 

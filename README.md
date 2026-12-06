@@ -365,6 +365,44 @@ The instance stops itself after an hour with no build and nobody logged in,
 keeping its disk (`staging/`); `builder.sh start` brings it back.
 `builder.sh terminate` deletes the disk too.
 
+## Adding the chips a new ftwd selects
+
+When a new ftwd selects other chips from the same fields (ftwd PR 176 changed the border
+step), `tools/add_chips.py` brings a published dataset to the new selection without a
+rebuild: it builds the chips the new ftwd adds and drops the ones it no longer selects, and
+keeps every other chip's files as published. It needs the published top-level files in
+`staging/<id>/` (what a published dataset's staging keeps once its chip directories are
+pruned) and keeps its own files in `work/add_chips/<id>/`:
+
+    uv run python tools/add_chips.py be_wal_2022 de_sh_2023     # every step, resumable
+    uv run python tools/add_chips.py be_wal_2022 --through diff # only the added and dropped chips
+
+It checks that the staged chips parquet and `items.parquet` and `catalog/<source>/<id>/` are
+the bucket's, saves them, and runs ftwd's chips stage. Then
+`ftwd run --chip-ids added.txt` builds the masks, field outlines, items and imagery of the
+added chips only. It merges the touched square sub-catalogs, the collection's square links
+and `items.parquet` (the published rows without the dropped chips, plus the added chips'
+items), runs ftwd's docs stage and `catalogize.py <id> --carry-items`, and writes
+`report.json` and `bucket_plan.tsv` (the keys the upload adds and overwrites and the keys
+the prune deletes). Nothing is uploaded or deleted. Then, each `--confirm` with the
+maintainer's say-so:
+
+    uv run python tools/catalogize.py --root
+    uv run python tests/run_all.py
+    uv run python tools/upload_data.py --only be_wal_2022 --confirm
+    uv run python tools/publish.py --only be_wal_2022 --confirm
+    cat work/add_chips/*/dropped.csv | awk 'NR == 1 || !/^dataset,/' > work/add_chips/dropped.csv
+    uv run python tools/chips_table.py --staged be_wal_2022 --drop-chips work/add_chips/dropped.csv
+    uv run python tools/prune_bucket.py be_wal_2022 --partial --confirm
+
+`--drop-chips` lets the chips table lose the frozen splits of exactly the dropped chips;
+any other chip that vanished is still refused. New chips get `split_hash_v1` and
+`split_admin2_v1` as in any build, and existing chips keep theirs. `prune_bucket.py
+--partial` refuses until every staged file is live, and deletes only the dropped chips' files
+and the sub-catalog files of squares left with no chips. Delete `work/add_chips/<id>/` once
+the update is published: until then `catalogize.py <id>` refuses to run without
+`--carry-items`.
+
 ## Version
 
 2.0.0-alpha.1, the reviewer sample. Version 1.0 lives at

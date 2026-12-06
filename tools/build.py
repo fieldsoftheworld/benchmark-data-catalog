@@ -37,13 +37,15 @@ def command(
     from_: str | None = None,
     through: str | None = None,
     dry_run: bool = False,
+    chip_ids: Path | None = None,
 ) -> list[str]:
     """The ``ftwd run`` argv for ``dataset_id``.
 
     ``only``, ``from_`` and ``through`` map to ftwd's own ``--only``,
     ``--from`` and ``--through`` flags, in that order; ftwd itself rejects
     ``--only`` combined with the other two, so this does not police that.
-    ``dry_run`` appends ``--dry-run`` last.
+    ``chip_ids`` maps to ``--chip-ids`` (the per-chip stages build only the chips that
+    file lists; ``tools/add_chips.py``). ``dry_run`` appends ``--dry-run`` last.
 
     The executable is the ``ftwd`` console script that sits beside THIS
     interpreter, never a bare ``ftwd`` from PATH. The pin check in main()
@@ -66,6 +68,8 @@ def command(
         argv += ["--from", from_]
     if through is not None:
         argv += ["--through", through]
+    if chip_ids is not None:
+        argv += ["--chip-ids", str(chip_ids)]
     if dry_run:
         argv.append("--dry-run")
     return argv
@@ -129,6 +133,12 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("--through", default=None, help="run through this ftwd stage, inclusive")
     parser.add_argument(
+        "--chip-ids",
+        type=Path,
+        default=None,
+        help="build only these chips in the per-chip stages (one id per line; tools/add_chips.py)",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="resolve the config and list stages; run nothing"
     )
     parser.add_argument(
@@ -185,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             from_=args.from_,
             through=args.through,
             dry_run=args.dry_run,
+            chip_ids=args.chip_ids,
         ),
         cwd=ROOT,
         env=subprocess_env(),
