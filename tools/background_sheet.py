@@ -11,7 +11,8 @@ its id, class and source dataset. ``index.csv`` maps sheet and number to the chi
 so a rejection can be written into ``datasets/background/<source>/exclude.csv``.
 
 Every image gets the same fixed stretch, reflectance 0 to ``STRETCH_MAX`` to 0-255
-per band, not a per-chip percentile stretch: a per-chip stretch amplifies the noise of
+per band with a gamma of ``GAMMA`` (so dark land is readable), not a per-chip
+percentile stretch: a per-chip stretch amplifies the noise of
 open water and of flat, uniform land until it looks like texture, while a fixed one
 shows water dark and land as it is. ftwd's chip previews stretch each chip to its own
 2nd-98th percentiles, which suits a field chip on its own but not a sheet compared
@@ -33,6 +34,8 @@ import numpy as np
 
 #: Reflectance (scaled by 10,000 as in the chips' images) drawn white.
 STRETCH_MAX = 3000
+#: Gamma on the 0-1 stretched reflectance; below 1 brightens dark land, the same for every chip.
+GAMMA = 0.7
 #: Quarters in the order that breaks a tie in nodata (ftwd's QUARTER_PREVIEW_ORDER).
 QUARTERS = ("q3", "q2", "q4", "q1")
 TILE = 192
@@ -50,9 +53,10 @@ class Chip:
     source_dataset: str = ""
 
 
-def stretch(rgb: np.ndarray, nodata: float | None, vmax: float = STRETCH_MAX) -> np.ndarray:
-    """(3, h, w) reflectance to an (h, w, 3) uint8 image, 0..vmax linear, nodata black."""
-    out = np.clip(np.nan_to_num(rgb.astype(np.float64)) / vmax * 255.0, 0, 255)
+def stretch(rgb: np.ndarray, nodata: float | None, vmax: float = STRETCH_MAX,
+            gamma: float = GAMMA) -> np.ndarray:
+    """(3, h, w) reflectance to an (h, w, 3) uint8 image: 0..vmax, then gamma; nodata black."""
+    out = 255.0 * np.clip(np.nan_to_num(rgb.astype(np.float64)) / vmax, 0, 1) ** gamma
     missing = _missing(rgb, nodata)
     if missing is not None:
         out[:, missing] = 0

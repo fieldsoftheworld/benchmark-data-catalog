@@ -392,7 +392,7 @@ it is staged (the builder).
 
 Every background chip is looked at before it enters the collection.
 `tools/background_sheet.py` draws contact sheets of a built background run: each chip
-in Q3 and its clearest other quarter, all at one fixed stretch (reflectance 0 to 3000),
+in Q3 and its clearest other quarter, all at one fixed stretch (reflectance 0 to 3000, gamma 0.7),
 so water shows as water rather than stretched noise. Reject a chip, into `exclude.csv`
 with the reason, only if it shows contained field-like shapes. Managed alpine pasture
 (Alm, Alp) and other land the class filters treat as background stays in as a hard

@@ -308,11 +308,11 @@ import background_sheet  # noqa: E402
 
 rgb = np.array([[[0, 1500], [3000, 6000]], [[0, 1500], [3000, -32768]], [[0, 1500], [3000, 100]]], dtype=np.int16)
 img = background_sheet.stretch(rgb, -32768)
-check(img.shape == (2, 2, 3) and img[0, 0].tolist() == [0, 0, 0] and img[0, 1].tolist() == [128, 128, 128]
+check(img.shape == (2, 2, 3) and img[0, 0].tolist() == [0, 0, 0] and img[0, 1].tolist() == [157, 157, 157]
       and img[1, 0].tolist() == [255, 255, 255] and img[1, 1].tolist() == [0, 0, 0],
-      f"fixed stretch 0-3000, nodata black: {img.tolist()}")
+      f"fixed stretch 0-3000 with gamma 0.7, nodata black: {img.tolist()}")
 dark = background_sheet.stretch(np.full((3, 2, 2), 150, dtype=np.int16), None)
-check(dark.max() == 13, f"a dark chip (water) stays dark, not stretched to its own range: {dark.max()}")
+check(dark.max() == 31, f"a dark chip (water) stays dark, not stretched to its own range: {dark.max()}")
 nan = background_sheet.stretch(np.array([[[np.nan, 3000.0]]] * 3), float("nan"))
 check(nan[0].tolist() == [[0, 0, 0], [255, 255, 255]], f"NaN nodata black: {nan.tolist()}")
 check(background_sheet.clearest_other({"q1": 0.0, "q2": 5.0, "q4": 0.0}) == "q4", "least nodata, ties in order")
