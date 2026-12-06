@@ -17,7 +17,7 @@
 #   - union: true (ch): the datasets are pieces of one register whose parcels cross
 #     the pieces' borders. The fields are the union of every piece's file (each after
 #     its own class filter), the region the union of their regions, and the gate is on
-#     the union. A picked cell goes to the dataset whose region holds its centre, else
+#     all their chips together against that union. A picked cell goes to the dataset whose region holds its centre, else
 #     the nearest one. The datasets are of one year.
 #
 # tools/background.py reads this file: `gate` checks that at least 99% of each
