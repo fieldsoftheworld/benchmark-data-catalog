@@ -365,6 +365,26 @@ The instance stops itself after an hour with no build and nobody logged in,
 keeping its disk (`staging/`); `builder.sh start` brings it back.
 `builder.sh terminate` deletes the disk too.
 
+## Background chips
+
+Background chips are grid cells with no field after the class filter, so their masks
+are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
+source its region as GAUL 2024 units (a country's ISO3 code, or `gaul1:`/`gaul2:`
+codes), the units it leaves out (islands or regions its register does not cover) and
+its datasets; label-extent and presence-only datasets are listed as not eligible.
+`tests/test_background.py` checks that every published dataset is in one of the two.
+
+    uv run python tools/background.py gate              # >= 99% of each dataset's chips in its region
+    uv run python tools/background.py candidates at     # ftwd background-candidates per dataset
+    uv run python tools/background.py select at         # ftwd select-background, frozen
+
+`select` keeps the committed `datasets/background/<source>/selection.csv` (ids and
+candidate columns, no geometry) as the previous selection and leaves out the ids in
+`exclude.csv` (review rejections, decided stale picks) and the chips of every other
+dataset of the same year. It writes the new picks back to `selection.csv`; review the
+diff and commit it. `gate` and `select` read the root chips table, so run them where
+it is staged (the builder).
+
 ## Version
 
 2.0.0-alpha.1, the reviewer sample. Version 1.0 lives at

@@ -1,0 +1,204 @@
+# Background chips (fieldsoftheworld/benchmark-data-catalog#62): the region of every
+# wall-to-wall source, inside which a grid cell with no field after the class filter
+# is a background chip.
+#
+# One entry per source: the datasets it covers (one per year; a cell gets one of their
+# years), its region as GAUL 2024 units (an ISO3 code for a country, gaul1:<code> or
+# gaul2:<code> for a unit inside one) and the units of the region it leaves out
+# (exclude), such as islands its register does not cover. Excluded units count as
+# other land, so no cell on or next to them is taken. The sea band around the region is
+# band_km wide and cut at the halfway line to other land.
+#
+# tools/background.py reads this file: `gate` checks that at least 99% of each
+# dataset's chips lie in its region (a wrong unit shows up there), `candidates` and
+# `select` find and pick the cells. The picks are frozen in <source>/selection.csv and
+# the cells kept out for good (visual review rejections, decided stale picks) in
+# <source>/exclude.csv; both are committed, ids only.
+#
+# not_eligible lists the published datasets that get no background chips, and why:
+# their labels are complete only inside sample tiles (label extent) or only where a
+# field was drawn (presence-only), so an empty cell is not known to be background.
+# tests/test_background.py checks that every published dataset is in one of the two.
+
+band_km: 2
+
+sources:
+  at:
+    region: [AUT]
+    datasets: [at_2018, at_2019, at_2020, at_2021, at_2022, at_2023, at_2024, at_2025]
+  be_vlg:
+    region: [gaul1:3327]  # Flemish Region
+    datasets: [be_vlg_2018, be_vlg_2019, be_vlg_2020, be_vlg_2021, be_vlg_2022, be_vlg_2023, be_vlg_2024, be_vlg_2025]
+  be_wal:
+    region: [gaul1:3328]  # Walloon Region
+    datasets: [be_wal_2022]
+  bg:
+    region: [BGR]
+    datasets: [bg_2021, bg_2022, bg_2023, bg_2024, bg_2025]
+  ch_ag:
+    region: [gaul1:3921]  # Aargau
+    datasets: [ch_ag_2025]
+  ch_ai:
+    region: [gaul1:3923]  # Appenzell Innerrhoden
+    datasets: [ch_ai_2025]
+  ch_ar:
+    region: [gaul1:3922]  # Appenzell Ausserrhoden
+    datasets: [ch_ar_2025]
+  ch_be:
+    region: [gaul1:3926]  # Bern
+    datasets: [ch_be_2025]
+  ch_bl:
+    region: [gaul1:3924]  # Basel-Landschaft
+    datasets: [ch_bl_2025]
+  ch_fr:
+    region: [gaul1:3927]  # Fribourg
+    datasets: [ch_fr_2025]
+  ch_ge:
+    region: [gaul1:3928]  # Genève
+    datasets: [ch_ge_2025]
+  ch_ju:
+    region: [gaul1:3931]  # Jura
+    datasets: [ch_ju_2025]
+  ch_lu:
+    region: [gaul1:3932]  # Luzern
+    datasets: [ch_lu_2025]
+  ch_sg:
+    region: [gaul1:3939]  # St. Gallen
+    datasets: [ch_sg_2025]
+  ch_sh:
+    region: [gaul1:3936]  # Schaffhausen
+    datasets: [ch_sh_2025]
+  ch_so:
+    region: [gaul1:3938]  # Solothurn
+    datasets: [ch_so_2025]
+  ch_sz:
+    region: [gaul1:3937]  # Schwyz
+    datasets: [ch_sz_2025]
+  ch_tg:
+    region: [gaul1:3940]  # Thurgau
+    datasets: [ch_tg_2025]
+  ch_ur:
+    region: [gaul1:3942]  # Uri
+    datasets: [ch_ur_2025]
+  ch_vs:
+    region: [gaul1:3943]  # Valais
+    datasets: [ch_vs_2025]
+  ch_zg:
+    region: [gaul1:3945]  # Zug
+    datasets: [ch_zg_2025]
+  ch_zh:
+    region: [gaul1:3946]  # Zürich
+    datasets: [ch_zh_2025]
+  cz:
+    region: [CZE]
+    datasets: [cz_2019, cz_2020, cz_2021, cz_2022, cz_2023, cz_2024, cz_2025]
+  de_nds:
+    region: [gaul1:3464]  # Niedersachsen
+    datasets: [de_nds_2025]
+  de_sh:
+    region: [gaul1:3470]  # Schleswig-Holstein
+    datasets: [de_sh_2023, de_sh_2024, de_sh_2025]
+  dk:
+    region: [DNK]
+    datasets: [dk_2017, dk_2018, dk_2019, dk_2020, dk_2021, dk_2022, dk_2023, dk_2024, dk_2025]
+  ee:
+    region: [EST]
+    datasets: [ee_2017, ee_2018, ee_2019, ee_2020, ee_2021, ee_2022, ee_2023, ee_2024]
+  es:
+    # es_2025 leaves out the parcels of these four regions (tools/merge_es_2025.py)
+    region: [ESP]
+    exclude:
+      - gaul1:3880  # Andalucía
+      - gaul1:3883  # Cantabria
+      - gaul1:3884  # Castilla y León
+      - gaul1:3892  # Galicia
+    datasets: [es_2025]
+  es_cat:
+    region: [gaul1:3886]  # Cataluña
+    datasets: [es_cat_2024]
+  es_cm:
+    region: [gaul1:3885]  # Castilla-La Mancha
+    datasets: [es_cm_2024]
+  es_ib:
+    region: [gaul1:3893]  # Illes Balears
+    datasets: [es_ib_2024]
+  es_vc:
+    region: [gaul1:3890]  # Comunitat Valenciana
+    datasets: [es_vc_2024]
+  fi:
+    region: [FIN]
+    exclude:
+      - gaul1:3424  # Åland (Ahvenanmaa): no chip in any year; the register leaves it out
+    datasets: [fi_2020, fi_2021, fi_2022, fi_2023, fi_2024, fi_2025]
+  fr:
+    region: [FRA]
+    datasets: [fr_2017, fr_2018, fr_2019, fr_2020, fr_2021, fr_2022, fr_2023, fr_2024]
+  hr:
+    region: [HRV]
+    datasets: [hr_2017, hr_2018, hr_2019, hr_2020, hr_2021, hr_2022, hr_2023, hr_2024]
+  ie:
+    region: [IRL]
+    datasets: [ie_2022, ie_2023, ie_2024]
+  it_1:
+    region: [gaul1:3587]  # Toscana
+    datasets: [it_1_2018, it_1_2019, it_1_2020, it_1_2022]
+  jp:
+    region: [JPN]
+    datasets: [jp_2021, jp_2022, jp_2023, jp_2024]
+  lt:
+    # ec_lt and lt are one region: one year per cell across both
+    region: [LTU]
+    datasets: [ec_lt_2021, lt_2024, lt_2025]
+  lv:
+    region: [LVA]
+    datasets: [lv_2017, lv_2018, lv_2019, lv_2020, lv_2021, lv_2022, lv_2023, lv_2024, lv_2025]
+  nl:
+    region: [NLD]
+    datasets: [nl_2017, nl_2018, nl_2019, nl_2020, nl_2021, nl_2022, nl_2023, nl_2024, nl_2025]
+  pt:
+    # the Azores and Madeira; GAUL 2024 has no São Miguel, Santa Maria, Flores or Corvo, so they count as sea, too far out for the band
+    region: [PRT]
+    exclude:
+      - gaul1:3720  # Ilha Terceira
+      - gaul1:3721  # Ilha da Graciosa
+      - gaul1:3724  # Ilha de São Jorge
+      - gaul1:3725  # Ilha do Faial
+      - gaul1:3726  # Ilha do Pico
+      - gaul1:3722  # Ilha da Madeira
+      - gaul1:3723  # Ilha de Porto Santo
+    datasets: [pt_2017, pt_2018, pt_2019, pt_2020, pt_2021, pt_2022, pt_2023, pt_2025]
+  se:
+    region: [SWE]
+    datasets: [se_2017, se_2018, se_2019, se_2020, se_2021, se_2022, se_2023, se_2024, se_2025]
+  si:
+    region: [SVN]
+    datasets: [si_2019, si_2020, si_2021, si_2022, si_2023, si_2024]
+  sk:
+    region: [SVK]
+    datasets: [sk_2018, sk_2019, sk_2020, sk_2021, sk_2022, sk_2023, sk_2024, sk_2025]
+
+not_eligible:
+  ai4sf_ml_2021: label extent
+  br_ba_lem_2020: presence-only
+  es_po_2025: presence-only
+  glocab_2017: label extent
+  glocab_2018: label extent
+  glocab_2019: label extent
+  glocab_2020: label extent
+  in_10k_ml_2020: presence-only
+  lacuna_2017: presence-only
+  lacuna_2018: presence-only
+  lacuna_2019: presence-only
+  lacuna_2020: presence-only
+  lacuna_2021: presence-only
+  lacuna_2022: presence-only
+  lacuna_2023: presence-only
+  rw_rwanda_ml_2021: label extent
+  wri_trazo_ml_2020: label extent
+  wri_trazo_ml_2021: label extent
+  wri_trazo_ml_2022: label extent
+  wri_trazo_ml_2023: label extent
+  wri_trazo_ml_2024: label extent
+  # Fields of the Fusion Competition, which labelled some areas of the Western Cape,
+  # not the province; no region is known to be complete.
+  za_fusion_ml_2017: labelled areas unknown
