@@ -351,7 +351,16 @@ dark = background_sheet.stretch(np.full((3, 2, 2), 150, dtype=np.int16), None)
 check(dark.max() == 31, f"a dark chip (water) stays dark, not stretched to its own range: {dark.max()}")
 nan = background_sheet.stretch(np.array([[[np.nan, 3000.0]]] * 3), float("nan"))
 check(nan[0].tolist() == [[0, 0, 0], [255, 255, 255]], f"NaN nodata black: {nan.tolist()}")
-check(background_sheet.clearest_other({"q1": 0.0, "q2": 5.0, "q4": 0.0}) == "q4", "least nodata, ties in order")
+check(background_sheet.clearest_other({"q1": 0.0, "q2": 5.0, "q4": 0.0}) == "q4", "least obscured, ties in order")
+snow = np.full((3, 10, 10), 6000, dtype=np.int16)  # white everywhere
+clear = np.full((3, 10, 10), 800, dtype=np.int16)
+clear[:, 0, :] = -32768  # one row of nodata: 10%
+check(background_sheet.obscured_share(snow, -32768) == 100.0 and background_sheet.obscured_share(clear, -32768) == 10.0,
+      "snow and cloud count as obscured, like nodata")
+bright_rock = np.full((3, 10, 10), 2000, dtype=np.int16)
+check(background_sheet.obscured_share(bright_rock, None) == 0.0, "bright land under the white threshold is not obscured")
+scores = {"q2": background_sheet.obscured_share(snow, -32768), "q4": background_sheet.obscured_share(clear, -32768)}
+check(background_sheet.clearest_other(scores) == "q4", "a snowy quarter without nodata loses to a clear one with some")
 check(background_sheet.clearest_other({"q1": None, "q2": 50.0}) == "q2", "unknown nodata last")
 check(background_sheet.clearest_other({}) is None, "no other quarter")
 

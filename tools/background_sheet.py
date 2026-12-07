@@ -5,8 +5,9 @@
 
 Each built background run (``ftwd run`` with ``stages.chips.background_cells``) has a
 chip directory per chip with its quarterly images. A sheet shows up to ``--per-sheet``
-chips, each as two images side by side: Q3 and the clearest other quarter (least
-nodata, ties in ftwd's quarter order), labelled with the chip's number on the sheet,
+chips, each as two images side by side: Q3 and the clearest other quarter (the least
+obscured: the smallest share of nodata and of white pixels, snow or cloud, in the
+stretched image; ties in ftwd's quarter order), labelled with the chip's number on the sheet,
 its id, class and source dataset. ``index.csv`` maps sheet and number to the chip id,
 so a rejection can be written into ``datasets/background/<source>/exclude.csv``.
 
@@ -18,10 +19,12 @@ shows water dark and land as it is. ftwd's chip previews stretch each chip to it
 2nd-98th percentiles, which suits a field chip on its own but not a sheet compared
 chip to chip. Nodata is drawn black.
 
-Review rule: reject a chip only if it shows contained field-like shapes (parcels with
-edges, the regular patches of cropland). Managed alpine pasture (Alm, Alp, summering
-pasture) and other land the class filters treat as background stays in as a hard
-negative, and so do lakes, sea, forest, rock and built-up land.
+Review rule: reject a chip if it shows any contained field-like shape: a parcel with
+edges, the regular patches of cropland, a mown meadow or a meadow plot with a clear
+outline, or regular harvest strips (such as reed strips). Keep as hard negatives
+managed alpine pasture (Alm, Alp, summering pasture) and other land the class filters
+treat as background, forestry clear-cut patchworks, lakes, sea, forest, rock and
+built-up land.
 """
 from __future__ import annotations
 
@@ -36,7 +39,10 @@ import numpy as np
 STRETCH_MAX = 3000
 #: Gamma on the 0-1 stretched reflectance; below 1 brightens dark land, the same for every chip.
 GAMMA = 0.7
-#: Quarters in the order that breaks a tie in nodata (ftwd's QUARTER_PREVIEW_ORDER).
+#: A pixel whose darkest band reaches this in the stretched image counts as white
+#: (snow or cloud) when choosing the clearest quarter.
+WHITE = 230
+#: Quarters in the order that breaks a tie in how obscured they are (ftwd's QUARTER_PREVIEW_ORDER).
 QUARTERS = ("q3", "q2", "q4", "q1")
 TILE = 192
 LABEL = 16
@@ -70,12 +76,22 @@ def _missing(rgb: np.ndarray, nodata: float | None) -> np.ndarray | None:
     return (np.isnan(rgb) if np.isnan(nodata) else rgb == nodata).any(axis=0)
 
 
-def clearest_other(nodata_pct: dict[str, float | None]) -> str | None:
-    """The quarter other than Q3 with the least nodata (unknown last), ties in order."""
-    others = [q for q in QUARTERS[1:] if q in nodata_pct]
+def clearest_other(obscured: dict[str, float | None]) -> str | None:
+    """The quarter other than Q3 that is least obscured (unknown last), ties in order."""
+    others = [q for q in QUARTERS[1:] if q in obscured]
     if not others:
         return None
-    return min(others, key=lambda q: (nodata_pct[q] is None, nodata_pct[q] or 0.0, QUARTERS.index(q)))
+    return min(others, key=lambda q: (obscured[q] is None, obscured[q] or 0.0, QUARTERS.index(q)))
+
+
+def obscured_share(rgb: np.ndarray, nodata: float | None) -> float:
+    """Percent of pixels that are nodata or white (snow, cloud) at the sheets' stretch."""
+    image = stretch(rgb, nodata)
+    hidden = image.min(axis=-1) >= WHITE
+    missing = _missing(rgb, nodata)
+    if missing is not None:
+        hidden |= missing
+    return 100.0 * float(hidden.mean())
 
 
 def image_path(chip: Chip, quarter: str) -> Path:
@@ -93,12 +109,11 @@ def read_rgb(path: Path) -> tuple[np.ndarray, float | None]:
         return src.read(bands), src.nodata
 
 
-def nodata_pct(path: Path) -> float | None:
+def obscured_pct(path: Path) -> float | None:
+    """The quarter image's :func:`obscured_share`, or None when it is missing."""
     if not path.is_file():
         return None
-    rgb, nodata = read_rgb(path)
-    missing = _missing(rgb, nodata)
-    return 100.0 * float(missing.mean()) if missing is not None else 0.0
+    return obscured_share(*read_rgb(path))
 
 
 def tile_image(path: Path | None):
@@ -139,7 +154,7 @@ def draw_sheet(chips: list[Chip], out: Path, first: int) -> list[tuple[int, Chip
     placed = []
     for k, chip in enumerate(chips):
         x, y = (k % COLUMNS) * (2 * TILE + 8), (k // COLUMNS) * (TILE + LABEL + 8)
-        other = clearest_other({q: nodata_pct(image_path(chip, q)) for q in QUARTERS[1:]})
+        other = clearest_other({q: obscured_pct(image_path(chip, q)) for q in QUARTERS[1:]})
         for j, quarter in enumerate(("q3", other)):
             sheet.paste(tile_image(image_path(chip, quarter) if quarter else None), (x + j * TILE, y + LABEL))
         number = first + k
