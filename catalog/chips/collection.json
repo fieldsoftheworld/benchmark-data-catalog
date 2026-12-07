@@ -12,7 +12,7 @@
   "title": "All chips: every benchmark chip across the collections",
   "description": "Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license.",
   "version": "2.0.0-alpha.1",
-  "updated": "2026-12-05T12:29:19Z",
+  "updated": "2026-12-06T17:34:13Z",
   "license": "other",
   "keywords": [
     "field-boundaries",
@@ -113,8 +113,8 @@
         "data"
       ],
       "description": "One row per chip of every published collection, with its splits under each scheme, its admin units and its collection's license.",
-      "file:size": 204852532,
-      "file:checksum": "12207fb03745060cdfa7e98969807389278ddc3309d5f57e72cac0c5e8c4ae0e9c74",
+      "file:size": 204908790,
+      "file:checksum": "12203237e794462d109f52f3b5734f8639ef796bbc6f0fc436345d7edc7b51bc4f84",
       "table:columns": [
         {
           "name": "dataset",
@@ -222,8 +222,8 @@
         "visual"
       ],
       "description": "Every chip location at every zoom: one polygon per location from zoom 7, each split's chip centres clustered below it.",
-      "file:size": 128040608,
-      "file:checksum": "12200382fa5e0c76a670515e6b320086f7447ed0fa2f737ec16913d7297c05e873f2"
+      "file:size": 128040582,
+      "file:checksum": "12207e3d01a33f8ac08d775725911e8164a521c098544595cfb3794902358462d517"
     },
     "style-split-admin2": {
       "href": "./styles/split-admin2.json",
