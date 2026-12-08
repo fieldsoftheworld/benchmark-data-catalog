@@ -49,6 +49,7 @@ seen: dict = {}
 
 def fake_build(table, out, previous=None):
     seen["build"] = (table, out)
+    seen["raised_first"] = bool(raised)
     seen["previous"] = previous
     return 3
 
@@ -60,15 +61,15 @@ def fake_render(out, *, style, tiles_url, server):
 
 raised = []
 real_raise = chips_tiles.raise_open_files_limit
-chips_tiles.raise_open_files_limit = lambda: raised.append(True)
 real = chips_tiles.build_tiles, chips_tiles.render_thumbnail
-chips_tiles.build_tiles, chips_tiles.render_thumbnail = fake_build, fake_render
 try:
+    chips_tiles.raise_open_files_limit = lambda: raised.append(True)
+    chips_tiles.build_tiles, chips_tiles.render_thumbnail = fake_build, fake_render
     with contextlib.redirect_stdout(io.StringIO()):
         chips_tiles.main([])
         check(seen.get("build") == (f"{PUBLIC_BASE}/chips/chips.parquet", ROOT / "work" / "chips.pmtiles"),
               f"by default the published table is tiled into work/: {seen.get('build')}")
-        check(raised, "the open-files limit is raised before tippecanoe runs")
+        check(seen.get("raised_first"), "the open-files limit is raised before tippecanoe runs")
         check(seen.get("previous") == f"{PUBLIC_BASE}/chips/chips.parquet",
               f"the published table's footprints win by default: {seen.get('previous')}")
         chips_tiles.main(["--table", "t.parquet", "--out", "o.pmtiles", "--previous", "p.parquet"])

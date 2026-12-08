@@ -192,7 +192,8 @@ def raise_open_files_limit(want: int = OPEN_FILES) -> int:
     """Raise this process's soft open-files limit to ``want`` (at most the hard limit); the new soft limit.
 
     Run in ftwd's process before it starts (``preexec_fn``), so a build doesn't depend on
-    the shell's ``ulimit -n``.
+    the shell's ``ulimit -n``; ``chips_tiles.py`` calls it in its own process before it
+    starts tippecanoe.
     """
     soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
     target = want if hard == resource.RLIM_INFINITY else min(want, hard)
