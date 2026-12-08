@@ -6,7 +6,9 @@
     uv run python tools/chips_tiles.py --thumbnail            # render catalog/chips/thumbnail.webp
 
 A wrapper over ``ftwd chips-tiles`` (``ftw_dataset_tools.api.chips_tiles``, which owns the
-layers, their zooms and attributes, and the drop check). Writes ``work/chips.pmtiles``
+layers, their zooms and attributes, and the drop check). A chip id whose rows have
+footprints that differ within ftwd's tolerance (an older and a newer grid of the cell, in
+different datasets) is tiled with the published table's footprint (``--previous``). Writes ``work/chips.pmtiles``
 (``--out`` to change); upload it like the table (README, "Chips collection"). Needs
 tippecanoe on PATH. The table, the tiles, the style and the thumbnail all belong to the
 all-chips collection, ``catalog/chips/`` (``tools/chips_collection.py``).
@@ -46,6 +48,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--table", default=TABLE_URL,
                         help="the chips table to tile (default: the published one)")
+    parser.add_argument("--previous", default=TABLE_URL,
+                        help="the published table, whose footprint wins when a chip id's rows "
+                             "differ within tolerance (default: the published one)")
     parser.add_argument("--out", type=Path, default=ROOT / "work" / TILES_NAME)
     parser.add_argument("--thumbnail", action="store_true",
                         help="render catalog/chips/thumbnail.webp from the published tiles "
@@ -58,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
                                    server=args.server)
             print(f"wrote {out}")
             return 0
-        count = build_tiles(args.table, args.out)
+        count = build_tiles(args.table, args.out, args.previous)
     except (ChipsTilesError, duckdb.Error, OSError) as err:
         sys.exit(f"chips tiles: {with_seed_hint(err, TILES_URL if args.thumbnail else args.table)}")
     print(f"wrote {args.out}: {count:,} chip locations")
