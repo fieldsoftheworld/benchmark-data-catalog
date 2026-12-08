@@ -456,7 +456,12 @@ sub-catalog files of squares left with no chips. Once the update is published, d
 `work/add_chips/<id>/` and `staging/<id>/chips/` together: until then `catalogize.py <id>`
 refuses to run without `--carry-items`, and with only the added chips staged a plain
 `catalogize.py <id>` would rebuild `items.parquet` from them alone. A recipe with
-`stages.scale` is refused (rebuild it instead). `tools/build.py` raises ftwd's open-files
+`stages.scale` is refused (rebuild it instead). Image selection drops an added chip that no
+mosaic covers (ftwd PR 179); the chip sets are then redone from the chips parquet, and the
+dropped ones listed in `no_imagery.txt`, never in `dropped.csv`. `add_chips.py <id>
+--redo-docs` regenerates a dataset's docs and catalogizes it again, with its PMTiles kept as
+they are; after the update is cleaned up it uses the staged `items.parquet`, which must be
+the bucket's, as the carry. `tools/build.py` raises ftwd's open-files
 limit, which tippecanoe needs on a many-core builder.
 
 ## Version

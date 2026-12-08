@@ -24,12 +24,16 @@ The steps, each recorded in ``work/add_chips/<id>/state.json`` so a rerun resume
    the chips parquet; with neither added nor dropped chips, the published chips parquet
    is put back and the dataset is done;
 4. ``build``: ftwd ``--from masks --through download_images --chip-ids added.txt``:
-   masks, field outlines, items and all imagery of the added chips only;
+   masks, field outlines, items and all imagery of the added chips only. Image selection
+   drops an added chip no mosaic covers (ftwd PR 179); the lists are redone from the chips
+   parquet, and those chips listed in ``no_imagery.txt``;
 5. ``merge``: the staged sub-catalogs of the squares that gain or lose chips, the
    collection's square links and imagery item assets, ``items.parquet`` (the
    published rows less the dropped chips, plus the added chips' items), and the
    temporal extent recomputed from the fields and the merged items;
-6. ``docs``: ftwd's docs stage over the merged collection (tiles, styles, README, AGENTS);
+6. ``docs``: ftwd's docs stage over the merged collection (tiles, styles, README, AGENTS),
+   twice as a build runs it: the second run documents the tiles and styles the first
+   registered;
 7. ``catalogize``: ``catalogize.py <id> --carry-items published/items.parquet``;
 8. ``report``: ``report.json`` and ``bucket_plan.tsv``, the keys the upload adds and
    overwrites and the keys ``prune_bucket.py --partial`` deletes once it is live.
@@ -40,6 +44,10 @@ Nothing is uploaded or deleted. Then, with the maintainer's say-so, as after a b
 item JSON),
 ``chips_table.py --staged <id> --drop-chips work/add_chips/dropped.csv`` (every
 dataset's ``dropped.csv`` concatenated), and ``prune_bucket.py <id> --partial``.
+``--redo-docs`` regenerates the docs and catalogizes again, keeping the PMTiles as they are;
+once the update is cleaned up it carries the staged items.parquet, which must be the
+bucket's.
+
 Once the update is published, delete ``work/add_chips/<id>/`` and ``staging/<id>/chips/``
 together, as after any publish: while the work folder holds ``published/items.parquet``,
 ``catalogize.py <id>`` refuses to run without ``--carry-items``, and with the added chips
@@ -51,6 +59,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -296,7 +305,7 @@ class Update:
         return step in self.state["done"]
 
     def mark(self, step: str, **facts) -> None:
-        self.state["done"] = [s for s in (*STEPS, "live") if s in {*self.state["done"], step}]
+        self.state["done"] = [s for s in (*STEPS, "live", "redo_docs") if s in {*self.state["done"], step}]
         self.state.update(facts)
         self.work.mkdir(parents=True, exist_ok=True)
         write_json(self.state_path, self.state)
@@ -354,12 +363,33 @@ class Update:
         if self.state["added"]:
             run(self.id, "--from", "masks", "--through", "download_images",
                 "--chip-ids", str(self.work / "added.txt"))
-        self.mark("build")
+        self.mark("build", **self.recount())
+
+    def recount(self) -> dict:
+        """Redo the chip sets from the chips parquet as the build left it.
+
+        Image selection drops a chip that no mosaic covers from the chips parquet (ftwd
+        PR 179), so the lists and counts follow what the dataset now holds; the added
+        chips it dropped are listed in ``no_imagery.txt``.
+        """
+        listed = self.work / "no_imagery.txt"
+        before = set(self.lines("added.txt")) | (set(self.lines("no_imagery.txt")) if listed.is_file() else set())
+        added, dropped = chip_sets(chip_ids(self.saved / f"{self.id}_chips.parquet"), chip_ids(self.chips_parquet))
+        gone = sorted(before - set(added))
+        listed.write_text("".join(f"{c}\n" for c in gone))  # first, so a rerun still knows them
+        write_lists(self.work, self.id, added, dropped)
+        facts = {"added": len(added), "dropped": len(dropped), "dropped_no_imagery": len(gone)}
+        if not added and not dropped:
+            # Every added chip lacked imagery: the dataset stays as published.
+            shutil.copy2(self.saved / f"{self.id}_chips.parquet", self.chips_parquet)
+            facts["unchanged"] = True
+        return facts
 
     # 5
     def merge(self) -> None:
         by_square = squares_of(chip_ids(self.chips_parquet), self.year)
-        touched = {get_mgrs_square(c) for c in self.lines("added.txt") + self.lines("dropped.txt")}
+        extra = self.lines("no_imagery.txt") if (self.work / "no_imagery.txt").is_file() else []
+        touched = {get_mgrs_square(c) for c in self.lines("added.txt") + self.lines("dropped.txt") + extra}
         for square in sorted(touched):
             self.write_square(square, by_square.get(square, []))
         self.write_collection(sorted(by_square))
@@ -383,6 +413,10 @@ class Update:
         published = read_json(self.saved / "collection.json")
         doc = collection_with_squares(read_json(path), squares)
         doc["item_assets"] = merged_item_assets(doc, published)
+        chips = (doc.get("assets") or {}).get("chips")
+        if chips is not None and "table:row_count" in chips:
+            # catalogize re-reads the file's size, not its rows, and the build may drop chips.
+            chips["table:row_count"] = pq.ParquetFile(self.chips_parquet).metadata.num_rows
         write_json(path, doc)
 
     def write_extent(self) -> None:
@@ -397,10 +431,56 @@ class Update:
 
     # 6
     def docs(self, run) -> None:
+        # Twice, as a build runs it (metadata pass, then imagery pass): the first run
+        # registers the tiles and styles on the collection, and only the second documents them.
+        run(self.id, "--only", "docs")
         run(self.id, "--only", "docs")
         self.write_collection(sorted(squares_of(chip_ids(self.chips_parquet), self.year)))
         self.write_extent()
         self.mark("docs")
+
+    def redo_docs(self, run, remote: dict | None) -> None:
+        """Regenerate the docs and catalogize again, also after the work folder is cleaned up.
+
+        The carry is the saved published items.parquet while the update is open; once it
+        is published and cleaned up, the staged items.parquet, which must be the bucket's
+        (the merged one). The PMTiles are put back as they were, so the docs change only
+        the documents. One docs run: the staged collection already registers the tiles and
+        styles.
+        """
+        carry = self.saved / "items.parquet"
+        if carry.is_file() and not self.done("docs"):
+            raise AddChipsError(f"{self.id}: the update is open and not past its docs step; run it first")
+        if not carry.is_file():
+            if remote is None:
+                raise AddChipsError(f"{self.id}: --redo-docs on a cleaned-up update needs the bucket listing")
+            problems = [p for p in published_problems(self.id, self.staged, remote, catalog=False)]
+            if problems:
+                raise AddChipsError(f"{self.id}: {'; '.join(problems)}")
+            carry = self.work / "carry_items.parquet"
+            self.work.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(self.staged / "items.parquet", carry)
+        kept = {}
+        for path in (self.staged / "chips.pmtiles", self.staged / "fields.pmtiles"):
+            keep = path.with_name(path.name + ".keep")
+            if path.is_file() and not keep.is_file():  # a .keep left by a killed run is the original
+                os.replace(path, keep)
+            if keep.is_file():
+                kept[path] = keep
+        try:
+            run(self.id, "--only", "docs")
+        finally:
+            for path, keep in kept.items():
+                os.replace(keep, path)
+        if self.saved.is_dir():
+            self.write_collection(sorted(squares_of(chip_ids(self.chips_parquet), self.year)))
+        self.write_extent()
+        catalogize(self.id, manifest=load_manifest(), staging=self.staged.parent, catalog=self.catalog,
+                   carry=carry)
+        if carry.name == "carry_items.parquet":
+            carry.unlink()
+        self.state["done"] = [s for s in self.state["done"] if s != "report"]
+        self.mark("redo_docs")
 
     # 7
     def catalogize(self) -> None:
@@ -412,8 +492,8 @@ class Update:
     def report(self, remote: dict | None, config: dict | None) -> dict:
         report = {
             "dataset": self.id,
-            **{k: self.state.get(k) for k in ("published", "added", "dropped", "unchanged", "squares",
-                                             "touched_squares")},
+            **{k: self.state.get(k) for k in ("published", "added", "dropped", "dropped_no_imagery", "unchanged",
+                                             "squares", "touched_squares")},
             "kept_rows_changed": kept_rows_changed(self.saved / f"{self.id}_chips.parquet",
                                                    self.chips_parquet),
             "gates": {
@@ -436,8 +516,8 @@ class Update:
         return report
 
 
-def published_problems(dataset_id: str, staged: Path, remote: dict) -> list[str]:
-    """Why ``staged``'s top-level files or ``catalog/`` are not what the bucket publishes."""
+def published_problems(dataset_id: str, staged: Path, remote: dict, *, catalog: bool = True) -> list[str]:
+    """Why ``staged``'s top-level files (and, with ``catalog``, ``catalog/``) are not what the bucket publishes."""
     from prune_bucket import catalog_unpublished
     from publish import Upload, collect_uploads, is_unchanged, load_config, split_s3_uri
 
@@ -449,8 +529,8 @@ def published_problems(dataset_id: str, staged: Path, remote: dict) -> list[str]
     for name in (f"{dataset_id}_chips.parquet", "items.parquet"):
         if not is_unchanged(Upload(staged / name, under + name, ""), remote):
             problems.append(f"staging/{dataset_id}/{name} is not the bucket's")
-    unpublished = catalog_unpublished(CATALOG / rel, under, remote,
-                                      collect_uploads(config, ROOT, only={dataset_id}), rel)
+    unpublished = catalog and catalog_unpublished(CATALOG / rel, under, remote,
+                                                  collect_uploads(config, ROOT, only={dataset_id}), rel)
     if unpublished:
         problems.append(unpublished)
     return problems
@@ -550,18 +630,39 @@ def gate_env(dataset_id: str, staging: Path | None) -> dict[str, str]:
 
 
 def check_live(update: "Update") -> dict[str, bool]:
-    """After the upload: fetch the dataset's published item JSON and run the gates over it."""
-    from backfill import fetch
+    """After the upload: fetch the dataset's published item JSON and run the gates over it.
+
+    Only the item JSON is fetched (the gates read nothing else), and not that of the
+    dropped chips, which stay in the bucket, unlinked, until ``prune_bucket.py --partial``.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    from backfill import FETCH_WORKERS, _client, _download, _listing
 
     live = update.work / "live"
-    fetch(update.id, staging=live, catalog=update.catalog)
+    shutil.rmtree(live, ignore_errors=True)
+    gone = {chip_dir_name(c, update.year) for c in update.lines("dropped.txt")}
+    if (update.work / "no_imagery.txt").is_file():
+        gone |= {chip_dir_name(c, update.year) for c in update.lines("no_imagery.txt")}
+    client = _client()
+    todo = [(remote, live / update.id / rel) for rel, remote in _listing(client, dataset_relpath(update.id)).items()
+            if is_live_item(rel, gone)]
+    with ThreadPoolExecutor(FETCH_WORKERS) as pool:
+        list(pool.map(lambda pair: _download(client, *pair), todo))
     results = {}
     for gate in GATES:
         cmd = [sys.executable, str(ROOT / "tests" / gate)]
         print("$", " ".join(cmd), flush=True)
         results[gate] = subprocess.run(cmd, cwd=ROOT, env=gate_env(update.id, live)).returncode == 0
+    shutil.rmtree(live)
     update.mark("live", live_gates=results)
     return results
+
+
+def is_live_item(rel: str, gone: set[str]) -> bool:
+    """Whether a dataset-relative key is the item JSON of a chip the update keeps."""
+    parts = PurePosixPath(rel).parts
+    return len(parts) == 4 and parts[0] == "chips" and rel.endswith(".json") and parts[2] not in gone
 
 
 def run_build(dataset_id: str, *args: str) -> None:
@@ -582,10 +683,13 @@ def _remote(dataset_ids: list[str], verify: bool) -> tuple[dict | None, dict | N
 
 
 def update_one(dataset_id: str, *, through: str, remote: dict | None, config: dict | None,
-               report_only: bool, live: bool = False) -> dict:
+               report_only: bool, live: bool = False, redo_docs: bool = False) -> dict:
     update = Update(dataset_id)
     if live:
         return {"live_gates": check_live(update)}
+    if redo_docs:
+        update.redo_docs(run_build, remote)
+        return update.state
     if report_only:
         if not update.done("diff"):
             raise AddChipsError(f"{dataset_id}: no chip sets yet; run through the diff step first")
@@ -612,15 +716,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", action="store_true", help="only rewrite the report and bucket plan")
     parser.add_argument("--check-live", action="store_true",
                         help="after the upload: fetch the published item JSON and run the gates over it")
+    parser.add_argument("--redo-docs", action="store_true",
+                        help="regenerate the docs and catalogize again (also after the update is cleaned up)")
     parser.add_argument("--no-verify", action="store_true",
                         help="don't list the bucket: no published-file check, no bucket plan")
     args = parser.parse_args(argv)
+    if sum((args.report, args.check_live, args.redo_docs)) > 1:
+        parser.error("--report, --check-live and --redo-docs are separate runs; give one")
     remote, config = _remote(args.dataset_ids, not (args.no_verify or args.check_live))
     status = 0
     for dataset_id in args.dataset_ids:
         try:
             state = update_one(dataset_id, through=args.through, remote=remote, config=config,
-                               report_only=args.report, live=args.check_live)
+                               report_only=args.report, live=args.check_live, redo_docs=args.redo_docs)
         except (AddChipsError, subprocess.CalledProcessError) as err:
             print(f"{dataset_id}: {err}", file=sys.stderr)
             status = 1
