@@ -5,7 +5,7 @@
 Benchmark chips for Lithuania cut from the 2021 edition of the harmonized field boundary collection ec_lt.
 
 
-It contains 13,610 chips and 439,199 field polygons from the source (`ec_lt_2021_fields.parquet`), 108 left out because they lie under other fields, leaving 439,091 (`ec_lt_2021_fields_filtered.parquet`) that make the masks.
+It contains 14,091 chips and 439,199 field polygons from the source (`ec_lt_2021_fields.parquet`), 108 left out because they lie under other fields, leaving 439,091 (`ec_lt_2021_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html).
 
@@ -23,6 +23,12 @@ The collection ships these files alongside `collection.json`:
 | `ec_lt_2021_chips.parquet` | Chip definitions with field coverage |
 | `ec_lt_2021_field_embeddings.parquet` | Per-field embedding statistics (AlphaEarth Foundations, OlmoEarth v1.3) |
 | `items.parquet` | STAC items in GeoParquet format (collection mirror) |
+| `chips.pmtiles` | Chips (PMTiles) |
+| `fields.pmtiles` | Field boundaries (PMTiles) |
+| `styles/field-coverage.json` | Field coverage |
+| `styles/dominant-crop.json` | Dominant crop per chip |
+| `styles/crops.json` | Crops |
+| `styles/outline.json` | Field outlines |
 
 Query them with DuckDB from inside the collection directory, so the relative paths below resolve:
 
@@ -120,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('ec_lt_2021_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ec_lt_2021_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Winter cereals | 9276
--- result: Summer cereals | 1823
--- result: Oats | 965
+-- result: Winter cereals | 9555
+-- result: Summer cereals | 1886
+-- result: Oats | 1031
 -- result: ... 6 more rows
 ```
 
@@ -131,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ec_lt
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ec_lt_2021_fields.parquet') f, (SELECT geometry FROM read_parquet('ec_lt_2021_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 15
+-- result: 18
 ```
 
 ## Field embeddings

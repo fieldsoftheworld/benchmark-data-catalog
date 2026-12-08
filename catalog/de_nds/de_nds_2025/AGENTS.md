@@ -5,7 +5,7 @@
 Benchmark chips for Lower Saxony, Bremen and Hamburg, Germany cut from the 2025 edition of the harmonized field boundary collection de_nds.
 
 
-It contains 10,891 chips and 880,581 field polygons from the source (`de_nds_2025_fields.parquet`), 765,845 of which pass the class filter (`de_nds_2025_fields_filtered.parquet`) and make the masks.
+It contains 11,401 chips and 880,581 field polygons from the source (`de_nds_2025_fields.parquet`), 765,845 of which pass the class filter (`de_nds_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [DL-DE-BY-2.0](https://spdx.org/licenses/DL-DE-BY-2.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 56.8% mapped field while the bottom 5% sit at or below 6.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 56.7% mapped field while the bottom 5% sit at or below 6.0%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -117,7 +117,7 @@ Every query below was run against this collection when this file was written; th
 SELECT id, field_coverage_pct FROM read_parquet('de_nds_2025_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
 -- result: ftw-32ULD8498 | 95.57
 -- result: ftw-32UNC7886 | 95.01
--- result: ftw-32UNC7282 | 94.45
+-- result: ftw-32ULD8296 | 94.66
 -- result: ... 2 more rows
 ```
 
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('de_nds_2025_chips.parquet') ORD
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('de_nds_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Silage maize (as staple feed) | 2576
--- result: Arable grass | 2476
--- result: Winter soft wheat | 2319
+-- result: Silage maize (as staple feed) | 2671
+-- result: Arable grass | 2580
+-- result: Winter soft wheat | 2442
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('de_nd
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('de_nds_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('de_nds_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 81
+-- result: 48
 ```
 
 ## Field embeddings

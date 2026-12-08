@@ -5,7 +5,7 @@
 Benchmark chips for Japan cut from the 2024 edition of the harmonized field boundary collection jp.
 
 
-It contains 61,045 chips and 29,418,076 field polygons from the source (`jp_2024_fields.parquet`), 7 left out because they lie under other fields, leaving 29,418,069 (`jp_2024_fields_filtered.parquet`) that make the masks.
+It contains 63,690 chips and 29,418,076 field polygons from the source (`jp_2024_fields.parquet`), 7 left out because they lie under other fields, leaving 29,418,069 (`jp_2024_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -118,7 +118,7 @@ SELECT id, field_coverage_pct FROM read_parquet('jp_2024_chips.parquet') ORDER B
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('jp_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('jp_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 400
+-- result: 31
 ```
 
 ## Field embeddings

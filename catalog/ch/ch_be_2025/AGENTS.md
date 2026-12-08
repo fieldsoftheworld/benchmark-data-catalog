@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 1,061 chips and 241,573 field polygons from the source (`ch_be_2025_fields.parquet`), 214,788 of which pass the class filter (`ch_be_2025_fields_filtered.parquet`) and make the masks.
+It contains 1,227 chips and 241,573 field polygons from the source (`ch_be_2025_fields.parquet`), 214,788 of which pass the class filter (`ch_be_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 42.3% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 37.7% mapped field while the bottom 5% sit at or below 0.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_be_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_be_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 839
--- result: Artificial meadows (without pastures) | 86
--- result: Winter wheat (excluding feed list) | 42
+-- result: Extensively used meadows (without pastures) | 964
+-- result: Artificial meadows (without pastures) | 89
+-- result: Extensively used pastures | 48
 -- result: ... 7 more rows
 ```
 

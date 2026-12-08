@@ -59,6 +59,12 @@
     },
     {
       "rel": "child",
+      "href": "./chips/29SNA/catalog.json",
+      "type": "application/json",
+      "title": "29SNA"
+    },
+    {
+      "rel": "child",
       "href": "./chips/29SNB/catalog.json",
       "type": "application/json",
       "title": "29SNB"
@@ -381,7 +387,7 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-01T04:29:41Z",
+  "updated": "2026-12-08T11:47:59Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
@@ -397,9 +403,9 @@
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "3022fe2939f0afe39eb2944e0a3c9856e2da5d16",
+    "ftwd_git_commit": "b3f6006e4594891849cb63508e6b2ede9c84f621",
     "config_schema_version": 1,
-    "generated_at": "2026-12-01T03:55:58.704179+00:00",
+    "generated_at": "2026-12-07T17:44:57.451123+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/pt/year=2023/pt-2023.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/pt/collection.json",
@@ -1058,7 +1064,7 @@
       "href": "./pt_2023_chips.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Chip definitions with field coverage",
-      "file:size": 2173680,
+      "file:size": 2437724,
       "table:columns": [
         {
           "name": "gzd",
@@ -1131,7 +1137,7 @@
           "description": "bounding box of the chip footprint"
         }
       ],
-      "table:row_count": 20075,
+      "table:row_count": 20516,
       "roles": [
         "data"
       ],
@@ -1203,7 +1209,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 22660229,
+      "file:size": 23201428,
       "table:columns": [
         {
           "name": "type",
@@ -1226,14 +1232,14 @@
           "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
         },
         {
-          "name": "ftw:mosaic_year",
-          "type": "bigint",
-          "description": "mosaic year used"
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
         },
         {
-          "name": "ftw:mosaic_requested_year",
-          "type": "bigint",
-          "description": "mosaic year the selection asked for"
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
         },
         {
           "name": "links",
@@ -1316,34 +1322,9 @@
           "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
         },
         {
-          "name": "ftw:q1_nodata_pct",
-          "type": "double",
-          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
-        },
-        {
-          "name": "ftw:q2_nodata_pct",
-          "type": "double",
-          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
-        },
-        {
-          "name": "ftw:q3_nodata_pct",
-          "type": "double",
-          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
-        },
-        {
-          "name": "ftw:q4_nodata_pct",
-          "type": "double",
-          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
-        },
-        {
           "name": "renders",
           "type": "struct",
           "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
-        },
-        {
-          "name": "portolan:render_order",
-          "type": "varchar[]",
-          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
         },
         {
           "name": "ftw:summer_planting_day",
@@ -1366,9 +1347,29 @@
           "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
         },
         {
-          "name": "ftw:imagery_modes",
-          "type": "varchar[]",
-          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
         },
         {
           "name": "bbox",
@@ -1401,12 +1402,17 @@
           "description": "mosaic year used"
         },
         {
+          "name": "portolan:render_order",
+          "type": "varchar[]",
+          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
+        },
+        {
           "name": "geometry",
           "type": "geometry",
           "description": "the chip footprint, a square polygon in EPSG:4326"
         }
       ],
-      "table:row_count": 100375,
+      "table:row_count": 102580,
       "roles": [
         "collection-mirror"
       ],
@@ -1419,7 +1425,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 5874430,
+      "file:size": 5995215,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {
@@ -1429,7 +1435,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 337489908,
+      "file:size": 337489900,
       "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
     },
     "style-field-coverage": {

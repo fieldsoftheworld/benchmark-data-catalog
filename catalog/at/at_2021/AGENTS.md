@@ -5,7 +5,7 @@
 Benchmark chips for Austria cut from the 2021 edition of the harmonized field boundary collection at.
 
 
-It contains 14,661 chips and 2,610,470 field polygons from the source (`at_2021_fields.parquet`), 1,836,704 of which pass the class filter, 160 left out because they lie under other fields, leaving 1,836,544 (`at_2021_fields_filtered.parquet`) that make the masks.
+It contains 15,490 chips and 2,610,470 field polygons from the source (`at_2021_fields.parquet`), 1,836,704 of which pass the class filter, 160 left out because they lie under other fields, leaving 1,836,544 (`at_2021_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -77,6 +77,7 @@ FTW properties on each STAC item:
 - `ftw:imagery_year`: mosaic year used
 - `ftw:mosaic_requested_year`: mosaic year the selection asked for
 - `ftw:mosaic_tile`: quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)
+- `ftw:mosaic_tiles`: every mosaic tile a quarter combined from several tiles came from, primary first
 - `ftw:mosaic_year`: mosaic year used
 - `ftw:nodata_pct`: share of the chip (0-100) the quarter's mosaic has no data for
 - `ftw:q1_nodata_pct`: share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)
@@ -102,7 +103,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 30.1% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 29.6% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +127,9 @@ SELECT id, field_coverage_pct FROM read_parquet('at_2021_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('at_2021_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: ALTERNATE MEADOW (EGART | 4718
--- result: MOWING MEADOW / PASTURE (THREE AND MORE USES) | 3903
--- result: WINTER SOFT WHEAT | 1573
+-- result: ALTERNATE MEADOW (EGART | 4963
+-- result: MOWING MEADOW / PASTURE (THREE AND MORE USES) | 4138
+-- result: WINTER SOFT WHEAT | 1653
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +138,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('at_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('at_2021_fields.parquet') f, (SELECT geometry FROM read_parquet('at_2021_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 99
+-- result: 274
 ```
 
 ## Field embeddings

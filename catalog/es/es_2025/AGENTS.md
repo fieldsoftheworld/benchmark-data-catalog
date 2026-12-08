@@ -5,7 +5,7 @@
 Benchmark chips for the Spanish regions mapped wall to wall in 2025, cut from the 2025 edition of the harmonized field boundary collection es, with País Vasco's gaps filled from its regional edition es_pv. es_po_2025 holds the regions whose fields are presence only; Galicia and Cantabria are in neither.
 
 
-It contains 53,389 chips and 10,432,382 field polygons from the source (`es_2025_fields.parquet`), 6,648,736 of which pass the class filter, 35,629 left out because they lie under other fields, leaving 6,613,107 (`es_2025_fields_filtered.parquet`) that make the masks.
+It contains 55,270 chips and 10,432,382 field polygons from the source (`es_2025_fields.parquet`), 6,648,736 of which pass the class filter, 35,629 left out because they lie under other fields, leaving 6,613,107 (`es_2025_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -104,7 +104,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 24.6% mapped field while the bottom 5% sit at or below 0.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 23.7% mapped field while the bottom 5% sit at or below 0.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -128,9 +128,9 @@ SELECT id, field_coverage_pct FROM read_parquet('es_2025_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: BARLEY | 13086
--- result: OLIVE | 7737
--- result: SOFT WHEAT | 5376
+-- result: BARLEY | 13250
+-- result: OLIVE | 8029
+-- result: SOFT WHEAT | 5527
 -- result: ... 7 more rows
 ```
 
@@ -139,7 +139,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('es_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('es_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 52
+-- result: 195
 ```
 
 ## Field embeddings

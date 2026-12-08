@@ -5,7 +5,7 @@
 Benchmark chips for Schleswig-Holstein, Germany cut from the 2025 edition of the harmonized field boundary collection de_sh.
 
 
-It contains 3,451 chips and 195,747 field polygons from the source (`de_sh_2025_fields.parquet`), 194,910 of which pass the class filter (`de_sh_2025_fields_filtered.parquet`) and make the masks.
+It contains 3,708 chips and 195,747 field polygons from the source (`de_sh_2025_fields.parquet`), 194,910 of which pass the class filter (`de_sh_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [DL-DE-ZERO-2.0](https://spdx.org/licenses/DL-DE-ZERO-2.0.html).
 
@@ -91,7 +91,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 69.4% mapped field while the bottom 5% sit at or below 14.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 69.4% mapped field while the bottom 5% sit at or below 12.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -105,9 +105,9 @@ Every query below was run against this collection when this file was written; th
 
 ```sql
 SELECT id, field_coverage_pct FROM read_parquet('de_sh_2025_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
+-- result: ftw-32UPF3640 | 96.29
 -- result: ftw-32UNE4470 | 94.16
 -- result: ftw-32UPF3638 | 93.98
--- result: ftw-32UNE3464 | 92.72
 -- result: ... 2 more rows
 ```
 
@@ -116,7 +116,7 @@ SELECT id, field_coverage_pct FROM read_parquet('de_sh_2025_chips.parquet') ORDE
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('de_sh_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('de_sh_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 46
+-- result: 64
 ```
 
 ## Field embeddings

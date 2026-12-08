@@ -5,7 +5,7 @@
 Benchmark chips for Bulgaria cut from the 2025 edition of the harmonized field boundary collection bg.
 
 
-It contains 18,292 chips and 226,592 field polygons from the source (`bg_2025_fields.parquet`), 176,326 of which pass the class filter (`bg_2025_fields_filtered.parquet`) and make the masks.
+It contains 19,734 chips and 226,592 field polygons from the source (`bg_2025_fields.parquet`), 176,326 of which pass the class filter (`bg_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -91,7 +91,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 45.9% mapped field while the bottom 5% sit at or below 0.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 43.5% mapped field while the bottom 5% sit at or below 0.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -116,7 +116,7 @@ SELECT id, field_coverage_pct FROM read_parquet('bg_2025_chips.parquet') ORDER B
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('bg_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('bg_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 13
+-- result: 65
 ```
 
 ## Field embeddings

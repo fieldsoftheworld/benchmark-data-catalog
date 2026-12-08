@@ -5,7 +5,7 @@
 Benchmark chips for South Africa (Western Cape) cut from the 2017 edition of the harmonized field boundary collection za_fusion_ml.
 
 
-It contains 239 chips and 6,568 field polygons from the source (`za_fusion_ml_2017_fields.parquet`), 2 left out because they lie under other fields, leaving 6,566 (`za_fusion_ml_2017_fields_filtered.parquet`) that make the masks.
+It contains 306 chips and 6,568 field polygons from the source (`za_fusion_ml_2017_fields.parquet`), 2 left out because they lie under other fields, leaving 6,566 (`za_fusion_ml_2017_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 71.1% mapped field while the bottom 5% sit at or below 22.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 69.1% mapped field while the bottom 5% sit at or below 16.4%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -118,7 +118,7 @@ Every query below was run against this collection when this file was written; th
 SELECT id, field_coverage_pct FROM read_parquet('za_fusion_ml_2017_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
 -- result: ftw-34HDH9220 | 96.83
 -- result: ftw-34HDH9020 | 95.44
--- result: ftw-34HDH6610 | 95.03
+-- result: ftw-34HDH9218 | 95.24
 -- result: ... 2 more rows
 ```
 
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('za_fusion_ml_2017_chips.parquet
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('za_fusion_ml_2017_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Lucerne/Medics | 119
--- result: Wheat | 40
--- result: Barley | 38
+-- result: Lucerne/Medics | 165
+-- result: Wheat | 50
+-- result: Barley | 40
 -- result: ... 2 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('za_fu
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('za_fusion_ml_2017_fields.parquet') f, (SELECT geometry FROM read_parquet('za_fusion_ml_2017_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 12
+-- result: 14
 ```
 
 ## Field embeddings

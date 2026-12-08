@@ -5,7 +5,7 @@
 Benchmark chips for Portugal cut from the 2021 edition of the harmonized field boundary collection pt.
 
 
-It contains 20,401 chips and 4,882,078 field polygons from the source (`pt_2021_fields.parquet`), 2,483,868 of which pass the class filter, 57 left out because they lie under other fields, leaving 2,483,811 (`pt_2021_fields_filtered.parquet`) that make the masks.
+It contains 21,022 chips and 4,882,078 field polygons from the source (`pt_2021_fields.parquet`), 2,483,868 of which pass the class filter, 57 left out because they lie under other fields, leaving 2,483,811 (`pt_2021_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [No conditions to access and use (INSPIRE)](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply).
 
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('pt_2021_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_2021_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: PERMANENT PASTURES | 11451
--- result: OLIVE VALLEY | 2745
--- result: CORN | 1302
+-- result: PERMANENT PASTURES | 11841
+-- result: OLIVE VALLEY | 2760
+-- result: CORN | 1323
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('pt_2021_fields.parquet') f, (SELECT geometry FROM read_parquet('pt_2021_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 121
+-- result: 259
 ```
 
 ## Field embeddings

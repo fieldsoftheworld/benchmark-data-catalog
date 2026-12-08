@@ -5,7 +5,7 @@
 Benchmark chips for Portugal cut from the 2019 edition of the harmonized field boundary collection pt.
 
 
-It contains 20,402 chips and 4,038,102 field polygons from the source (`pt_2019_fields.parquet`), 2,297,231 of which pass the class filter, 56 left out because they lie under other fields, leaving 2,297,175 (`pt_2019_fields_filtered.parquet`) that make the masks.
+It contains 21,035 chips and 4,038,102 field polygons from the source (`pt_2019_fields.parquet`), 2,297,231 of which pass the class filter, 56 left out because they lie under other fields, leaving 2,297,175 (`pt_2019_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [No conditions to access and use (INSPIRE)](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 21.4% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 21.1% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('pt_2019_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_2019_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: PERMANENT PASTURES | 11579
--- result: OLIVE VALLEY | 2707
--- result: CORN | 1440
+-- result: PERMANENT PASTURES | 11985
+-- result: OLIVE VALLEY | 2724
+-- result: CORN | 1466
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('pt_2019_fields.parquet') f, (SELECT geometry FROM read_parquet('pt_2019_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 111
+-- result: 184
 ```
 
 ## Field embeddings

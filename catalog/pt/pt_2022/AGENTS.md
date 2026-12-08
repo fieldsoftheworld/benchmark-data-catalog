@@ -5,7 +5,7 @@
 Benchmark chips for Portugal cut from the 2022 edition of the harmonized field boundary collection pt.
 
 
-It contains 20,435 chips and 4,953,618 field polygons from the source (`pt_2022_fields.parquet`), 2,521,378 of which pass the class filter, 4 left out because they lie under other fields, leaving 2,521,374 (`pt_2022_fields_filtered.parquet`) that make the masks.
+It contains 21,054 chips and 4,953,618 field polygons from the source (`pt_2022_fields.parquet`), 2,521,378 of which pass the class filter, 4 left out because they lie under other fields, leaving 2,521,374 (`pt_2022_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [No conditions to access and use (INSPIRE)](https://inspire.ec.europa.eu/metadata-codelist/ConditionsApplyingToAccessAndUse/noConditionsApply).
 
@@ -96,12 +96,13 @@ About the masks and the files beside them:
 - Masks are 2.5 m per pixel, with field boundary lines burned into every pixel they touch (one to two pixels wide).
 - The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
 - `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
-- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
+- `instance_labels` (`<chip>_instance_labels.json`): maps each instance mask value (`instance_value`) to its field's id (`field_id`), and to its crop (`crop_value`) when the masks were built with a crop column. With a crop column every chip has one. Without, only chips whose field ids could not be the mask values (repeated or unusable ids, or a field in separate pieces) have one, and their values are numbered from 1.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids, but not in `<chip>_instance_labels.json`.
 - 4 fields were left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of each lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has them.
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 22.9% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 22.8% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('pt_2022_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_2022_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: PERMANENT PASTURES | 11915
--- result: OLIVE VALLEY | 2741
--- result: VINEYARD | 1286
+-- result: PERMANENT PASTURES | 12329
+-- result: OLIVE VALLEY | 2755
+-- result: VINEYARD | 1315
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('pt_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('pt_2022_fields.parquet') f, (SELECT geometry FROM read_parquet('pt_2022_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 123
+-- result: 255
 ```
 
 ## Field embeddings

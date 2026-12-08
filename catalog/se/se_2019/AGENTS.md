@@ -5,7 +5,7 @@
 Benchmark chips for Sweden cut from the 2019 edition of the harmonized field boundary collection se.
 
 
-It contains 32,961 chips and 1,125,696 field polygons from the source (`se_2019_fields.parquet`), 802,595 of which pass the class filter, 3 left out because they lie under other fields, leaving 802,592 (`se_2019_fields_filtered.parquet`) that make the masks.
+It contains 35,427 chips and 1,125,696 field polygons from the source (`se_2019_fields.parquet`), 802,595 of which pass the class filter, 3 left out because they lie under other fields, leaving 802,592 (`se_2019_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 7.6% mapped field while the bottom 5% sit at or below 0.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 7.3% mapped field while the bottom 5% sit at or below 0.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('se_2019_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('se_2019_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Mowing and grazing on arable land | 24460
--- result: Wheat (autumn) | 2992
--- result: Barley (spring) | 1481
+-- result: Mowing and grazing on arable land | 26404
+-- result: Wheat (autumn) | 3098
+-- result: Barley (spring) | 1551
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('se_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('se_2019_fields.parquet') f, (SELECT geometry FROM read_parquet('se_2019_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 56
+-- result: 80
 ```
 
 ## Field embeddings

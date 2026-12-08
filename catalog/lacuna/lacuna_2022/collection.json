@@ -5986,7 +5986,7 @@
       "nodata": 3
     }
   },
-  "updated": "2026-12-01T02:30:29Z",
+  "updated": "2026-12-08T10:48:04Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
@@ -5999,9 +5999,9 @@
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "3022fe2939f0afe39eb2944e0a3c9856e2da5d16",
+    "ftwd_git_commit": "b3f6006e4594891849cb63508e6b2ede9c84f621",
     "config_schema_version": 1,
-    "generated_at": "2026-12-01T02:24:54.348659+00:00",
+    "generated_at": "2026-12-07T09:35:40.352325+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/lacuna/year=2022/lacuna-2022.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/lacuna/collection.json",
@@ -6431,7 +6431,7 @@
       "href": "./lacuna_2022_chips.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "Chip definitions with field coverage",
-      "file:size": 1030018,
+      "file:size": 1123916,
       "table:columns": [
         {
           "name": "gzd",
@@ -6484,7 +6484,7 @@
           "description": "bounding box of the chip footprint"
         }
       ],
-      "table:row_count": 7263,
+      "table:row_count": 7272,
       "roles": [
         "data"
       ],
@@ -6556,7 +6556,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 8819365,
+      "file:size": 8829113,
       "table:columns": [
         {
           "name": "type",
@@ -6579,14 +6579,14 @@
           "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
         },
         {
-          "name": "ftw:mosaic_year",
-          "type": "bigint",
-          "description": "mosaic year used"
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
         },
         {
-          "name": "ftw:mosaic_requested_year",
+          "name": "ftw:winter_harvest_day",
           "type": "bigint",
-          "description": "mosaic year the selection asked for"
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
         },
         {
           "name": "links",
@@ -6617,6 +6617,16 @@
           "name": "end_datetime",
           "type": "timestamp with time zone",
           "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
         },
         {
           "name": "ftw:calendar_year",
@@ -6694,19 +6704,19 @@
           "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
         },
         {
-          "name": "ftw:winter_harvest_day",
-          "type": "bigint",
-          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
-        },
-        {
-          "name": "ftw:imagery_modes",
-          "type": "varchar[]",
-          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
-        },
-        {
           "name": "bbox",
           "type": "struct",
           "description": "bounding box of the chip footprint"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
         },
         {
           "name": "ftw:nodata_pct",
@@ -6724,16 +6734,6 @@
           "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
         },
         {
-          "name": "ftw:source",
-          "type": "varchar",
-          "description": "satellite mission the imagery came from"
-        },
-        {
-          "name": "ftw:imagery_year",
-          "type": "bigint",
-          "description": "mosaic year used"
-        },
-        {
           "name": "ftw:mosaic_tiles",
           "type": "varchar[]",
           "description": "every mosaic tile a quarter combined from several tiles came from, primary first"
@@ -6744,7 +6744,7 @@
           "description": "the chip footprint, a square polygon in EPSG:4326"
         }
       ],
-      "table:row_count": 36315,
+      "table:row_count": 36360,
       "roles": [
         "collection-mirror"
       ],
@@ -6757,7 +6757,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 3302135,
+      "file:size": 3305895,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {
@@ -6767,7 +6767,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 12088772,
+      "file:size": 12088762,
       "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
     },
     "style-field-coverage": {

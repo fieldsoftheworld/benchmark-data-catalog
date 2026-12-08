@@ -5,7 +5,7 @@
 Benchmark chips for the Balearic Islands, Spain cut from the 2024 edition of the harmonized field boundary collection es_ib.
 
 
-It contains 855 chips and 350,849 field polygons from the source (`es_ib_2024_fields.parquet`), 322,999 of which pass the class filter (`es_ib_2024_fields_filtered.parquet`) and make the masks.
+It contains 972 chips and 350,849 field polygons from the source (`es_ib_2024_fields.parquet`), 322,999 of which pass the class filter (`es_ib_2024_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -90,7 +90,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 52.2% mapped field while the bottom 5% sit at or below 6.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 49.1% mapped field while the bottom 5% sit at or below 5.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -115,7 +115,7 @@ SELECT id, field_coverage_pct FROM read_parquet('es_ib_2024_chips.parquet') ORDE
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('es_ib_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('es_ib_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 528
+-- result: 307
 ```
 
 ## Field embeddings

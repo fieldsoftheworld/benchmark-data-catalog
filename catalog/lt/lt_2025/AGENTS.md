@@ -5,7 +5,7 @@
 Benchmark chips for Lithuania cut from the 2025 edition of the harmonized field boundary collection lt.
 
 
-It contains 14,287 chips and 1,156,767 field polygons from the source (`lt_2025_fields.parquet`), 998,171 of which pass the class filter, 123 left out because they lie under other fields, leaving 998,048 (`lt_2025_fields_filtered.parquet`) that make the masks.
+It contains 14,755 chips and 1,156,767 field polygons from the source (`lt_2025_fields.parquet`), 998,171 of which pass the class filter, 123 left out because they lie under other fields, leaving 998,048 (`lt_2025_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [Non-commercial use only (National Paying Agency, Lithuania)](https://www.geoportal.lt/metadata-catalog/catalog/search/resource/details.page?uuid=%7B7AF3F5B2-DC58-4EC5-916C-813E994B2DCF%7D).
 
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('lt_2025_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('lt_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Pastures-meadows over 5m. | 6124
--- result: Winter cereals | 5977
--- result: Rape | 840
+-- result: Pastures-meadows over 5m. | 6337
+-- result: Winter cereals | 6149
+-- result: Rape | 866
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('lt_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('lt_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('lt_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 41
+-- result: 77
 ```
 
 ## Field embeddings

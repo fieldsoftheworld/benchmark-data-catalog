@@ -10,17 +10,17 @@ Open this collection in the [data browser](https://browser.portolan-sdi.org/#/ex
 
 ## What is in this collection
 
-This collection holds 7,592 chips and 760,693 field polygons from the source (`nl_2020_fields.parquet`), 720,427 of which pass the class filter, 5,418 left out because they are narrower than 3.1 m, leaving 715,009 (`nl_2020_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
+This collection holds 8,036 chips and 760,693 field polygons from the source (`nl_2020_fields.parquet`), 720,427 of which pass the class filter, 5,418 left out because they are narrower than 3.1 m, leaving 715,009 (`nl_2020_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
 | percentile | field coverage |
 | --- | --- |
 | 5th | 3.0% |
-| 25th | 31.7% |
+| 25th | 31.6% |
 | 50th | 57.5% |
-| 75th | 73.3% |
-| 95th | 85.4% |
+| 75th | 73.4% |
+| 95th | 85.6% |
 
 Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
@@ -31,7 +31,7 @@ About the masks and the files beside them:
 - Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
 - 5,418 fields narrower than 3.1 m (twice the area over the perimeter) were left out of the masks, boundary lines, per-chip outlines and chip statistics. The full fields table (`fields`) still has them.
 
-7,592 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+8,036 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Crops
 
