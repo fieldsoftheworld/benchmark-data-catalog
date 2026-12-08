@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 339 chips and 105,091 field polygons from the source (`ch_sg_2025_fields.parquet`), 89,275 of which pass the class filter (`ch_sg_2025_fields_filtered.parquet`) and make the masks.
+It contains 437 chips and 105,091 field polygons from the source (`ch_sg_2025_fields.parquet`), 89,275 of which pass the class filter (`ch_sg_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [Restricted use (Nutzungsbedingungen für Geodaten des Kantons St.Gallen)](https://www.sg.ch/bauen/geoinformation/datenbezug/agb.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 38.4% mapped field while the bottom 5% sit at or below 0.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 35.3% mapped field while the bottom 5% sit at or below 0.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -115,9 +115,9 @@ Every query below was run against this collection when this file was written; th
 
 ```sql
 SELECT id, field_coverage_pct FROM read_parquet('ch_sg_2025_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
+-- result: ftw-32TNT0224 | 89.82
+-- result: ftw-32TNT4446 | 84.92
 -- result: ftw-32TNT4044 | 82.73
--- result: ftw-32TNT4042 | 81.19
--- result: ftw-32TNT3428 | 80.32
 -- result: ... 2 more rows
 ```
 
@@ -125,10 +125,10 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_sg_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_sg_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 314
--- result: Extensively used pastures | 12
--- result: Other permanent meadows (without pastures) | 7
--- result: ... 3 more rows
+-- result: Extensively used meadows (without pastures) | 399
+-- result: Extensively used pastures | 13
+-- result: Other permanent meadows (without pastures) | 11
+-- result: ... 5 more rows
 ```
 
 ### Field polygons intersecting one chip
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_sg
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ch_sg_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('ch_sg_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 7
+-- result: 112
 ```
 
 ## Field embeddings

@@ -5,7 +5,7 @@
 Benchmark chips for Latvia cut from the 2022 edition of the harmonized field boundary collection lv.
 
 
-It contains 13,120 chips and 429,259 field polygons from the source (`lv_2022_fields.parquet`), 408,201 of which pass the class filter, 1,138 left out because they lie under other fields, leaving 407,063 (`lv_2022_fields_filtered.parquet`) that make the masks.
+It contains 13,664 chips and 429,259 field polygons from the source (`lv_2022_fields.parquet`), 408,201 of which pass the class filter, 1,138 left out because they lie under other fields, leaving 407,063 (`lv_2022_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 26.6% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 26.5% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('lv_2022_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('lv_2022_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Permanent grasslands | 6706
--- result: Wheat winter | 3366
--- result: Mixture of grasses or fodder grasses sown on arable land | 540
+-- result: Permanent grasslands | 6961
+-- result: Wheat winter | 3507
+-- result: Rape winter | 564
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('lv_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('lv_2022_fields.parquet') f, (SELECT geometry FROM read_parquet('lv_2022_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 35
+-- result: 36
 ```
 
 ## Field embeddings

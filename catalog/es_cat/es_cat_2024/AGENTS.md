@@ -5,7 +5,7 @@
 Benchmark chips for Catalonia, Spain cut from the 2024 edition of the harmonized field boundary collection es_cat. Its 2024 edition leaves out 89 source records whose geometry is more than twice their declared area: each holds copies of neighbouring parcels (https://github.com/fiboa/cli/pull/362). A few parcels that contain smaller ones remain, so those smaller parcels may not show in the masks.
 
 
-It contains 5,814 chips and 713,767 field polygons from the source (`es_cat_2024_fields.parquet`), 631,774 of which pass the class filter, 4 left out because they lie under other fields, leaving 631,770 (`es_cat_2024_fields_filtered.parquet`) that make the masks.
+It contains 6,136 chips and 713,767 field polygons from the source (`es_cat_2024_fields.parquet`), 631,774 of which pass the class filter, 4 left out because they lie under other fields, leaving 631,770 (`es_cat_2024_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [Llicència oberta d'ús d'informació - Catalunya](https://administraciodigital.gencat.cat/ca/dades/dades-obertes/informacio-practica/llicencies/).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 20.8% mapped field while the bottom 5% sit at or below 0.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 19.9% mapped field while the bottom 5% sit at or below 0.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('es_cat_2024_chips.parquet') ORD
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_cat_2024_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: BARLEY | 1670
--- result: OLIVE TREE | 782
--- result: GRASSLAND | 708
+-- result: BARLEY | 1688
+-- result: OLIVE TREE | 829
+-- result: GRASSLAND | 794
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_ca
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('es_cat_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('es_cat_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 37
+-- result: 105
 ```
 
 ## Field embeddings

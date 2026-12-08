@@ -5,7 +5,7 @@
 Benchmark chips for Japan cut from the 2021 edition of the harmonized field boundary collection jp.
 
 
-It contains 61,118 chips and 30,165,774 field polygons from the source (`jp_2021_fields.parquet`), 30,165,774 of which pass the class filter (`jp_2021_fields_filtered.parquet`) and make the masks.
+It contains 63,769 chips and 30,165,774 field polygons from the source (`jp_2021_fields.parquet`), 30,165,774 of which pass the class filter (`jp_2021_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -92,7 +92,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 7.9% mapped field while the bottom 5% sit at or below 0.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 7.9% mapped field while the bottom 5% sit at or below 0.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -117,7 +117,7 @@ SELECT id, field_coverage_pct FROM read_parquet('jp_2021_chips.parquet') ORDER B
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('jp_2021_fields.parquet') f, (SELECT geometry FROM read_parquet('jp_2021_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 399
+-- result: 31
 ```
 
 ## Field embeddings

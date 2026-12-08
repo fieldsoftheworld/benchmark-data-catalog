@@ -5,7 +5,7 @@
 Benchmark chips for Denmark cut from the 2025 edition of the harmonized field boundary collection dk.
 
 
-It contains 9,713 chips and 616,411 field polygons from the source (`dk_2025_fields.parquet`), 459,055 of which pass the class filter (`dk_2025_fields_filtered.parquet`) and make the masks.
+It contains 10,455 chips and 616,411 field polygons from the source (`dk_2025_fields.parquet`), 459,055 of which pass the class filter (`dk_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 60.9% mapped field while the bottom 5% sit at or below 6.3%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 60.4% mapped field while the bottom 5% sit at or below 5.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('dk_2025_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Winter wheat | 2514
--- result: Spring barley | 2187
--- result: Environmental grass AECM scheme 2 rotation | 669
+-- result: Winter wheat | 2749
+-- result: Spring barley | 2314
+-- result: Environmental grass AECM scheme 2 rotation | 764
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('dk_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('dk_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 139
+-- result: 89
 ```
 
 ## Field embeddings

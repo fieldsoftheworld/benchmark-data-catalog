@@ -5,7 +5,7 @@
 Benchmark chips for the Netherlands cut from the 2020 edition of the harmonized field boundary collection nl.
 
 
-It contains 7,592 chips and 760,693 field polygons from the source (`nl_2020_fields.parquet`), 720,427 of which pass the class filter, 5,418 left out because they are narrower than 3.1 m, leaving 715,009 (`nl_2020_fields_filtered.parquet`) that make the masks.
+It contains 8,036 chips and 760,693 field polygons from the source (`nl_2020_fields.parquet`), 720,427 of which pass the class filter, 5,418 left out because they are narrower than 3.1 m, leaving 715,009 (`nl_2020_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -118,7 +118,7 @@ Every query below was run against this collection when this file was written; th
 SELECT id, field_coverage_pct FROM read_parquet('nl_2020_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
 -- result: ftw-32ULD6698 | 95.6
 -- result: ftw-32ULD6898 | 94.81
--- result: ftw-31UET5208 | 93.99
+-- result: ftw-31UES8084 | 94.26
 -- result: ... 2 more rows
 ```
 
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('nl_2020_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('nl_2020_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Grassland natural. Main function agriculture. | 3168
--- result: Grassland permanent | 1877
--- result: Potatoes consumption | 603
+-- result: Grassland natural. Main function agriculture. | 3328
+-- result: Grassland permanent | 1930
+-- result: Potatoes consumption | 648
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('nl_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('nl_2020_fields.parquet') f, (SELECT geometry FROM read_parquet('nl_2020_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 102
+-- result: 108
 ```
 
 ## Field embeddings

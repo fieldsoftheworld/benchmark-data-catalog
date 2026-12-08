@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 32 chips and 13,318 field polygons from the source (`ch_zg_2025_fields.parquet`), 9,597 of which pass the class filter (`ch_zg_2025_fields_filtered.parquet`) and make the masks.
+It contains 58 chips and 13,318 field polygons from the source (`ch_zg_2025_fields.parquet`), 9,597 of which pass the class filter (`ch_zg_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 40.3% mapped field while the bottom 5% sit at or below 5.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 34.5% mapped field while the bottom 5% sit at or below 1.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,8 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_zg_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_zg_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 30
+-- result: Extensively used meadows (without pastures) | 55
 -- result: Artificial meadows (without pastures) | 2
+-- result: Silage and green maize | 1
 ```
 
 ### Field polygons intersecting one chip
@@ -134,7 +135,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_zg
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ch_zg_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('ch_zg_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 175
+-- result: 92
 ```
 
 ## Field embeddings

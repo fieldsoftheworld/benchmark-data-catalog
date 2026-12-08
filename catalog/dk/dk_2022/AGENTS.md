@@ -5,7 +5,7 @@
 Benchmark chips for Denmark cut from the 2022 edition of the harmonized field boundary collection dk.
 
 
-It contains 9,712 chips and 576,761 field polygons from the source (`dk_2022_fields.parquet`), 504,695 of which pass the class filter (`dk_2022_fields_filtered.parquet`) and make the masks.
+It contains 10,429 chips and 576,761 field polygons from the source (`dk_2022_fields.parquet`), 504,695 of which pass the class filter (`dk_2022_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 65.1% mapped field while the bottom 5% sit at or below 7.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 64.6% mapped field while the bottom 5% sit at or below 6.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -116,8 +116,8 @@ Every query below was run against this collection when this file was written; th
 ```sql
 SELECT id, field_coverage_pct FROM read_parquet('dk_2022_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
 -- result: ftw-32UPF4468 | 96.95
+-- result: ftw-32UPF4068 | 95.23
 -- result: ftw-32VNJ2216 | 95.15
--- result: ftw-32UPF4470 | 95.11
 -- result: ... 2 more rows
 ```
 
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('dk_2022_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_2022_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Winter wheat | 2467
--- result: Spring barley | 2437
--- result: Green grain of spring barley | 798
+-- result: Winter wheat | 2695
+-- result: Spring barley | 2575
+-- result: Green grain of spring barley | 821
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('dk_2022_fields.parquet') f, (SELECT geometry FROM read_parquet('dk_2022_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 134
+-- result: 88
 ```
 
 ## Field embeddings

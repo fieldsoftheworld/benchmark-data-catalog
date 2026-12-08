@@ -5,7 +5,7 @@
 Benchmark chips for Latvia cut from the 2023 edition of the harmonized field boundary collection lv.
 
 
-It contains 13,082 chips and 449,696 field polygons from the source (`lv_2023_fields.parquet`), 430,001 of which pass the class filter, 25,137 left out because they lie under other fields, leaving 404,864 (`lv_2023_fields_filtered.parquet`) that make the masks.
+It contains 13,625 chips and 449,696 field polygons from the source (`lv_2023_fields.parquet`), 430,001 of which pass the class filter, 25,137 left out because they lie under other fields, leaving 404,864 (`lv_2023_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 27.0% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 26.9% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('lv_2023_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('lv_2023_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Permanent grasslands | 6713
--- result: Wheat winter | 3178
--- result: Rape winter | 605
+-- result: Permanent grasslands | 6977
+-- result: Wheat winter | 3328
+-- result: Rape winter | 630
 -- result: ... 7 more rows
 ```
 

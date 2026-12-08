@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 44 chips and 22,228 field polygons from the source (`ch_sh_2025_fields.parquet`), 16,613 of which pass the class filter (`ch_sh_2025_fields_filtered.parquet`) and make the masks.
+It contains 73 chips and 22,228 field polygons from the source (`ch_sh_2025_fields.parquet`), 16,613 of which pass the class filter (`ch_sh_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 29.2% mapped field while the bottom 5% sit at or below 1.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 27.2% mapped field while the bottom 5% sit at or below 0.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,8 +125,10 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_sh_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_sh_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 34
--- result: Winter wheat (excluding feed list) | 10
+-- result: Extensively used meadows (without pastures) | 51
+-- result: Winter wheat (excluding feed list) | 15
+-- result: Sugar beet | 3
+-- result: ... 4 more rows
 ```
 
 ### Field polygons intersecting one chip
@@ -134,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_sh
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ch_sh_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('ch_sh_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 375
+-- result: 497
 ```
 
 ## Field embeddings

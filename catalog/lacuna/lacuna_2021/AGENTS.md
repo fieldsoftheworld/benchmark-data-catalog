@@ -5,7 +5,7 @@
 Benchmark chips for Africa (Mapping Africa sites) cut from the 2021 edition of the harmonized field boundary collection lacuna.
 
 
-It contains 7,141 chips and 94,053 field polygons from the source (`lacuna_2021_fields.parquet`), 3 left out because they lie under other fields, leaving 94,050 (`lacuna_2021_fields_filtered.parquet`) that make the masks.
+It contains 7,152 chips and 94,053 field polygons from the source (`lacuna_2021_fields.parquet`), 3 left out because they lie under other fields, leaving 94,050 (`lacuna_2021_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [Non-commercial use only (Planet NICFI Participant License Agreement 2024)](https://go.planet.com/nicfi-pla-2024).
 

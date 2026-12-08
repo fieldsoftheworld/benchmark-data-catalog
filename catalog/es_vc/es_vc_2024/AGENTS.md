@@ -5,7 +5,7 @@
 Benchmark chips for the Valencian Community, Spain cut from the 2024 edition of the harmonized field boundary collection es_vc.
 
 
-It contains 4,964 chips and 2,319,887 field polygons from the source (`es_vc_2024_fields.parquet`), 2,115,483 of which pass the class filter (`es_vc_2024_fields_filtered.parquet`) and make the masks.
+It contains 5,229 chips and 2,319,887 field polygons from the source (`es_vc_2024_fields.parquet`), 2,115,483 of which pass the class filter (`es_vc_2024_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -100,7 +100,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 26.4% mapped field while the bottom 5% sit at or below 0.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 25.9% mapped field while the bottom 5% sit at or below 0.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -124,9 +124,9 @@ SELECT id, field_coverage_pct FROM read_parquet('es_vc_2024_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_vc_2024_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: ARABLE LAND | 1389
--- result: CITRUS | 920
--- result: DRIED FRUITS | 710
+-- result: ARABLE LAND | 1552
+-- result: CITRUS | 961
+-- result: DRIED FRUITS | 734
 -- result: ... 7 more rows
 ```
 
@@ -135,7 +135,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_vc
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('es_vc_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('es_vc_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 137
+-- result: 257
 ```
 
 ## Field embeddings

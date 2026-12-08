@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 179 chips and 28,203 field polygons from the source (`ch_ju_2025_fields.parquet`), 22,626 of which pass the class filter, 15 left out because they lie under other fields, leaving 22,611 (`ch_ju_2025_fields_filtered.parquet`) that make the masks.
+It contains 252 chips and 28,203 field polygons from the source (`ch_ju_2025_fields.parquet`), 22,626 of which pass the class filter, 15 left out because they lie under other fields, leaving 22,611 (`ch_ju_2025_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 41.3% mapped field while the bottom 5% sit at or below 3.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 36.6% mapped field while the bottom 5% sit at or below 1.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_ju_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_ju_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 139
--- result: Artificial meadows (without pastures) | 22
--- result: Other permanent meadows (without pastures) | 6
+-- result: Extensively used meadows (without pastures) | 187
+-- result: Artificial meadows (without pastures) | 24
+-- result: Other permanent meadows (without pastures) | 11
 -- result: ... 6 more rows
 ```
 

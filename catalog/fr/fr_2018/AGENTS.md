@@ -5,7 +5,7 @@
 Benchmark chips for France cut from the 2018 edition of the harmonized field boundary collection fr.
 
 
-It contains 122,276 chips and 9,516,722 field polygons from the source (`fr_2018_fields.parquet`), 7,803,055 of which pass the class filter, 1 left out because it lies under other fields, leaving 7,803,054 (`fr_2018_fields_filtered.parquet`) that make the masks.
+It contains 124,637 chips and 9,516,722 field polygons from the source (`fr_2018_fields.parquet`), 7,803,055 of which pass the class filter, 1 left out because it lies under other fields, leaving 7,803,054 (`fr_2018_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [Open Licence 2.0 (Licence Ouverte 2.0)](https://etalab.gouv.fr/licence-ouverte-open-licence).
 
@@ -103,7 +103,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 54.0% mapped field while the bottom 5% sit at or below 2.9%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 53.5% mapped field while the bottom 5% sit at or below 2.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -127,9 +127,9 @@ SELECT id, field_coverage_pct FROM read_parquet('fr_2018_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('fr_2018_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Long rotation meadow (6 years or more) | 39050
--- result: Soft winter wheat | 31289
--- result: Permanent pasture - predominantly grass (woody fodder res... | 21160
+-- result: Long rotation meadow (6 years or more) | 39499
+-- result: Soft winter wheat | 31545
+-- result: Permanent pasture - predominantly grass (woody fodder res... | 22145
 -- result: ... 7 more rows
 ```
 
@@ -138,7 +138,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('fr_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('fr_2018_fields.parquet') f, (SELECT geometry FROM read_parquet('fr_2018_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 173
+-- result: 148
 ```
 
 ## Field embeddings

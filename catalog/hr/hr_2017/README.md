@@ -10,17 +10,17 @@ Open this collection in the [data browser](https://browser.portolan-sdi.org/#/ex
 
 ## What is in this collection
 
-This collection holds 9,676 chips and 1,333,770 field polygons from the source (`hr_2017_fields.parquet`), 1,279,591 of which pass the class filter (`hr_2017_fields_filtered.parquet`) and make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
+This collection holds 10,791 chips and 1,333,770 field polygons from the source (`hr_2017_fields.parquet`), 1,279,591 of which pass the class filter (`hr_2017_fields_filtered.parquet`) and make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
 | percentile | field coverage |
 | --- | --- |
 | 5th | 0.1% |
-| 25th | 2.5% |
-| 50th | 12.1% |
-| 75th | 40.4% |
-| 95th | 80.6% |
+| 25th | 2.0% |
+| 50th | 10.6% |
+| 75th | 38.5% |
+| 95th | 80.1% |
 
 Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
@@ -30,7 +30,7 @@ About the masks and the files beside them:
 - `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
 - Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
 
-9,676 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+10,791 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Crops
 

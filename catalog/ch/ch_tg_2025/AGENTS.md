@@ -5,7 +5,7 @@
 Benchmark chips for Switzerland cut from the 2025 edition of the harmonized field boundary collection ch.
 
 
-It contains 187 chips and 57,780 field polygons from the source (`ch_tg_2025_fields.parquet`), 50,834 of which pass the class filter (`ch_tg_2025_fields_filtered.parquet`) and make the masks.
+It contains 249 chips and 57,780 field polygons from the source (`ch_tg_2025_fields.parquet`), 50,834 of which pass the class filter (`ch_tg_2025_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 54.0% mapped field while the bottom 5% sit at or below 3.2%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 49.5% mapped field while the bottom 5% sit at or below 0.9%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -125,10 +125,10 @@ SELECT id, field_coverage_pct FROM read_parquet('ch_tg_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_tg_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Extensively used meadows (without pastures) | 164
--- result: Winter wheat (excluding feed list) | 16
--- result: Annual open-field vegetables (excl. canning) | 2
--- result: ... 4 more rows
+-- result: Extensively used meadows (without pastures) | 210
+-- result: Winter wheat (excluding feed list) | 17
+-- result: Artificial meadows (without pastures) | 5
+-- result: ... 7 more rows
 ```
 
 ### Field polygons intersecting one chip
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ch_tg
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ch_tg_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('ch_tg_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 4
+-- result: 24
 ```
 
 ## Field embeddings

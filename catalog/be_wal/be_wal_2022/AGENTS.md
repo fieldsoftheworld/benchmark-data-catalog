@@ -5,7 +5,7 @@
 Benchmark chips for Wallonia, Belgium cut from the 2022 edition of the harmonized field boundary collection be_wal.
 
 
-It contains 3,607 chips and 341,968 field polygons from the source (`be_wal_2022_fields.parquet`), 333,673 of which pass the class filter (`be_wal_2022_fields_filtered.parquet`) and make the masks.
+It contains 3,881 chips and 341,968 field polygons from the source (`be_wal_2022_fields.parquet`), 333,673 of which pass the class filter (`be_wal_2022_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 51.3% mapped field while the bottom 5% sit at or below 3.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 51.7% mapped field while the bottom 5% sit at or below 3.7%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('be_wal_2022_chips.parquet') ORD
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('be_wal_2022_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Meadow and fodder | 2777
--- result: Winter wheat | 751
--- result: Winter barley | 17
+-- result: Meadow and fodder | 2976
+-- result: Winter wheat | 822
+-- result: Corn silage | 17
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('be_wa
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('be_wal_2022_fields.parquet') f, (SELECT geometry FROM read_parquet('be_wal_2022_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 227
+-- result: 160
 ```
 
 ## Field embeddings

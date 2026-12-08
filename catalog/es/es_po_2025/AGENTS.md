@@ -5,7 +5,7 @@
 Benchmark chips for the Spanish regions whose 2025 fields are presence only (mostly Andalucía and Castilla y León) cut from the 2025 edition of the harmonized field boundary collection es.
 
 
-It contains 29,795 chips and 6,053,047 field polygons from the source (`es_po_2025_fields.parquet`), 3,842,764 of which pass the class filter, 50,608 left out because they lie under other fields, leaving 3,792,156 (`es_po_2025_fields_filtered.parquet`) that make the masks.
+It contains 31,393 chips and 6,053,047 field polygons from the source (`es_po_2025_fields.parquet`), 3,842,764 of which pass the class filter, 50,608 left out because they lie under other fields, leaving 3,792,156 (`es_po_2025_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 48.4% mapped field while the bottom 5% sit at or below 1.1%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 45.4% mapped field while the bottom 5% sit at or below 0.9%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from field outlines mapped for a given year, such as fields digitised over imagery. They hold only the fields that were mapped: a field that was missed, or that changed after it was mapped, is not reflected.
 - The labels say where fields are, not where they are not, so unlabelled area in any chip, not only at the edge of the source dataset, may or may not be field.
 - Quarterly mosaics are cloudless composites, but where every scene of a quarter was cloudy they have no data (-32768) rather than the chip being dropped; check `ftw:q1_nodata_pct` to `ftw:q4_nodata_pct` on the chip item (or `ftw:nodata_pct` on each quarter's child item).
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('es_po_2025_chips.parquet') ORDE
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_po_2025_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: OLIVE | 8055
--- result: SOFT WHEAT | 6595
--- result: BARLEY | 4317
+-- result: OLIVE | 8492
+-- result: SOFT WHEAT | 6807
+-- result: BARLEY | 4428
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('es_po
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('es_po_2025_fields.parquet') f, (SELECT geometry FROM read_parquet('es_po_2025_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 23
+-- result: 44
 ```
 
 ## Field embeddings

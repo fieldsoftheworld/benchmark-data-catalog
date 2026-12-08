@@ -5,7 +5,7 @@
 Benchmark chips for Estonia cut from the 2022 edition of the harmonized field boundary collection ee.
 
 
-It contains 7,871 chips and 175,976 field polygons from the source (`ee_2022_fields.parquet`), 172,628 of which pass the class filter, 151 left out because they lie under other fields, leaving 172,477 (`ee_2022_fields_filtered.parquet`) that make the masks.
+It contains 8,517 chips and 175,976 field polygons from the source (`ee_2022_fields.parquet`), 172,628 of which pass the class filter, 151 left out because they lie under other fields, leaving 172,477 (`ee_2022_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC-BY-SA-3.0](https://spdx.org/licenses/CC-BY-SA-3.0.html).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 24.5% mapped field while the bottom 5% sit at or below 0.9%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 23.6% mapped field while the bottom 5% sit at or below 0.8%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('ee_2022_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ee_2022_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: grasses | 3362
--- result: Winter wheat | 1305
--- result: Summer barley | 531
+-- result: grasses | 3843
+-- result: Winter wheat | 1335
+-- result: Summer barley | 546
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('ee_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('ee_2022_fields.parquet') f, (SELECT geometry FROM read_parquet('ee_2022_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 8
+-- result: 31
 ```
 
 ## Field embeddings

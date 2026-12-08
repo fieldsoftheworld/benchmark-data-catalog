@@ -10,17 +10,17 @@ Open this collection in the [data browser](https://browser.portolan-sdi.org/#/ex
 
 ## What is in this collection
 
-This collection holds 122,276 chips and 9,516,722 field polygons from the source (`fr_2018_fields.parquet`), 7,803,055 of which pass the class filter, 1 left out because it lies under other fields, leaving 7,803,054 (`fr_2018_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
+This collection holds 124,637 chips and 9,516,722 field polygons from the source (`fr_2018_fields.parquet`), 7,803,055 of which pass the class filter, 1 left out because it lies under other fields, leaving 7,803,054 (`fr_2018_fields_filtered.parquet`) that make the masks. Each chip is a square STAC item carrying the label masks rasterized from the field boundaries that fall inside it.
 
 How much of a chip is mapped field, as a distribution over the chips (`field_coverage_pct`):
 
 | percentile | field coverage |
 | --- | --- |
-| 5th | 2.9% |
-| 25th | 27.1% |
-| 50th | 54.0% |
-| 75th | 73.5% |
-| 95th | 88.3% |
+| 5th | 2.7% |
+| 25th | 26.3% |
+| 50th | 53.5% |
+| 75th | 73.2% |
+| 95th | 88.2% |
 
 Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
@@ -32,7 +32,7 @@ About the masks and the files beside them:
 - Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids, but not in `<chip>_instance_labels.json`.
 - 1 field was left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of it lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has it.
 
-122,276 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
+124,637 chips have Sentinel-2 quarterly cloudless mosaics selected for them, one for each quarter (Q1-Q4) of a single year.
 
 ## Crops
 

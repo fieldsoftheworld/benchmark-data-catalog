@@ -5,7 +5,7 @@
 Benchmark chips for Denmark cut from the 2024 edition of the harmonized field boundary collection dk.
 
 
-It contains 9,745 chips and 617,985 field polygons from the source (`dk_2024_fields.parquet`), 467,496 of which pass the class filter (`dk_2024_fields_filtered.parquet`) and make the masks.
+It contains 10,450 chips and 617,985 field polygons from the source (`dk_2024_fields.parquet`), 467,496 of which pass the class filter (`dk_2024_fields_filtered.parquet`) and make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -101,7 +101,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 61.5% mapped field while the bottom 5% sit at or below 6.4%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 61.1% mapped field while the bottom 5% sit at or below 5.9%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -116,8 +116,8 @@ Every query below was run against this collection when this file was written; th
 ```sql
 SELECT id, field_coverage_pct FROM read_parquet('dk_2024_chips.parquet') ORDER BY field_coverage_pct DESC LIMIT 5;
 -- result: ftw-32UPF4468 | 96.79
+-- result: ftw-33UUB5866 | 96.16
 -- result: ftw-32UPF4470 | 94.95
--- result: ftw-32VNJ3628 | 94.46
 -- result: ... 2 more rows
 ```
 
@@ -125,9 +125,9 @@ SELECT id, field_coverage_pct FROM read_parquet('dk_2024_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_2024_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Winter wheat | 2515
--- result: Spring barley | 2376
--- result: Maize wholecrop with grass undersowing | 735
+-- result: Winter wheat | 2747
+-- result: Spring barley | 2512
+-- result: Maize wholecrop with grass undersowing | 753
 -- result: ... 7 more rows
 ```
 
@@ -136,7 +136,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('dk_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('dk_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('dk_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 138
+-- result: 90
 ```
 
 ## Field embeddings

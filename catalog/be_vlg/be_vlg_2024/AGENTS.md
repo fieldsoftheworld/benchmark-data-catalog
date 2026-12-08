@@ -5,7 +5,7 @@
 Benchmark chips for Flanders, Belgium cut from the 2024 edition of the harmonized field boundary collection be_vlg.
 
 
-It contains 2,949 chips and 589,748 field polygons from the source (`be_vlg_2024_fields.parquet`), 458,644 of which pass the class filter, 10 left out because they lie under other fields, leaving 458,634 (`be_vlg_2024_fields_filtered.parquet`) that make the masks.
+It contains 3,219 chips and 589,748 field polygons from the source (`be_vlg_2024_fields.parquet`), 458,644 of which pass the class filter, 10 left out because they lie under other fields, leaving 458,634 (`be_vlg_2024_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [Modellicentie voor gratis hergebruik v1.0](https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0).
 
@@ -102,7 +102,7 @@ About the masks and the files beside them:
 
 ## Data quality & usage notes
 
-- Field coverage is uneven: the median chip is 47.5% mapped field while the bottom 5% sit at or below 3.6%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
+- Field coverage is uneven: the median chip is 47.9% mapped field while the bottom 5% sit at or below 3.5%. Filter on `field_coverage_pct` when sparse chips would skew an evaluation.
 - Masks are derived from boundaries declared for one year; later parcel changes are not reflected.
 - Empty area inside a chip means unmapped, not necessarily fieldless.
 - Chips on the dataset border may be only partly covered by the source boundaries.
@@ -126,9 +126,9 @@ SELECT id, field_coverage_pct FROM read_parquet('be_vlg_2024_chips.parquet') ORD
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('be_vlg_2024_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Grassland | 2276
--- result: Silage maize | 324
--- result: winter wheat | 78
+-- result: Grassland | 2430
+-- result: Silage maize | 361
+-- result: winter wheat | 123
 -- result: ... 7 more rows
 ```
 
@@ -137,7 +137,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('be_vl
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('be_vlg_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('be_vlg_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 294
+-- result: 202
 ```
 
 ## Field embeddings

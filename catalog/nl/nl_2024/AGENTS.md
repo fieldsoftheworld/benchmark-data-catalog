@@ -5,7 +5,7 @@
 Benchmark chips for the Netherlands cut from the 2024 edition of the harmonized field boundary collection nl.
 
 
-It contains 7,583 chips and 1,356,754 field polygons from the source (`nl_2024_fields.parquet`), 1,158,541 of which pass the class filter, 450,981 left out because they are narrower than 3.1 m, 150 left out because they lie under other fields, leaving 707,410 (`nl_2024_fields_filtered.parquet`) that make the masks.
+It contains 8,034 chips and 1,356,754 field polygons from the source (`nl_2024_fields.parquet`), 1,158,541 of which pass the class filter, 450,981 left out because they are narrower than 3.1 m, 150 left out because they lie under other fields, leaving 707,410 (`nl_2024_fields_filtered.parquet`) that make the masks.
 
 Field polygon license: [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html).
 
@@ -128,9 +128,9 @@ SELECT id, field_coverage_pct FROM read_parquet('nl_2024_chips.parquet') ORDER B
 
 ```sql
 SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('nl_2024_chips.parquet') WHERE hcat_dominant_code IS NOT NULL GROUP BY 1 ORDER BY 2 DESC LIMIT 10;
--- result: Grassland natural. Main function agriculture. | 3487
--- result: Grassland permanent | 1606
--- result: Potatoes consumption | 603
+-- result: Grassland natural. Main function agriculture. | 3657
+-- result: Grassland permanent | 1654
+-- result: Potatoes consumption | 666
 -- result: ... 7 more rows
 ```
 
@@ -139,7 +139,7 @@ SELECT hcat_dominant_name_en AS crop, count(*) AS chips FROM read_parquet('nl_20
 ```sql
 INSTALL spatial; LOAD spatial;
 SELECT count(*) AS fields FROM read_parquet('nl_2024_fields.parquet') f, (SELECT geometry FROM read_parquet('nl_2024_chips.parquet') LIMIT 1) c WHERE ST_Intersects(f.geometry, c.geometry);
--- result: 146
+-- result: 144
 ```
 
 ## Field embeddings
