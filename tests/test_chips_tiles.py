@@ -47,8 +47,9 @@ def check(condition: bool, message: str) -> None:
 seen: dict = {}
 
 
-def fake_build(table, out):
+def fake_build(table, out, previous=None):
     seen["build"] = (table, out)
+    seen["previous"] = previous
     return 3
 
 
@@ -64,9 +65,11 @@ try:
         chips_tiles.main([])
         check(seen.get("build") == (f"{PUBLIC_BASE}/chips/chips.parquet", ROOT / "work" / "chips.pmtiles"),
               f"by default the published table is tiled into work/: {seen.get('build')}")
-        chips_tiles.main(["--table", "t.parquet", "--out", "o.pmtiles"])
-        check(seen["build"] == ("t.parquet", Path("o.pmtiles")),
-              f"--table and --out pass through: {seen['build']}")
+        check(seen.get("previous") == f"{PUBLIC_BASE}/chips/chips.parquet",
+              f"the published table's footprints win by default: {seen.get('previous')}")
+        chips_tiles.main(["--table", "t.parquet", "--out", "o.pmtiles", "--previous", "p.parquet"])
+        check(seen["build"] == ("t.parquet", Path("o.pmtiles")) and seen["previous"] == "p.parquet",
+              f"--table, --out and --previous pass through: {seen['build']}, {seen['previous']}")
         chips_tiles.main(["--thumbnail"])
     check(seen.get("render") == (ROOT / "catalog" / "chips" / "thumbnail.webp",
                                  ROOT / "catalog" / "chips" / "styles" / "split-admin2.json",
