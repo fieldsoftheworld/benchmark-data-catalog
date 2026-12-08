@@ -285,6 +285,11 @@ with tempfile.TemporaryDirectory() as tmp:
     update.snapshot(None)
     write_chips(staged / "be_wal_2022_chips.parquet", ["ftw-31UFS0002", "ftw-31UFS0006", "ftw-31UFS0008"])
     update.diff()
+    try:
+        update.redo_docs(lambda *a: None, None)
+        check(False, "--redo-docs before the docs step of an open update is refused")
+    except add_chips.AddChipsError as err:
+        check("not past its docs step" in str(err), f"the refusal says why: {err}")
     calls = []
     write_chips(staged / "be_wal_2022_chips.parquet", ["ftw-31UFS0002", "ftw-31UFS0006"])  # 0008 dropped
     update.build(lambda *args: calls.append(args))
@@ -294,6 +299,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check(update.lines("added.txt") == ["ftw-31UFS0006"] and update.lines("no_imagery.txt") == ["ftw-31UFS0008"],
           "added.txt loses the chip no mosaic covers, which goes to no_imagery.txt")
     check(update.lines("dropped.txt") == ["ftw-31UFS0004"], "dropped.txt has only published chips")
+    update.recount()
+    check(update.lines("no_imagery.txt") == ["ftw-31UFS0008"], "a rerun of the recount keeps no_imagery.txt")
 
     # The collection's chips row count follows the chips parquet.
     update.write_collection([])
@@ -312,11 +319,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --redo-docs keeps the PMTiles as they were and catalogizes with the saved carry.
     (staged / "chips.pmtiles").write_bytes(b"old tiles")
+    (staged / "fields.pmtiles").write_bytes(b"new by a killed run")
+    (staged / "fields.pmtiles.keep").write_bytes(b"old fields")
     seen = {}
 
     def fake_docs(*args):
-        (staged / "chips.pmtiles").unlink()
-        (staged / "chips.pmtiles").write_bytes(b"new tiles")
+        (staged / "chips.pmtiles").write_bytes(b"new tiles")  # in place: must not reach the kept copy
         seen["docs"] = args
 
     real_cat = add_chips.catalogize
@@ -329,6 +337,19 @@ with tempfile.TemporaryDirectory() as tmp:
         add_chips.Update.write_extent = real_extent
     check(seen.get("docs") == ("be_wal_2022", "--only", "docs"), f"one docs run: {seen}")
     check((staged / "chips.pmtiles").read_bytes() == b"old tiles", "the PMTiles are put back")
+    check((staged / "fields.pmtiles").read_bytes() == b"old fields" and not (staged / "fields.pmtiles.keep").exists(),
+          "a .keep left by a killed run is the original and is put back")
+
+    # A docs run that fails still puts the tiles back.
+    def failing_docs(*args):
+        (staged / "chips.pmtiles").write_bytes(b"half")
+        raise RuntimeError("tippecanoe died")
+
+    try:
+        update.redo_docs(failing_docs, None)
+    except RuntimeError:
+        pass
+    check((staged / "chips.pmtiles").read_bytes() == b"old tiles", "a failed docs run puts the tiles back")
     check(seen.get("carry") == tmp / "work" / "be_wal_2022" / "published" / "items.parquet",
           f"the open update's carry is the saved published items.parquet: {seen}")
 
@@ -340,6 +361,24 @@ with tempfile.TemporaryDirectory() as tmp:
         check(False, "a cleaned-up --redo-docs without the listing is refused")
     except add_chips.AddChipsError as err:
         check("bucket listing" in str(err), f"the refusal says why: {err}")
+
+# Every added chip lacked imagery and none was dropped: the dataset stays as published.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    staged = tmp / "staging" / "be_wal_2022"
+    write_json(tmp / "catalog" / "be_wal" / "be_wal_2022" / "collection.json", {})
+    write_chips(staged / "be_wal_2022_chips.parquet", ["ftw-31UFS0002"])
+    (staged / "items.parquet").write_bytes(b"i")
+    write_json(staged / "collection.json", {})
+    update = add_chips.Update("be_wal_2022", staging=tmp / "staging", catalog=tmp / "catalog", work=tmp / "work")
+    update.snapshot(None)
+    original = (staged / "be_wal_2022_chips.parquet").read_bytes()
+    write_chips(staged / "be_wal_2022_chips.parquet", ["ftw-31UFS0002", "ftw-31UFS0006"])
+    update.diff()
+    pq.write_table(pa.table({"id": ["ftw-31UFS0002"], "x": [1]}), str(staged / "be_wal_2022_chips.parquet"))
+    update.build(lambda *args: None)
+    check(update.state.get("unchanged") is True and (staged / "be_wal_2022_chips.parquet").read_bytes() == original,
+          f"nothing left to add: the published chips parquet is put back: {update.state}")
 
 # The live check reads the kept chips' item JSON only.
 check(add_chips.is_live_item("chips/31UFS/ftw-31UFS0002_2022/ftw-31UFS0002_2022_q1_s2.json", set()),

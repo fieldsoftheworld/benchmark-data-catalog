@@ -372,12 +372,18 @@ class Update:
         PR 179), so the lists and counts follow what the dataset now holds; the added
         chips it dropped are listed in ``no_imagery.txt``.
         """
-        before = self.lines("added.txt")
+        listed = self.work / "no_imagery.txt"
+        before = set(self.lines("added.txt")) | (set(self.lines("no_imagery.txt")) if listed.is_file() else set())
         added, dropped = chip_sets(chip_ids(self.saved / f"{self.id}_chips.parquet"), chip_ids(self.chips_parquet))
+        gone = sorted(before - set(added))
+        listed.write_text("".join(f"{c}\n" for c in gone))  # first, so a rerun still knows them
         write_lists(self.work, self.id, added, dropped)
-        gone = sorted(set(before) - set(added))
-        (self.work / "no_imagery.txt").write_text("".join(f"{c}\n" for c in gone))
-        return {"added": len(added), "dropped": len(dropped), "dropped_no_imagery": len(gone)}
+        facts = {"added": len(added), "dropped": len(dropped), "dropped_no_imagery": len(gone)}
+        if not added and not dropped:
+            # Every added chip lacked imagery: the dataset stays as published.
+            shutil.copy2(self.saved / f"{self.id}_chips.parquet", self.chips_parquet)
+            facts["unchanged"] = True
+        return facts
 
     # 5
     def merge(self) -> None:
@@ -443,6 +449,8 @@ class Update:
         styles.
         """
         carry = self.saved / "items.parquet"
+        if carry.is_file() and not self.done("docs"):
+            raise AddChipsError(f"{self.id}: the update is open and not past its docs step; run it first")
         if not carry.is_file():
             if remote is None:
                 raise AddChipsError(f"{self.id}: --redo-docs on a cleaned-up update needs the bucket listing")
@@ -452,11 +460,13 @@ class Update:
             carry = self.work / "carry_items.parquet"
             self.work.mkdir(parents=True, exist_ok=True)
             shutil.copy2(self.staged / "items.parquet", carry)
-        tiles = [p for p in (self.staged / "chips.pmtiles", self.staged / "fields.pmtiles") if p.is_file()]
-        kept = {p: p.with_name(p.name + ".keep") for p in tiles}
-        for path, keep in kept.items():
-            keep.unlink(missing_ok=True)
-            os.link(path, keep)
+        kept = {}
+        for path in (self.staged / "chips.pmtiles", self.staged / "fields.pmtiles"):
+            keep = path.with_name(path.name + ".keep")
+            if path.is_file() and not keep.is_file():  # a .keep left by a killed run is the original
+                os.replace(path, keep)
+            if keep.is_file():
+                kept[path] = keep
         try:
             run(self.id, "--only", "docs")
         finally:
@@ -469,6 +479,7 @@ class Update:
                    carry=carry)
         if carry.name == "carry_items.parquet":
             carry.unlink()
+        self.state["done"] = [s for s in self.state["done"] if s != "report"]
         self.mark("redo_docs")
 
     # 7
@@ -481,8 +492,8 @@ class Update:
     def report(self, remote: dict | None, config: dict | None) -> dict:
         report = {
             "dataset": self.id,
-            **{k: self.state.get(k) for k in ("published", "added", "dropped", "unchanged", "squares",
-                                             "touched_squares")},
+            **{k: self.state.get(k) for k in ("published", "added", "dropped", "dropped_no_imagery", "unchanged",
+                                             "squares", "touched_squares")},
             "kept_rows_changed": kept_rows_changed(self.saved / f"{self.id}_chips.parquet",
                                                    self.chips_parquet),
             "gates": {
@@ -629,6 +640,7 @@ def check_live(update: "Update") -> dict[str, bool]:
     from backfill import FETCH_WORKERS, _client, _download, _listing
 
     live = update.work / "live"
+    shutil.rmtree(live, ignore_errors=True)
     gone = {chip_dir_name(c, update.year) for c in update.lines("dropped.txt")}
     if (update.work / "no_imagery.txt").is_file():
         gone |= {chip_dir_name(c, update.year) for c in update.lines("no_imagery.txt")}
@@ -709,6 +721,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-verify", action="store_true",
                         help="don't list the bucket: no published-file check, no bucket plan")
     args = parser.parse_args(argv)
+    if sum((args.report, args.check_live, args.redo_docs)) > 1:
+        parser.error("--report, --check-live and --redo-docs are separate runs; give one")
     remote, config = _remote(args.dataset_ids, not (args.no_verify or args.check_live))
     status = 0
     for dataset_id in args.dataset_ids:
