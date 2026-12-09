@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import duckdb  # noqa: E402
 from chips_collection import STYLE as STYLE_PATH, THUMBNAIL as THUMBNAIL_NAME  # noqa: E402
+from build import raise_open_files_limit  # noqa: E402
 from chips_table import with_seed_hint  # noqa: E402
 from common import ALL_CHIPS, CATALOG, PUBLIC_BASE, ROOT  # noqa: E402
 from ftw_dataset_tools.api.chips_table import TABLE_NAME  # noqa: E402
@@ -63,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
                                    server=args.server)
             print(f"wrote {out}")
             return 0
+        # tippecanoe opens temp files per CPU, past the usual limit on a many-core builder.
+        raise_open_files_limit()
         count = build_tiles(args.table, args.out, args.previous)
     except (ChipsTilesError, duckdb.Error, OSError) as err:
         sys.exit(f"chips tiles: {with_seed_hint(err, TILES_URL if args.thumbnail else args.table)}")
