@@ -28,7 +28,7 @@
 #
 # not_eligible lists the published datasets that get no background chips, and why:
 # their labels are complete only inside sample tiles (label extent) or only where a
-# field was drawn (presence-only), or the register leaves out a land use the class
+# field was drawn (presence-only), or their register leaves out a land use the class
 # filter counts as field, so an empty cell is not known to be background.
 # tests/test_background.py checks that every published dataset is in one of the two.
 
@@ -162,7 +162,7 @@ not_eligible:
   ai4sf_ml_2021: label extent
   br_ba_lem_2020: presence-only
   # The Czech register declares arable crops and lacks most permanent grassland: the review
-  # of its 2,717 background chips rejected 45% for meadow parcels in a first pass.
+  # of its 2,717 background chips rejected 45%, mostly for meadow parcels, in a first pass.
   cz_2019: lacks most permanent grassland
   cz_2020: lacks most permanent grassland
   cz_2021: lacks most permanent grassland

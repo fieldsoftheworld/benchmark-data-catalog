@@ -66,6 +66,8 @@ check(not any(name.startswith("ch_") for name in regions.sources), "no canton is
 lt = regions.sources.get("lt")
 check(lt is not None and set(lt.datasets) == {"ec_lt_2021", "lt_2024", "lt_2025"}, "lt is one source")
 check(regions.not_eligible.get("za_fusion_ml_2017") is not None, "za_fusion_ml is not eligible")
+check(all(regions.not_eligible.get(f"cz_{y}") for y in range(2019, 2026)) and "cz" not in regions.sources,
+      "cz is not eligible: its register lacks most permanent grassland")
 pt = regions.sources.get("pt")
 check(pt is not None and {"gaul1:3722", "gaul1:3723", "gaul1:3720"} <= set(pt.exclude),
       "pt leaves out Madeira and the Azores")
