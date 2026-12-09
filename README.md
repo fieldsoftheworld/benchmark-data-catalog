@@ -371,7 +371,8 @@ Background chips are grid cells with no field after the class filter, so their m
 are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
 source its region as GAUL 2024 units (a country's ISO3 code, or `gaul1:`/`gaul2:`
 codes), the units it leaves out (islands or regions its register does not cover) and
-its datasets; label-extent and presence-only datasets are listed as not eligible.
+its datasets; label-extent and presence-only datasets are listed as not eligible, and so is
+Czechia (`cz`), whose register lacks most permanent grassland.
 `tests/test_background.py` checks that every published dataset is in one of the two.
 A source whose datasets have different regions gives each its own: Spain (`es`) pools
 the national 2025 register and the regional 2024 ones, so a cell is picked once and gets
