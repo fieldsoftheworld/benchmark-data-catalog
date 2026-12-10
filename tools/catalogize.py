@@ -51,6 +51,8 @@ from build import _check_recipe as _check_dataset_recipe  # noqa: E402
 from chips_collection import TITLE as ALL_CHIPS_TITLE, write_chips_collection  # noqa: E402
 from common import (  # noqa: E402
     ALL_CHIPS,
+    BACKGROUND_GROUP,
+    BACKGROUND_SUFFIX,
     CATALOG,
     PORTOLAN_SCHEMA_URI,
     PUBLIC_BASE,
@@ -58,9 +60,11 @@ from common import (  # noqa: E402
     STAGING,
     canonicalize_portolan_schema,
     dataset_relpath,
+    is_background,
     public_url,
     published_collections,
     read_json,
+    recipe_path,
     source_group,
     write_json,
 )
@@ -705,7 +709,7 @@ def rewrite_items_parquet(
 def _load_recipe(dataset_id: str) -> dict:
     import yaml
 
-    return yaml.safe_load((ROOT / "datasets" / f"{dataset_id}.yaml").read_text())
+    return yaml.safe_load(recipe_path(dataset_id).read_text())
 
 
 def _now_iso(now: datetime | None) -> str:
@@ -2084,6 +2088,8 @@ def write_group(
                 path.unlink()
                 print(f"note   {group}: no collection left, deleted {path}")
         return []
+    if group == BACKGROUND_GROUP:
+        return _write_background_group(members, catalog=catalog, manifest=manifest, now=now)
     source_via = next(
         (via for _, doc in members if (via := _collection_source_via(doc))), None
     )
@@ -2099,6 +2105,254 @@ def write_group(
 
 
 _GROUP_FILES = ("catalog.json", "README.md", "AGENTS.md")
+
+
+# --- the background group: catalog/background/ (#62) ------------------------
+
+BACKGROUND_TITLE = "Background chips"
+BACKGROUND_ISSUE = "https://github.com/fieldsoftheworld/benchmark-data-catalog/issues/62"
+_BACKGROUND_RECORDS = "datasets/background"
+
+
+def _repo_file(manifest: dict, rel: str) -> str:
+    """A committed file's page in the source repository (main branch)."""
+    return f"{manifest['catalog']['repository'].rstrip('/')}/blob/main/{rel}"
+
+
+def _background_regions(root: Path = ROOT) -> dict:
+    import yaml
+
+    return yaml.safe_load((root / _BACKGROUND_RECORDS / "regions.yaml").read_text()) or {}
+
+
+def _csv_rows(path: Path) -> list[dict[str, str]]:
+    import csv
+
+    if not path.is_file():
+        return []
+    with path.open(newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def _source_datasets(doc: dict) -> str | None:
+    """The field dataset a background collection was selected for: its id less the suffix."""
+    return str(doc.get("id") or "").removesuffix(BACKGROUND_SUFFIX) or None
+
+
+def background_source_counts(
+    members: list[tuple[str, dict]], *, root: Path = ROOT
+) -> list[dict]:
+    """Per source with published background collections: chips by background_class and
+    exclusions by reason kind, counted from its committed selection.csv and exclude.csv
+    over the datasets whose collection is published."""
+    published = {_source_datasets(doc) for _, doc in members}
+    by_source: dict[str, dict] = {}
+    for source_dir in sorted((root / _BACKGROUND_RECORDS).iterdir()):
+        rows = [r for r in _csv_rows(source_dir / "selection.csv") if r["source_dataset"] in published]
+        if not rows:
+            continue
+        classes: dict[str, int] = {}
+        for row in rows:
+            classes[row["background_class"]] = classes.get(row["background_class"], 0) + 1
+        reasons: dict[str, int] = {}
+        for row in _csv_rows(source_dir / "exclude.csv"):
+            kind = (row.get("reason") or "").split(":", 1)[0].strip() or "unstated"
+            reasons[kind] = reasons.get(kind, 0) + 1
+        by_source[source_dir.name] = {
+            "source": source_dir.name,
+            "collections": len({r["source_dataset"] for r in rows}),
+            "chips": len(rows),
+            "classes": classes,
+            "excluded": reasons,
+        }
+    return list(by_source.values())
+
+
+def _reasons_cell(reasons: dict[str, int]) -> str:
+    return ", ".join(f"{kind} {n:,}" for kind, n in sorted(reasons.items())) or "—"
+
+
+def _background_source_table(counts: list[dict], manifest: dict) -> str:
+    def records(source: str) -> str:
+        base = f"{_BACKGROUND_RECORDS}/{source}"
+        return (f"[selection]({_repo_file(manifest, f'{base}/selection.csv')}), "
+                f"[exclusions]({_repo_file(manifest, f'{base}/exclude.csv')})")
+
+    rows = "".join(
+        f"| `{c['source']}` | {c['collections']} | {c['classes'].get('land', 0):,} "
+        f"| {c['classes'].get('coastal', 0):,} | {c['classes'].get('ocean', 0):,} "
+        f"| {c['chips']:,} | {_reasons_cell(c['excluded'])} | {records(c['source'])} |\n"
+        for c in counts
+    )
+    total = sum(c["chips"] for c in counts)
+    return (
+        "| Source | Collections | Land | Coastal | Ocean | Chips | Left out, by reason | Records |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n"
+        f"{rows}| **All** | {sum(c['collections'] for c in counts)} | "
+        f"{sum(c['classes'].get('land', 0) for c in counts):,} | "
+        f"{sum(c['classes'].get('coastal', 0) for c in counts):,} | "
+        f"{sum(c['classes'].get('ocean', 0) for c in counts):,} | **{total:,}** | | |\n"
+    )
+
+
+def _background_rule(regions: dict, manifest: dict) -> str:
+    band = regions.get("band_km", 2)
+    regions_link = _repo_file(manifest, f"{_BACKGROUND_RECORDS}/regions.yaml")
+    return (
+        "## What a background chip is\n\n"
+        "- A cell of the FTW grid in a source's region (GAUL 2024 units, in "
+        f"[regions.yaml]({regions_link})) or in a sea band {band:g} km wide along its coast, "
+        "cut at the halfway line to other land.\n"
+        "- No register of the source has a field in the cell after its class filter, in any "
+        "of the source's years. Land the class filter leaves out (such as alpine pasture or "
+        "forest) counts as background here, as it does in the field chips' masks.\n"
+        "- Each cell has one year, chosen by a hash of its id and frozen in the source's "
+        "selection record; its imagery is that year's four quarterly mosaics. A year added "
+        "later only adds cells.\n"
+        "- Every chip was looked at on a contact sheet before it was taken. A chip showing a "
+        "field-like shape (a parcel with edges, cropland, a mown meadow with a clear outline, "
+        "regular harvest strips) is left out and recorded with its reason; managed alpine "
+        "pasture, forestry clear-cuts and peat extraction stay in as hard negatives.\n"
+        "- Every label mask is all 0 (background).\n"
+    )
+
+
+def _background_not_eligible(regions: dict) -> str:
+    rows = "".join(
+        f"| `{dataset}` | {reason} |\n"
+        for dataset, reason in sorted((regions.get("not_eligible") or {}).items())
+    )
+    if not rows:
+        return ""
+    return (
+        "## Datasets without background chips\n\n"
+        "Their labels don't say where fields are absent, so a cell without a field is not "
+        "known to be background:\n\n"
+        "| Dataset | Why |\n| --- | --- |\n" + rows
+    )
+
+
+def _background_group_catalog(
+    members: list[tuple[str, dict]], *, manifest: dict, now: datetime | None = None
+) -> dict:
+    links = [
+        {"rel": "root", "href": "../catalog.json", "type": "application/json"},
+        {"rel": "parent", "href": "../catalog.json", "type": "application/json"},
+        {"rel": "describedby", "href": "./README.md", "type": "text/markdown", "title": "README"},
+        {"rel": "agents", "href": "./AGENTS.md", "type": "text/markdown", "title": "Agent guide"},
+    ]
+    links += _child_links(
+        [(f"./{dataset_id}/collection.json", doc.get("title", dataset_id)) for dataset_id, doc in members]
+    )
+    return {
+        "type": "Catalog",
+        "stac_version": "1.1.0",
+        "stac_extensions": [PORTOLAN_SCHEMA_URI, VERSION_EXTENSION_URI],
+        "id": BACKGROUND_GROUP,
+        "title": BACKGROUND_TITLE,
+        "description": (
+            "Fields of the World background chips: grid cells where the source has no field, "
+            "with quarterly mosaics and all-zero label masks, as hard negatives for field "
+            "boundary models. One collection per source dataset and year. Train, validation "
+            "and test splits for every chip are in the chips table of the all-chips "
+            f"collection ({ALL_CHIPS}/chips.parquet)."
+        ),
+        "version": manifest["catalog"]["version"],
+        "updated": _now_iso(now),
+        "links": links,
+    }
+
+
+def _background_readme(members: list[tuple[str, dict]], *, manifest: dict, root: Path = ROOT) -> str:
+    group = BACKGROUND_GROUP
+    regions = _background_regions(root)
+    rows = "".join(
+        f"| [{doc.get('title', dataset_id)}]({human_url(manifest, f'{group}/{dataset_id}')}) "
+        f"| {_collection_year(doc)} | {_license_cell(doc)} "
+        f"| [browse]({browser_url(f'{group}/{dataset_id}/collection.json')}) |\n"
+        for dataset_id, doc in members
+    )
+    counts = background_source_counts(members, root=root)
+    return (
+        f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
+        "Fields of the World background chips: grid cells where the source has no field, as "
+        "hard negatives for field boundary models, which otherwise see few places without "
+        f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per source dataset and "
+        "year, `<dataset>_background`, with the license, source and year of the field "
+        "collection it comes from. Each collection has its own README. Open this group in the "
+        f"[data browser]({browser_url(f'{group}/catalog.json')}) or go back to the "
+        f"[catalog]({human_url(manifest)}).\n\n"
+        + _background_rule(regions, manifest)
+        + "\n## Chips per source\n\n"
+        "Counted from each source's committed selection and exclusion records, over the "
+        "collections published here:\n\n"
+        + _background_source_table(counts, manifest)
+        + "\n## Splits\n\n"
+        f"Take splits from the chips table of the [all-chips collection]"
+        f"({human_url(manifest, f'{ALL_CHIPS}')}), where background chips have "
+        "`background = true`. Their `split_hash_v1` and `split_admin2_v1` come from the same "
+        "blocks and admin2 units as the field chips', so a location is on one side whether "
+        "its chips are background or field.\n\n"
+        "## Collections\n\n"
+        "| Collection | Year | License | Browse |\n"
+        "| --- | --- | --- | --- |\n"
+        f"{rows}\n"
+        + _background_not_eligible(regions)
+    )
+
+
+def _background_agents(members: list[tuple[str, dict]], *, manifest: dict) -> str:
+    group = BACKGROUND_GROUP
+    collections = "".join(
+        f"- `{dataset_id}` ({_collection_year(doc)}): "
+        f"[agent guide]({human_url(manifest, f'{group}/{dataset_id}/AGENTS.md')}), "
+        f"[collection.json]({public_url(f'{group}/{dataset_id}/collection.json')}), "
+        f"[items.parquet]({public_url(f'{group}/{dataset_id}/items.parquet')})\n"
+        for dataset_id, doc in members
+    )
+    root_guide = human_url(manifest, "AGENTS.md")
+    table = public_url(f"{ALL_CHIPS}/chips.parquet")
+    return (
+        f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
+        "## Overview\n\n"
+        "This group holds the Fields of the World background chips: grid cells where the "
+        "source has no field after its class filter, in any of its years, with quarterly "
+        "mosaics and all-zero label masks. There is one collection per source dataset and "
+        f"year (`<dataset>_background`). The [group README]({human_url(manifest, group)}) "
+        "gives the rule, the review and the counts per source.\n\n"
+        "## Accessing the data\n\n"
+        f"{collections}\n"
+        "## Schema & field notes\n\n"
+        "Every collection here has the same assets and schema as a field collection, without "
+        "the fields files. Its chips and items add `background` (true), `source_dataset` (the "
+        "field dataset it was selected for) and `background_class` (land, coastal or ocean); "
+        "`admin_nearest_km` is set for chips at sea, which take the nearest admin unit's "
+        "names. Every label mask is all 0.\n\n"
+        "## Data quality & usage notes\n\n"
+        "- Every chip was reviewed on a contact sheet; chips showing field-like shapes were "
+        "left out.\n"
+        "- \"No field\" follows the source after its class filter: land it leaves out (such "
+        "as pasture or forest) is background, and a field the source missed can be in a chip.\n"
+        "- Score a model on these chips by the pixels it calls field (false positives).\n\n"
+        "## Example queries\n\n"
+        "Background chips and their splits, from the all-chips table:\n\n"
+        "```sql\n"
+        f"SELECT dataset, id, split_admin2_v1 FROM '{table}' WHERE background LIMIT 5;\n"
+        "```\n\n"
+        "## Related collections\n\n"
+        f"The [catalog agent guide]({root_guide}) lists every group and collection; each "
+        "background collection's guide links the field collection it comes from.\n"
+    )
+
+
+def _write_background_group(
+    members: list[tuple[str, dict]], *, catalog: Path, manifest: dict, now: datetime | None = None
+) -> list[Path]:
+    group_dir = catalog / BACKGROUND_GROUP
+    write_json(group_dir / "catalog.json", _background_group_catalog(members, manifest=manifest, now=now))
+    (group_dir / "README.md").write_text(_background_readme(members, manifest=manifest))
+    (group_dir / "AGENTS.md").write_text(_background_agents(members, manifest=manifest))
+    return [group_dir / name for name in _GROUP_FILES]
 
 
 def _groups(catalog: Path) -> list[str]:
@@ -2434,6 +2688,17 @@ def _collections_block(rows: list[dict], *, thumbnails: bool = True) -> str:
     )
 
 
+def _background_line(count: int, manifest: dict) -> str:
+    """The root docs' pointer at the background group, or nothing without one."""
+    if not count:
+        return ""
+    what = "background collection is" if count == 1 else "background collections are"
+    return (
+        f"\n{count:,} {what} in the [background group]({human_url(manifest, BACKGROUND_GROUP)}) "
+        "(grid cells without fields, with all-zero masks) and not counted above.\n"
+    )
+
+
 def _replace_between_markers(path: Path, content: str) -> None:
     text = path.read_text()
     if _MARK_START not in text or _MARK_END not in text:
@@ -2514,13 +2779,17 @@ def regenerate_root(
     doc["updated"] = _now_iso(now)
     write_json(root_path, doc)
 
+    # Background collections have their group's own table, not a row each here.
+    background = [d for d, _ in collections if is_background(d)]
     rows = [
         _collection_row(dataset_id, coll, staging=staging, catalog=catalog, manifest=manifest)
         for dataset_id, coll in collections
+        if not is_background(dataset_id)
     ]
-    _replace_between_markers(catalog / "README.md", _collections_block(rows))
-    _replace_between_markers(catalog / "AGENTS.md", _collections_block(rows, thumbnails=False))
-    _replace_between_markers(catalog / "llms.txt", _collections_list(rows))
+    note = _background_line(len(background), manifest)
+    _replace_between_markers(catalog / "README.md", _collections_block(rows) + note)
+    _replace_between_markers(catalog / "AGENTS.md", _collections_block(rows, thumbnails=False) + note)
+    _replace_between_markers(catalog / "llms.txt", _collections_list(rows) + note)
 
     return [*written, root_path, catalog / "README.md", catalog / "AGENTS.md", catalog / "llms.txt"]
 
@@ -2554,7 +2823,7 @@ def _check_staged(dataset_id: str, staging: Path) -> None:
 
 def _check_group(dataset_id: str, recipe: dict, catalog: Path) -> None:
     """Exit when ``catalog/`` has the dataset under another group than its recipe names."""
-    group = source_group(recipe.get("source_via"))
+    group = BACKGROUND_GROUP if is_background(dataset_id) else source_group(recipe.get("source_via"))
     published = dataset_relpath(dataset_id, catalog=catalog).split("/")[0]
     if group and group != published:
         sys.exit(

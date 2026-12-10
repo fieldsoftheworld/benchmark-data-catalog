@@ -7,6 +7,9 @@
     uv run python tools/background.py gate at dk --chips <chips.parquet or URL>
     uv run python tools/background.py candidates at         # one candidates file per dataset
     uv run python tools/background.py select at             # pick, freeze in selection.csv
+    uv run python tools/background.py recipes at            # the background collections' recipes
+    uv run python tools/background.py finalize at           # drop what staging must not upload
+    uv run python tools/background.py verify at             # staged chips == selection, masks 0
 
 A background chip is a grid cell of a source's region with no field after the class
 filter (fieldsoftheworld/benchmark-data-catalog#62). ``datasets/background/regions.yaml``
@@ -44,6 +47,9 @@ and its datasets; this tool works from it:
   selection.parquet`` and, without its geometry, back to ``selection.csv``: review the
   diff and commit it.
 
+- ``recipes``, ``finalize``, ``verify``: the source's background collections, one per
+  dataset with selected chips (``tools/background_collection.py`` has the details).
+
 ``candidates`` and ``select`` run ftwd's commands (ftwd with ``--region-cells`` and
 ``--coverage`` for pooled sources, ``--ftwd`` names the executable); ``gate`` imports ftwd's region code from this interpreter.
 Nothing here builds a chip or writes to the bucket.
@@ -60,6 +66,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import background_collection  # noqa: E402
 import tracking  # noqa: E402
 from common import PUBLIC_BASE, ROOT, STAGING, load_manifest  # noqa: E402
 
@@ -952,6 +959,67 @@ def run_select(source: Source, ftwd: str, chips: str, drop_stale: bool) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- collections
+
+COLLECTION_COMMANDS = ("recipes", "finalize", "verify")
+
+
+def _source_collections(source: str) -> list[str]:
+    from common import background_recipes
+
+    return sorted(i for i, path in background_recipes().items() if path.parent.name == source)
+
+
+def _run_recipes(source: str) -> int:
+    written, deleted = background_collection.write_recipes(source)
+    for path in written:
+        print(f"wrote  {path.relative_to(ROOT)}")
+    for path in deleted:
+        print(f"delete {path.relative_to(ROOT)} (no chips in selection.csv)")
+    print(f"{source}: {len(background_collection.expected_recipes(source))} recipes, "
+          f"{len(written)} written, {len(deleted)} deleted")
+    return 0
+
+
+def _run_finalize(source: str, dry_run: bool) -> int:
+    verb = "would delete" if dry_run else "deleted"
+    for dataset_id in _source_collections(source):
+        done = background_collection.finalize(dataset_id, dry_run=dry_run)
+        print(f"{dataset_id}: {verb} {len(done.chips_removed):,} unselected chips"
+              + (f" ({', '.join(done.chips_removed[:5])}...)" if done.chips_removed else "")
+              + f" and {len(done.files_removed)} unlisted files {done.files_removed}")
+    return 0
+
+
+def _run_verify(source: str) -> int:
+    failed = 0
+    for dataset_id in _source_collections(source):
+        problems = background_collection.verify(dataset_id)
+        for problem in problems[:20]:
+            print(f"error  {problem}")
+        if len(problems) > 20:
+            print(f"error  {dataset_id}: {len(problems) - 20:,} more")
+        print(f"{dataset_id}: {'ok' if not problems else f'{len(problems):,} problem(s)'}")
+        failed += bool(problems)
+    return 1 if failed else 0
+
+
+def run_collection_command(command: str, sources: list[str], *, dry_run: bool = False) -> int:
+    code = 0
+    for source in sources:
+        try:
+            if command == "recipes":
+                code |= _run_recipes(source)
+            elif command == "finalize":
+                code |= _run_finalize(source, dry_run)
+            else:
+                code |= _run_verify(source)
+        except background_collection.BackgroundCollectionError as err:
+            print(f"error  {err}")
+            code = 1
+    return code
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -967,6 +1035,13 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         p.add_argument("sources", nargs="+")
         p.add_argument("--ftwd", default=str(Path(sys.executable).with_name("ftwd")),
                        help="ftwd executable (with --region-cells and --coverage)")
+    for name, text in (("recipes", "write the source's background recipes"),
+                       ("finalize", "delete staged chips no longer selected and unlisted files"),
+                       ("verify", "check the staged collections against the selection")):
+        p = sub.add_parser(name, help=text)
+        p.add_argument("sources", nargs="+")
+    sub.choices["finalize"].add_argument("--dry-run", action="store_true",
+                                         help="list what would be deleted")
     sub.choices["select"].add_argument("--drop-stale", action="store_true",
                                        help="leave out stale previous chips (add them to exclude.csv too)")
     for name in ("gate", "select"):
@@ -1000,6 +1075,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"not a source in regions.yaml: {', '.join(unknown)}")
     if args.command == "gate":
         return run_gate(regions, names, _chips_table(args.chips))
+    if args.command in COLLECTION_COMMANDS:
+        return run_collection_command(args.command, names, dry_run=getattr(args, "dry_run", False))
     for name in names:
         source = regions.sources[name]
         code = (run_candidates(source, args.ftwd) if args.command == "candidates"

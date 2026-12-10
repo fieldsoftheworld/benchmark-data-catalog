@@ -105,17 +105,52 @@ def source_group(source_via: str | None) -> str | None:
     return match.group("id") if match else None
 
 
+# Background collections (#62): one per source dataset, ``<dataset>_background``, built
+# from a recipe that ``tools/background.py recipes`` writes to
+# ``datasets/background/<source>/<id>.yaml`` and published in one group folder,
+# ``catalog/background/``, whatever harmonized source they come from.
+BACKGROUND_GROUP = "background"
+BACKGROUND_SUFFIX = "_background"
+
+
+def is_background(dataset_id: str) -> bool:
+    """Whether ``dataset_id`` names a background collection (``<dataset>_background``)."""
+    return dataset_id.endswith(BACKGROUND_SUFFIX)
+
+
+def background_recipes(root: Path = ROOT) -> dict[str, Path]:
+    """``{id: recipe}`` for every committed background recipe."""
+    found: dict[str, Path] = {}
+    for path in sorted((root / "datasets" / "background").glob(f"*/*{BACKGROUND_SUFFIX}.yaml")):
+        if path.stem in found:
+            raise LayoutError(f"{path.stem} has two recipes: {found[path.stem]} and {path}")
+        found[path.stem] = path
+    return found
+
+
+def recipe_path(dataset_id: str, root: Path = ROOT) -> Path:
+    """The recipe of ``dataset_id``: ``datasets/<id>.yaml``, or a background collection's
+    ``datasets/background/<source>/<id>.yaml`` (which may not exist yet)."""
+    if is_background(dataset_id):
+        found = background_recipes(root).get(dataset_id)
+        if found is not None:
+            return found
+    return root / "datasets" / f"{dataset_id}.yaml"
+
+
 def recipe_group(dataset_id: str, root: Path = ROOT) -> str:
-    """The group ``datasets/<id>.yaml`` puts the dataset in, from its ``source_via``."""
+    """The group the dataset's recipe puts it in: its ``source_via``'s, or ``background``."""
     import yaml
 
-    path = root / "datasets" / f"{dataset_id}.yaml"
+    path = recipe_path(dataset_id, root)
     if not path.is_file():
-        raise LayoutError(f"{dataset_id}: no datasets/{dataset_id}.yaml to place it by")
+        raise LayoutError(f"{dataset_id}: no {path.relative_to(root)} to place it by")
+    if is_background(dataset_id):
+        return BACKGROUND_GROUP
     group = source_group((yaml.safe_load(path.read_text()) or {}).get("source_via"))
     if not group:
         raise LayoutError(
-            f"{dataset_id}: datasets/{dataset_id}.yaml has no harmonized source_via "
+            f"{dataset_id}: {path.relative_to(root)} has no harmonized source_via "
             "(https://data.source.coop/<org>/<repo>/<id>/collection.json) to group it under"
         )
     return group
