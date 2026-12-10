@@ -290,7 +290,12 @@ def _staged_ids(staged: Path, name: str) -> set[str] | None:
     path = staged / name
     if not path.is_file():
         return None
-    values = [str(r[0]) for r in duckdb.sql(f"SELECT DISTINCT id FROM read_parquet('{path}')").fetchall()]
+    con = duckdb.connect()
+    try:
+        rows = con.execute("SELECT DISTINCT id FROM read_parquet(?)", [str(path)]).fetchall()
+    finally:
+        con.close()
+    values = [str(r[0]) for r in rows]
     if name != "items.parquet":
         return set(values)
     return {m.group("id") for v in values if (m := CHIP_DIR.match(v))}

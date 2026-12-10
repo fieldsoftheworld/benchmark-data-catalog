@@ -64,7 +64,6 @@ from common import (  # noqa: E402
     public_url,
     published_collections,
     read_json,
-    recipe_group,
     recipe_path,
     source_group,
     write_json,
@@ -2196,14 +2195,16 @@ def _background_source_table(counts: list[dict], manifest: dict) -> str:
     )
 
 
-def _field_collection_cell(dataset_id: str, manifest: dict, *, root: Path = ROOT) -> str:
+def _field_collection_cell(
+    dataset_id: str, manifest: dict, *, catalog: Path = CATALOG, root: Path = ROOT
+) -> str:
     """A link to the field collection a background collection was selected for."""
     dataset = dataset_id.removesuffix(BACKGROUND_SUFFIX)
     try:
-        group = recipe_group(dataset, root)
+        relpath = dataset_relpath(dataset, catalog=catalog, root=root)
     except SystemExit:
         return f"`{dataset}`"
-    return f"[{dataset}]({human_url(manifest, f'{group}/{dataset}')})"
+    return f"[{dataset}]({human_url(manifest, relpath)})"
 
 
 def _background_rule(regions: dict, manifest: dict) -> str:
