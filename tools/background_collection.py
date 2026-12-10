@@ -83,14 +83,15 @@ def background_id(dataset: str) -> str:
     return f"{dataset}{BACKGROUND_SUFFIX}"
 
 
-def selected_datasets(selection: Path) -> dict[str, int]:
-    """``{source dataset: chips}`` of a committed ``selection.csv``."""
-    counts: dict[str, int] = {}
+def selected_datasets(selection: Path) -> dict[str, dict[str, int]]:
+    """``{source dataset: {background_class: chips}}`` of a committed ``selection.csv``."""
+    counts: dict[str, dict[str, int]] = {}
     if not selection.is_file():
         return counts
     with selection.open(newline="") as f:
         for row in csv.DictReader(f):
-            counts[row["source_dataset"]] = counts.get(row["source_dataset"], 0) + 1
+            classes = counts.setdefault(row["source_dataset"], {})
+            classes[row["background_class"]] = classes.get(row["background_class"], 0) + 1
     return counts
 
 
@@ -98,14 +99,16 @@ def _relative(target: Path, recipe_dir: Path) -> str:
     return os.path.relpath(target, recipe_dir)
 
 
-def _background_metadata(metadata: dict, year) -> dict:
+def _background_metadata(metadata: dict, year, classes: dict[str, int]) -> dict:
     out = dict(metadata)
     title = metadata.get("title") or ""
     out["title"] = f"{title}, background chips" if title else "Background chips"
+    # Only a source whose chips reach the coast or the sea has any of its sea band.
+    where = "its region and its sea band" if set(classes) - {"land"} else "its region"
     out["description"] = (
-        f"Background chips of {title or 'this dataset'}: grid cells of its region and a "
-        "sea band where the source has no field after the class filter, in any year of "
-        f"the source, with the {year} quarterly mosaics and all-zero label masks."
+        f"Background chips of {title or 'this dataset'}: grid cells of {where} where the "
+        "source has no field after the class filter, in any of its years, with the "
+        f"{year} quarterly mosaics and all-zero label masks."
     )
     keywords = list(metadata.get("keywords") or [])
     out["keywords"] = [*keywords, "background"] if "background" not in keywords else keywords
@@ -127,8 +130,11 @@ def _masks_stage(masks: dict, recipe_dir: Path) -> dict:
     return out
 
 
-def background_recipe(field_recipe: dict, source: str, dataset: str) -> dict:
-    """The background recipe of ``dataset`` (a source of ``source``) from its own recipe."""
+def background_recipe(
+    field_recipe: dict, source: str, dataset: str, classes: dict[str, int] | None = None
+) -> dict:
+    """The background recipe of ``dataset`` (a source of ``source``) from its own recipe;
+    ``classes`` are its selected chips per ``background_class``."""
     if field_recipe.get("name") != dataset:
         raise BackgroundCollectionError(
             f"datasets/{dataset}.yaml names {field_recipe.get('name')!r}, not {dataset}"
@@ -138,7 +144,9 @@ def background_recipe(field_recipe: dict, source: str, dataset: str) -> dict:
     recipe = {k: v for k, v in field_recipe.items() if k != "stages"}
     recipe["output_dir"] = f"staging/{out_id}"
     recipe["name"] = out_id
-    recipe["metadata"] = _background_metadata(field_recipe.get("metadata") or {}, recipe.get("year"))
+    recipe["metadata"] = _background_metadata(
+        field_recipe.get("metadata") or {}, recipe.get("year"), classes or {}
+    )
     stages = {k: v for k, v in (field_recipe.get("stages") or {}).items() if k not in DROPPED_STAGES}
     stages["chips"] = _chips_stage(stages.get("chips") or {}, source, recipe_dir)
     stages["masks"] = _masks_stage(stages.get("masks") or {}, recipe_dir)
@@ -146,8 +154,10 @@ def background_recipe(field_recipe: dict, source: str, dataset: str) -> dict:
     return recipe
 
 
-def recipe_text(field_recipe: dict, source: str, dataset: str) -> str:
-    recipe = background_recipe(field_recipe, source, dataset)
+def recipe_text(
+    field_recipe: dict, source: str, dataset: str, classes: dict[str, int] | None = None
+) -> str:
+    recipe = background_recipe(field_recipe, source, dataset, classes)
     body = yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True, width=100)
     return HEADER.format(dataset=dataset, source=source) + body
 
@@ -156,21 +166,25 @@ def expected_recipes(source: str, *, datasets: Path = DATASETS) -> dict[Path, st
     """``{recipe path: text}`` for each dataset of the source's committed selection."""
     record_dir = datasets / "background" / source
     out: dict[Path, str] = {}
-    for dataset in sorted(selected_datasets(record_dir / "selection.csv")):
+    for dataset, classes in sorted(selected_datasets(record_dir / "selection.csv").items()):
         path = datasets / f"{dataset}.yaml"
         if not path.is_file():
             raise BackgroundCollectionError(
                 f"{source}: selection.csv names {dataset}, which has no datasets/{dataset}.yaml"
             )
         field_recipe = yaml.safe_load(path.read_text())
-        out[record_dir / f"{background_id(dataset)}.yaml"] = recipe_text(field_recipe, source, dataset)
+        out[record_dir / f"{background_id(dataset)}.yaml"] = recipe_text(
+            field_recipe, source, dataset, classes
+        )
     return out
 
 
-def write_recipes(source: str, *, datasets: Path = DATASETS) -> tuple[list[Path], list[Path]]:
+def write_recipes(
+    source: str, *, datasets: Path = DATASETS
+) -> tuple[list[Path], list[Path], int]:
     """Write the source's recipes; delete the ones of datasets without chips.
 
-    Returns ``(written, deleted)``.
+    Returns ``(written, deleted, recipes)``.
     """
     expected = expected_recipes(source, datasets=datasets)
     written = []
@@ -182,7 +196,7 @@ def write_recipes(source: str, *, datasets: Path = DATASETS) -> tuple[list[Path]
     deleted = [p for p in sorted(record_dir.glob(f"*{BACKGROUND_SUFFIX}.yaml")) if p not in expected]
     for path in deleted:
         path.unlink()
-    return written, deleted
+    return written, deleted, len(expected)
 
 
 def recipe_drift(sources: list[str], *, datasets: Path = DATASETS) -> list[str]:
@@ -220,28 +234,70 @@ def selected_ids(dataset_id: str, *, datasets: Path = DATASETS) -> set[str]:
         return {row["id"] for row in csv.DictReader(f) if row["source_dataset"] == dataset}
 
 
+def all_chip_dirs(staged: Path) -> list[Path]:
+    """Every directory of a staged collection's ``chips/<square>/``."""
+    return [p for p in sorted((staged / "chips").glob("*/*")) if p.is_dir()]
+
+
 def chip_dirs(staged: Path) -> dict[str, Path]:
-    """``{chip id: directory}`` of a staged collection's ``chips/<square>/<id>_<year>/``."""
+    """``{chip id: directory}`` of a staged collection's ``chips/<square>/<id>_<year>/``,
+    for the collection's year (``verify`` reports the others)."""
+    year = _year(staged.name)
     found: dict[str, Path] = {}
-    for path in sorted((staged / "chips").glob("*/*")):
+    for path in all_chip_dirs(staged):
         match = CHIP_DIR.match(path.name)
-        if path.is_dir() and match:
+        if match and match.group("year") == year:
             found[match.group("id")] = path
     return found
 
 
-def _listed_files(staged: Path) -> set[str]:
-    """Top-level files the collection lists as assets."""
-    collection = read_json(staged / "collection.json")
+#: Collection assets a background collection must not list: the source register's copies,
+#: which its field collection publishes (an ftwd from before background collections lists
+#: them).
+FIELD_ASSETS = ("fields", "fields_filtered", "boundary_lines", "field_embeddings", "fields_tiles")
+
+
+def _listed_files(collection: dict) -> set[str]:
+    """Files the collection lists as assets, relative to its directory."""
     return {
         str(asset.get("href", "")).removeprefix("./")
         for asset in (collection.get("assets") or {}).values()
     }
 
 
-def _unlisted_parquet(staged: Path) -> list[Path]:
-    listed = _listed_files(staged)
-    return sorted(p for p in staged.glob("*.parquet") if p.name not in listed)
+def _unlisted_files(staged: Path, collection: dict) -> list[Path]:
+    """Files outside ``chips/`` that upload_data would upload but the collection doesn't
+    list (``collection.json`` aside, which catalogize publishes)."""
+    from upload_data import is_uploadable
+
+    listed = _listed_files(collection) | {"collection.json"}
+    found = []
+    for path in sorted(staged.rglob("*")):
+        rel = path.relative_to(staged)
+        if not path.is_file() or rel.parts[0] == "chips":
+            continue
+        if rel.as_posix() not in listed and is_uploadable(Path(staged.name) / rel):
+            found.append(path)
+    return found
+
+
+def _staged_ids(staged: Path, name: str) -> set[str] | None:
+    """The chip ids in a staged parquet, or None when it isn't there. A chips file has them
+    in ``id``; ``items.parquet`` has chip items (``<id>_<year>``) and, once catalogize
+    rebuilt it, their imagery child items (left out here)."""
+    import duckdb
+
+    path = staged / name
+    if not path.is_file():
+        return None
+    values = [str(r[0]) for r in duckdb.sql(f"SELECT DISTINCT id FROM read_parquet('{path}')").fetchall()]
+    if name != "items.parquet":
+        return set(values)
+    return {m.group("id") for v in values if (m := CHIP_DIR.match(v))}
+
+
+def _year(dataset_id: str) -> str:
+    return dataset_id.removesuffix(BACKGROUND_SUFFIX).rsplit("_", 1)[1]
 
 
 @dataclass
@@ -257,15 +313,26 @@ def finalize(dataset_id: str, *, staging: Path = STAGING, datasets: Path = DATAS
     staged = staging / dataset_id
     if not (staged / "collection.json").is_file():
         raise BackgroundCollectionError(f"{dataset_id}: {staged}/collection.json is not built")
+    collection = read_json(staged / "collection.json")
     keep = selected_ids(dataset_id, datasets=datasets)
+    built = _staged_ids(staged, f"{dataset_id}_chips.parquet") or set()
+    drop = {i: p for i, p in chip_dirs(staged).items() if i not in keep}
+    # The collection's chips file and items still list a chip the selection dropped: delete
+    # its files and its links would break. The build must catch up with the selection first.
+    listed = sorted(set(drop) & built)
+    if listed:
+        raise BackgroundCollectionError(
+            f"{dataset_id}: {len(listed):,} chips the selection doesn't have are still in "
+            f"{dataset_id}_chips.parquet (e.g. {listed[0]}); rebuild from the chips stage "
+            "with the current selection first"
+        )
     result = Finalized(dataset_id)
-    for chip_id, path in chip_dirs(staged).items():
-        if chip_id not in keep:
-            result.chips_removed.append(chip_id)
-            if not dry_run:
-                shutil.rmtree(path)
-    for path in _unlisted_parquet(staged):
-        result.files_removed.append(path.name)
+    for chip_id, path in drop.items():
+        result.chips_removed.append(chip_id)
+        if not dry_run:
+            shutil.rmtree(path)
+    for path in _unlisted_files(staged, collection):
+        result.files_removed.append(path.relative_to(staged).as_posix())
         if not dry_run:
             path.unlink()
     return result
@@ -286,13 +353,13 @@ def _nonzero_masks(chip_dir: Path) -> list[str]:
     return bad
 
 
-def _chip_problems(chip_dir: Path) -> list[str]:
+def _chip_problems(chip_dir: Path, mask_types: tuple[str, ...] = ()) -> list[str]:
     problems = []
     if not (chip_dir / f"{chip_dir.name}.json").is_file():
         problems.append(f"{chip_dir.name}: no item JSON")
-    masks = [s for s in MASK_SUFFIXES if (chip_dir / f"{chip_dir.name}{s}").is_file()]
-    if not masks:
-        problems.append(f"{chip_dir.name}: no label mask")
+    missing = [t for t in mask_types if not (chip_dir / f"{chip_dir.name}_{t}.tif").is_file()]
+    if missing:
+        problems.append(f"{chip_dir.name}: no {', '.join(missing)} mask")
     problems += [f"{name}: not all 0" for name in _nonzero_masks(chip_dir)]
     if (chip_dir / f"{chip_dir.name}_fields.parquet").is_file():
         problems.append(f"{chip_dir.name}: has a field outline file")
@@ -305,13 +372,43 @@ def verify(dataset_id: str, *, staging: Path = STAGING, datasets: Path = DATASET
     staged = staging / dataset_id
     if not (staged / "collection.json").is_file():
         return [f"{dataset_id}: {staged}/collection.json is not built"]
+    collection = read_json(staged / "collection.json")
     selected = selected_ids(dataset_id, datasets=datasets)
     dirs = chip_dirs(staged)
-    problems = [f"{dataset_id}: selected chip {i} is not staged" for i in sorted(selected - set(dirs))]
-    problems += [f"{dataset_id}: chip {i} is staged but not selected" for i in sorted(set(dirs) - selected)]
-    problems += [f"{dataset_id}: {p.name} is not a collection asset" for p in _unlisted_parquet(staged)]
+    problems = _collection_problems(staged, collection, selected, dirs)
+    mask_types = tuple(collection.get("ftw:mask_types") or ())
     kept = [dirs[i] for i in sorted(selected & set(dirs))]
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        for found in pool.map(_chip_problems, kept):
-            problems += [f"{dataset_id}: {p}" for p in found]
+        for found in pool.map(lambda d: _chip_problems(d, mask_types), kept):
+            problems += found
+    return [f"{dataset_id}: {p}" for p in problems]
+
+
+def _id_problems(what: str, ids: set[str] | None, selected: set[str]) -> list[str]:
+    if ids is None:
+        return [f"no {what}"]
+    return ([f"selected chip {i} is not in {what}" for i in sorted(selected - ids)]
+            + [f"chip {i} is in {what} but not selected" for i in sorted(ids - selected)])
+
+
+def _collection_problems(
+    staged: Path, collection: dict, selected: set[str], dirs: dict[str, Path]
+) -> list[str]:
+    """What the collection files and chip directories get wrong against the selection."""
+    dataset_id = staged.name
+    problems = _id_problems("the chip directories", set(dirs), selected)
+    problems += _id_problems(f"{dataset_id}_chips.parquet",
+                             _staged_ids(staged, f"{dataset_id}_chips.parquet"), selected)
+    problems += _id_problems("items.parquet", _staged_ids(staged, "items.parquet"), selected)
+    year = _year(dataset_id)
+    problems += [f"{p.name} is not a chip of {year}" for p in all_chip_dirs(staged)
+                 if p not in dirs.values()]
+    listed = [k for k in FIELD_ASSETS if k in (collection.get("assets") or {})]
+    if listed:
+        problems.append(f"the collection lists the field assets {listed} (built with an ftwd "
+                        "from before background collections?)")
+    if not collection.get("ftw:background"):
+        problems.append("the collection is not ftw:background")
+    problems += [f"{p.relative_to(staged).as_posix()} is not a collection asset"
+                 for p in _unlisted_files(staged, collection)]
     return problems

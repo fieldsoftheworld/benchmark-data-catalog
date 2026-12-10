@@ -64,6 +64,7 @@ from common import (  # noqa: E402
     public_url,
     published_collections,
     read_json,
+    recipe_group,
     recipe_path,
     source_group,
     write_json,
@@ -2195,6 +2196,16 @@ def _background_source_table(counts: list[dict], manifest: dict) -> str:
     )
 
 
+def _field_collection_cell(dataset_id: str, manifest: dict, *, root: Path = ROOT) -> str:
+    """A link to the field collection a background collection was selected for."""
+    dataset = dataset_id.removesuffix(BACKGROUND_SUFFIX)
+    try:
+        group = recipe_group(dataset, root)
+    except SystemExit:
+        return f"`{dataset}`"
+    return f"[{dataset}]({human_url(manifest, f'{group}/{dataset}')})"
+
+
 def _background_rule(regions: dict, manifest: dict) -> str:
     band = regions.get("band_km", 2)
     regions_link = _repo_file(manifest, f"{_BACKGROUND_RECORDS}/regions.yaml")
@@ -2209,10 +2220,12 @@ def _background_rule(regions: dict, manifest: dict) -> str:
         "- Each cell has one year, chosen by a hash of its id and frozen in the source's "
         "selection record; its imagery is that year's four quarterly mosaics. A year added "
         "later only adds cells.\n"
-        "- Every chip was looked at on a contact sheet before it was taken. A chip showing a "
-        "field-like shape (a parcel with edges, cropland, a mown meadow with a clear outline, "
-        "regular harvest strips) is left out and recorded with its reason; managed alpine "
-        "pasture, forestry clear-cuts and peat extraction stay in as hard negatives.\n"
+        "- Every chip was looked at on a contact sheet before it was taken, under the "
+        f"[review rule]({manifest['catalog']['repository'].rstrip('/')}#background-chips) in "
+        "the repository README. A chip showing a field-like shape (a parcel with edges, "
+        "cropland, a mown meadow with a clear outline, regular harvest strips) is left out "
+        "and recorded with its reason in the source's exclusion record; managed alpine "
+        "pasture and forestry clear-cuts stay in as hard negatives.\n"
         "- Every label mask is all 0 (background).\n"
     )
 
@@ -2226,8 +2239,8 @@ def _background_not_eligible(regions: dict) -> str:
         return ""
     return (
         "## Datasets without background chips\n\n"
-        "Their labels don't say where fields are absent, so a cell without a field is not "
-        "known to be background:\n\n"
+        "Their labels or registers don't show everywhere fields are absent, so a cell "
+        "without a field is not known to be background:\n\n"
         "| Dataset | Why |\n| --- | --- |\n" + rows
     )
 
@@ -2253,7 +2266,7 @@ def _background_group_catalog(
         "description": (
             "Fields of the World background chips: grid cells where the source has no field, "
             "with quarterly mosaics and all-zero label masks, as hard negatives for field "
-            "boundary models. One collection per source dataset and year. Train, validation "
+            "boundary models. One collection per source dataset. Train, validation "
             "and test splits for every chip are in the chips table of the all-chips "
             f"collection ({ALL_CHIPS}/chips.parquet)."
         ),
@@ -2268,7 +2281,8 @@ def _background_readme(members: list[tuple[str, dict]], *, manifest: dict, root:
     regions = _background_regions(root)
     rows = "".join(
         f"| [{doc.get('title', dataset_id)}]({human_url(manifest, f'{group}/{dataset_id}')}) "
-        f"| {_collection_year(doc)} | {_license_cell(doc)} "
+        f"| {_collection_year(doc)} | {_field_collection_cell(dataset_id, manifest)} "
+        f"| {_license_cell(doc)} "
         f"| [browse]({browser_url(f'{group}/{dataset_id}/collection.json')}) |\n"
         for dataset_id, doc in members
     )
@@ -2277,15 +2291,16 @@ def _background_readme(members: list[tuple[str, dict]], *, manifest: dict, root:
         f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
         "Fields of the World background chips: grid cells where the source has no field, as "
         "hard negatives for field boundary models, which otherwise see few places without "
-        f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per source dataset and "
-        "year, `<dataset>_background`, with the license, source and year of the field "
+        f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per source dataset, "
+        "`<dataset>_background`, with the license, source and year of the field "
         "collection it comes from. Each collection has its own README. Open this group in the "
         f"[data browser]({browser_url(f'{group}/catalog.json')}) or go back to the "
         f"[catalog]({human_url(manifest)}).\n\n"
         + _background_rule(regions, manifest)
         + "\n## Chips per source\n\n"
-        "Counted from each source's committed selection and exclusion records, over the "
-        "collections published here:\n\n"
+        "Chips are counted from each source's committed selection record, over the "
+        "collections published here; the chips left out are all of the source's exclusion "
+        "record:\n\n"
         + _background_source_table(counts, manifest)
         + "\n## Splits\n\n"
         f"Take splits from the chips table of the [all-chips collection]"
@@ -2294,8 +2309,8 @@ def _background_readme(members: list[tuple[str, dict]], *, manifest: dict, root:
         "blocks and admin2 units as the field chips', so a location is on one side whether "
         "its chips are background or field.\n\n"
         "## Collections\n\n"
-        "| Collection | Year | License | Browse |\n"
-        "| --- | --- | --- | --- |\n"
+        "| Collection | Year | Field collection | License | Browse |\n"
+        "| --- | --- | --- | --- | --- |\n"
         f"{rows}\n"
         + _background_not_eligible(regions)
     )
@@ -2317,8 +2332,8 @@ def _background_agents(members: list[tuple[str, dict]], *, manifest: dict) -> st
         "## Overview\n\n"
         "This group holds the Fields of the World background chips: grid cells where the "
         "source has no field after its class filter, in any of its years, with quarterly "
-        "mosaics and all-zero label masks. There is one collection per source dataset and "
-        f"year (`<dataset>_background`). The [group README]({human_url(manifest, group)}) "
+        "mosaics and all-zero label masks. There is one collection per source dataset "
+        f"(`<dataset>_background`). The [group README]({human_url(manifest, group)}) "
         "gives the rule, the review and the counts per source.\n\n"
         "## Accessing the data\n\n"
         f"{collections}\n"
@@ -2340,8 +2355,9 @@ def _background_agents(members: list[tuple[str, dict]], *, manifest: dict) -> st
         f"SELECT dataset, id, split_admin2_v1 FROM '{table}' WHERE background LIMIT 5;\n"
         "```\n\n"
         "## Related collections\n\n"
-        f"The [catalog agent guide]({root_guide}) lists every group and collection; each "
-        "background collection's guide links the field collection it comes from.\n"
+        f"The [catalog agent guide]({root_guide}) lists every group and collection; the "
+        f"[group README]({human_url(manifest, group)}) links each background collection's "
+        "field collection.\n"
     )
 
 

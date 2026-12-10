@@ -78,6 +78,7 @@ from common import (  # noqa: E402
     ROOT,
     STAGING,
     dataset_relpath,
+    is_background,
     load_manifest,
     read_json,
     write_json,
@@ -284,6 +285,8 @@ class Update:
 
     def __init__(self, dataset_id: str, *, staging: Path = STAGING, catalog: Path = CATALOG,
                  work: Path = ADD_CHIPS_WORK) -> None:
+        if is_background(dataset_id):  # its chips are the frozen selection, not a field build's
+            raise AddChipsError(f"{dataset_id}: a background collection; rebuild it from its selection")
         self.id = dataset_id
         self.staged = staging / dataset_id
         self.catalog = catalog

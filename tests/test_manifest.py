@@ -28,10 +28,13 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from common import (  # noqa: E402
     ALL_CHIPS,
+    BACKGROUND_GROUP,
     CATALOG,
     PORTOLAN_SCHEMA_RE,
     PUBLIC_BASE,
     STAGING,
+    background_recipes,
+    is_background,
     load_manifest,
     published_collections,
     source_group,
@@ -166,7 +169,8 @@ def check_built_collection(dataset_id: str) -> None:
             f"'default', found {len(defaults)} among {sorted(styles)}"
         )
 
-    spec = (MANIFEST.get("datasets") or {}).get(dataset_id) or {}
+    spec = (MANIFEST.get("background") if is_background(dataset_id)
+            else (MANIFEST.get("datasets") or {}).get(dataset_id)) or {}
     thumb_style = (spec.get("thumbnail") or {}).get("style")
     if thumb_style and f"style-{thumb_style}" not in assets:
         err(
@@ -179,6 +183,17 @@ declared = set(MANIFEST.get("datasets") or {})
 recipes = {p.stem for p in RECIPES.glob("*.yaml")}
 PUBLISHED = published_collections(CATALOG)
 built = set(PUBLISHED)
+# Background collections (#62) follow their committed recipes, not datasets.yaml: a published
+# one needs a recipe, and sits in the background group.
+BACKGROUND_RECIPES = background_recipes()
+for dataset_id in sorted(d for d in built if is_background(d)):
+    if dataset_id not in BACKGROUND_RECIPES:
+        err(f"{PUBLISHED[dataset_id].parent.relative_to(CATALOG.parent)}/ is published but has no "
+            "background recipe (tools/background.py recipes)")
+    if PUBLISHED[dataset_id].parent.parent.name != BACKGROUND_GROUP:
+        err(f"{dataset_id} is a background collection outside catalog/{BACKGROUND_GROUP}/")
+if not (MANIFEST.get("background") or {}).get("thumbnail", {}).get("style"):
+    err("datasets.yaml: background.thumbnail needs style")
 
 for missing in sorted(declared - recipes):
     err(f"{missing} is in datasets.yaml but datasets/{missing}.yaml does not exist")
@@ -186,7 +201,7 @@ for extra in sorted(recipes - declared):
     err(f"datasets/{extra}.yaml exists but {extra} is not in datasets.yaml")
 for missing in sorted(declared - built):
     print(f"note: {missing} is declared but not built yet (next plan: tools/build.py {missing})")
-for extra in sorted(built - declared):
+for extra in sorted(d for d in built - declared if not is_background(d)):
     err(f"{PUBLISHED[extra].parent.relative_to(CATALOG.parent)}/ is published but not in datasets.yaml")
 
 # The root links one catalog per source group, plus the all-chips collection; each group

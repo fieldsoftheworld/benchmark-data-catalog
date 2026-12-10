@@ -971,13 +971,12 @@ def _source_collections(source: str) -> list[str]:
 
 
 def _run_recipes(source: str) -> int:
-    written, deleted = background_collection.write_recipes(source)
+    written, deleted, total = background_collection.write_recipes(source)
     for path in written:
         print(f"wrote  {path.relative_to(ROOT)}")
     for path in deleted:
         print(f"delete {path.relative_to(ROOT)} (no chips in selection.csv)")
-    print(f"{source}: {len(background_collection.expected_recipes(source))} recipes, "
-          f"{len(written)} written, {len(deleted)} deleted")
+    print(f"{source}: {total} recipes, {len(written)} written, {len(deleted)} deleted")
     return 0
 
 
