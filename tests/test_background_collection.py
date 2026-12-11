@@ -478,8 +478,10 @@ with tempfile.TemporaryDirectory() as tmp_name:
     grid = thumbnail.preview_grid(picked, 900)
     check(grid.size == (900, 600), f"a 3:2 grid: {grid.size}")
     sizes = {n: thumbnail.preview_grid(picked[:n], 600).size for n in range(1, 7)}
-    check(sizes == {1: (600, 600), 2: (600, 300), 3: (600, 200), 4: (600, 600), 5: (600, 600),
-                    6: (600, 400)}, f"layouts without blank cells: {sizes}")
+    check(set(sizes.values()) == {(600, 400)}, f"every thumbnail is 3:2, as test_thumbnails requires: {sizes}")
+    two = thumbnail.preview_grid(picked[:2], 600)
+    check(two.getpixel((300 - 150, 200)) != (255, 255, 255) and two.getpixel((10, 10)) == (255, 255, 255),
+          "two previews side by side, centred, with white margins rather than blank cells")
     cat = tmp / "catalog"
     (cat / "background" / ds).mkdir(parents=True)
     (cat / "background" / ds / "collection.json").write_text(json.dumps({"id": ds, "title": "T"}))
@@ -497,7 +499,7 @@ with tempfile.TemporaryDirectory() as tmp_name:
           "only the collection's own chips are shown")
     out = thumbnail.render_background(ds, size=300, staging=staging, catalog=cat)
     coll = json.loads((cat / "background" / ds / "collection.json").read_text())
-    check(out is not None and out.is_file() and Image.open(out).size == (300, 150)
+    check(out is not None and out.is_file() and Image.open(out).size == (300, 200)
           and coll["assets"]["thumbnail"]["title"] == "T — chip previews (Q3)"
           and coll["assets"]["thumbnail"]["description"] == thumbnail.BACKGROUND_THUMBNAIL_DESCRIPTION,
           f"render_background writes and registers the grid: {coll.get('assets')}")

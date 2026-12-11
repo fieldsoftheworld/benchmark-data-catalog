@@ -407,17 +407,20 @@ def pick_previews(previews: list[tuple[str, str, Path]], n: int) -> list[Path]:
 
 
 def preview_grid(paths: list[Path], size: int = DEFAULT_SIZE) -> Image.Image:
-    """The previews on a white canvas ``size`` wide, row by row, each square: 3 by 2 for six,
-    a smaller layout without blank cells for fewer (five show four)."""
+    """The previews, row by row and each square, centred on a white 3:2 canvas ``size``
+    wide (the shape every thumbnail has): 3 by 2 for six, a smaller layout without
+    blank cells for fewer (five show four)."""
     cols, rows = LAYOUTS[min(len(paths), 6)] if paths else GRID
     paths = paths[: cols * rows]
-    tile = size // cols
-    canvas = Image.new("RGB", (tile * cols, tile * rows), "white")
+    width, height = size, round(size / TARGET_ASPECT)
+    tile = min(width // cols, height // rows)
+    canvas = Image.new("RGB", (width, height), "white")
+    left, top = (width - tile * cols) // 2, (height - tile * rows) // 2
     gap = max(2, tile // 64)
-    for i, path in enumerate(paths[: cols * rows]):
+    for i, path in enumerate(paths):
         with Image.open(path) as preview:
             image = preview.convert("RGB").resize((tile - gap, tile - gap), Image.LANCZOS)
-        canvas.paste(image, ((i % cols) * tile + gap // 2, (i // cols) * tile + gap // 2))
+        canvas.paste(image, (left + (i % cols) * tile + gap // 2, top + (i // cols) * tile + gap // 2))
     return canvas
 
 
