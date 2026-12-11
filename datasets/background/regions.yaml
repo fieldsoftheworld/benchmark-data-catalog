@@ -84,24 +84,9 @@ sources:
     region: [EST]
     datasets: [ee_2017, ee_2018, ee_2019, ee_2020, ee_2021, ee_2022, ee_2023, ee_2024]
   es:
-    # One pooled source, so a cell is picked once with one year. es_2025 leaves out the
-    # parcels of four regions (tools/merge_es_2025.py), Ceuta and Melilla, and the four
-    # regions with their own 2024 register: es_2025 lacks many of their fields (1,503
-    # of its background picks there had a field in the regional register).
+    # One pooled source of the four regional 2024 registers, so a cell is picked once
+    # with one year. The national es_2025 register is not eligible (see not_eligible).
     datasets:
-      es_2025:
-        region: [ESP]
-        exclude:
-          - gaul1:3880  # Andalucía
-          - gaul1:3883  # Cantabria
-          - gaul1:3884  # Castilla y León
-          - gaul1:3892  # Galicia
-          - gaul1:3887  # Ceuta
-          - gaul1:3895  # Melilla
-          - gaul1:3885  # Castilla-La Mancha: es_cm_2024
-          - gaul1:3886  # Cataluña: es_cat_2024
-          - gaul1:3890  # Comunitat Valenciana: es_vc_2024
-          - gaul1:3893  # Illes Balears: es_ib_2024
       es_cat_2024: {region: [gaul1:3886]}  # Cataluña
       es_cm_2024: {region: [gaul1:3885]}  # Castilla-La Mancha
       es_ib_2024: {region: [gaul1:3893]}  # Illes Balears
@@ -170,6 +155,10 @@ not_eligible:
   cz_2023: lacks most permanent grassland
   cz_2024: lacks most permanent grassland
   cz_2025: lacks most permanent grassland
+  # The national register declares farmers' parcels only: the review of its background
+  # chips rejected about a fifth for undeclared fields (olive groves, orchards, vineyards,
+  # dryland cereal) in a first pass.
+  es_2025: declared land only
   es_po_2025: presence-only
   glocab_2017: label extent
   glocab_2018: label extent
