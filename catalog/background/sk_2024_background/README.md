@@ -3,6 +3,8 @@
 Background chips of Slovakia — 2024: grid cells of the region where no register of the source has a field, after its class filter, in any year, with the 2024 quarterly mosaics and all-zero label masks.
 
 <!-- browse:start -->
+![Slovakia — 2024, background chips thumbnail](https://data.source.coop/ftw/benchmark-data/background/sk_2024_background/thumbnail.webp)
+
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/background/sk_2024_background/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/background/sk_2024_background/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/background/sk_2024_background/items.parquet) directly.
 <!-- browse:end -->
 

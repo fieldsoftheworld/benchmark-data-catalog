@@ -3,6 +3,8 @@
 Background chips of Slovakia — 2021: grid cells of the region where no register of the source has a field, after its class filter, in any year, with the 2021 quarterly mosaics and all-zero label masks.
 
 <!-- browse:start -->
+![Slovakia — 2021, background chips thumbnail](https://data.source.coop/ftw/benchmark-data/background/sk_2021_background/thumbnail.webp)
+
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/background/sk_2021_background/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/background/sk_2021_background/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/background/sk_2021_background/items.parquet) directly.
 <!-- browse:end -->
 

@@ -3,6 +3,8 @@
 Background chips of Germany, Schleswig-Holstein — 2025: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2025 quarterly mosaics and all-zero label masks.
 
 <!-- browse:start -->
+![Germany, Schleswig-Holstein — 2025, background chips thumbnail](https://data.source.coop/ftw/benchmark-data/background/de_sh_2025_background/thumbnail.webp)
+
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/background/de_sh_2025_background/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/background/de_sh_2025_background/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/background/de_sh_2025_background/items.parquet) directly.
 <!-- browse:end -->
 

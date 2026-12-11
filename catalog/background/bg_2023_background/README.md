@@ -3,6 +3,8 @@
 Background chips of Bulgaria — 2023: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2023 quarterly mosaics and all-zero label masks.
 
 <!-- browse:start -->
+![Bulgaria — 2023, background chips thumbnail](https://data.source.coop/ftw/benchmark-data/background/bg_2023_background/thumbnail.webp)
+
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/background/bg_2023_background/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/background/bg_2023_background/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/background/bg_2023_background/items.parquet) directly.
 <!-- browse:end -->
 

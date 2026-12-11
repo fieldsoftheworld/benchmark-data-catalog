@@ -3,6 +3,8 @@
 Background chips of Portugal — 2022: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2022 quarterly mosaics and all-zero label masks.
 
 <!-- browse:start -->
+![Portugal — 2022, background chips thumbnail](https://data.source.coop/ftw/benchmark-data/background/pt_2022_background/thumbnail.webp)
+
 Open this collection in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/background/pt_2022_background/collection.json), read the [agent guide](https://source.coop/ftw/benchmark-data/background/pt_2022_background/AGENTS.md), or query [items.parquet](https://data.source.coop/ftw/benchmark-data/background/pt_2022_background/items.parquet) directly.
 <!-- browse:end -->
 
