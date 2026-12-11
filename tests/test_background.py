@@ -45,19 +45,15 @@ check(len(regions.sources) > 0, "regions.yaml has no sources")
 for name, source in regions.sources.items():
     check(source.band_km == 2.0, f"{name}: the sea band is 2 km (#62)")
 es = regions.sources.get("es")
-check(es is not None and es.pooled and set(es.own_area("es_2025").exclude)
-      == {"gaul1:3880", "gaul1:3883", "gaul1:3884", "gaul1:3892", "gaul1:3887", "gaul1:3895",
-          "gaul1:3885", "gaul1:3886", "gaul1:3890", "gaul1:3893"},
-      "es_2025 leaves out Andalucía, Cantabria, Castilla y León, Galicia, Ceuta, Melilla and the regions "
-      "with their own 2024 register")
 table = background.UnitTable.load()
-check(es is not None and all(table.area(es.own_area(d)) for d in es.datasets)
-      and all(not table.area(es.own_area("es_2025")) & table.area(es.own_area(d))
-              for d in es.datasets if d != "es_2025"),
-      "es_2025's region and the regional registers' regions don't overlap")
-check(es is not None and set(es.datasets) == {"es_2025", "es_cat_2024", "es_cm_2024", "es_ib_2024", "es_vc_2024"}
+check(es is not None and es.pooled
+      and set(es.datasets) == {"es_cat_2024", "es_cm_2024", "es_ib_2024", "es_vc_2024"}
       and es.area("es_cat_2024") == background.Area(("gaul1:3886",)),
-      "es pools the national and regional registers, each with its own region")
+      "es pools the four regional registers, each with its own region")
+check(es is not None and all(table.area(es.own_area(d)) for d in es.datasets),
+      "every es register has a region")
+check(regions.not_eligible.get("es_2025") is not None and "es_2025" not in (es.datasets if es else ()),
+      "es_2025 is not eligible: the national register declares farmers' parcels only")
 ch = regions.sources.get("ch")
 check(ch is not None and ch.union and len(ch.datasets) == 18 and len(ch.region) == 18
       and all(ch.area(d) == ch.union_area for d in ch.datasets),
@@ -186,7 +182,7 @@ found = pooled_pair(NAT, background.Area(("gaul1:9",)))
 check(any("gaul1:9 is not in gaul_units.csv" in p for p in found), f"a unit missing from the table: {found}")
 years_apart = Source("es", (), ("aa_2020", "ac_2021"), dataset_areas=(("aa_2020", NAT), ("ac_2021", B)))
 check(background.check_regions(Regions({"es": years_apart}, {}), {"aa_2020", "ac_2021"}, ROWS, RECIPES, UNITS) == [],
-      "pooled datasets of different years may overlap (es_2025 and es_cat_2024)")
+      "pooled datasets of different years may overlap")
 table = background.UnitTable.load()
 check(table.gaul2("gaul1:3886") is not None and table.gaul2("gaul1:3886") <= table.gaul2("ESP"),
       "the committed table puts Cataluña inside Spain")
