@@ -357,7 +357,8 @@ at = next((c for c in counts if c["source"] == "at"), None)
 check([c["source"] for c in counts] == ["at"], f"only sources with published collections: {counts}")
 check(at is not None and at["collections"] == 2 and at["chips"] == sum(at["classes"].values()) > 0
       and at["excluded"].get("review", 0) > 0, f"at counts: {at}")
-readme = catalogize._background_readme(members, manifest={**manifest, **MANIFEST})
+readme = catalogize._background_readme(members, manifest={**manifest, **MANIFEST},
+                                       table=Path("/nonexistent/chips.parquet"))
 check("| `at` | 2 |" in readme and "https://github.com/o/r/blob/main/datasets/background/at/exclude.csv" in readme,
       "the README counts and links the records")
 check("## Datasets without background chips" in readme and "`cz_2019`" in readme,
@@ -460,14 +461,25 @@ with tempfile.TemporaryDirectory() as tmp_name:
     previews = []
     for i, cls in enumerate(["land"] * 5 + ["ocean"] * 2):
         path = tmp / f"p{i}.webp"
-        Image.new("RGB", (40, 40), (i * 30, 0, 0)).save(path, "WEBP")
+        Image.new("RGB", (40, 40), (40 + i * 25, 60, 30)).save(path, "WEBP")
         previews.append((cls, f"c{i}", path))
     picked = thumbnail.pick_previews(previews, 6)
     check([p.name for p in picked] == ["p0.webp", "p5.webp", "p1.webp", "p6.webp", "p2.webp", "p3.webp"],
           f"previews taken by class in turn: {[p.name for p in picked]}")
     check(thumbnail.pick_previews(previews[:2], 6) == [previews[0][2], previews[1][2]], "fewer than six")
+    # a cloudy (white) and an empty (black) preview go after the clear ones of their class
+    Image.new("RGB", (40, 40), (255, 255, 255)).save(previews[0][2], "WEBP")
+    Image.new("RGB", (40, 40), (0, 0, 0)).save(previews[1][2], "WEBP")
+    check(thumbnail.obscured_share(previews[0][2]) == 1.0 and thumbnail.obscured_share(previews[2][2]) == 0.0,
+          "white and black previews are obscured, a green one isn't")
+    picked = thumbnail.pick_previews(previews, 6)
+    check([p.name for p in picked] == ["p2.webp", "p5.webp", "p3.webp", "p6.webp", "p4.webp", "p0.webp"],
+          f"the clear ones first in each class: {[p.name for p in picked]}")
     grid = thumbnail.preview_grid(picked, 900)
     check(grid.size == (900, 600), f"a 3:2 grid: {grid.size}")
+    sizes = {n: thumbnail.preview_grid(picked[:n], 600).size for n in range(1, 7)}
+    check(sizes == {1: (600, 600), 2: (600, 300), 3: (600, 200), 4: (600, 600), 5: (600, 600),
+                    6: (600, 400)}, f"layouts without blank cells: {sizes}")
     cat = tmp / "catalog"
     (cat / "background" / ds).mkdir(parents=True)
     (cat / "background" / ds / "collection.json").write_text(json.dumps({"id": ds, "title": "T"}))
@@ -485,7 +497,7 @@ with tempfile.TemporaryDirectory() as tmp_name:
           "only the collection's own chips are shown")
     out = thumbnail.render_background(ds, size=300, staging=staging, catalog=cat)
     coll = json.loads((cat / "background" / ds / "collection.json").read_text())
-    check(out is not None and out.is_file() and Image.open(out).size == (300, 200)
+    check(out is not None and out.is_file() and Image.open(out).size == (300, 150)
           and coll["assets"]["thumbnail"]["title"] == "T — chip previews (Q3)"
           and coll["assets"]["thumbnail"]["description"] == thumbnail.BACKGROUND_THUMBNAIL_DESCRIPTION,
           f"render_background writes and registers the grid: {coll.get('assets')}")
@@ -521,6 +533,56 @@ with tempfile.TemporaryDirectory() as tmp_name:
     check(catalogize._second_review_line(root) == "", "no record, no line")
     check(thumbnail.render_background(some_id, staging=root, catalog=root)
           is thumbnail.NOT_BUILT, "a collection not built yet is skipped, not failed")
+
+# group README: exclusion reasons, pooled sources, eligible datasets without chips, splits
+counts = [{"source": "lt", "excluded": {"review": 3, "review (trial)": 1, "no imagery": 2}},
+          {"source": "es", "excluded": {"kept field in the national register (es_2025)": 1}}]
+check(catalogize._reasons_cell(counts[0]["excluded"]) == "no imagery 2, review 3, second review 1",
+      catalogize._reasons_cell(counts[0]["excluded"]))
+notes = catalogize._reason_notes(counts)
+check(all(s in notes for s in ("- no imagery: a quarter's mosaic has no data at all",
+                               "- second review: a second review", "- review: the visual review",
+                               "- kept field in the national register (es_2025): Spain's 2025")),
+      f"every reason the records have is explained: {notes}")
+check("`lt` pools the datasets of `ec_lt`, `lt`" in catalogize._pooled_note([{"source": "lt"}]),
+      catalogize._pooled_note([{"source": "lt"}]))
+check("`es` pools the datasets of `es_cat`, `es_cm`, `es_ib`, `es_vc`."
+      in catalogize._pooled_note([{"source": "es"}]), catalogize._pooled_note([{"source": "es"}]))
+kinds = {(r.get("reason") or "").split(":", 1)[0].strip()
+         for f in (ROOT / "datasets" / "background").glob("*/exclude.csv")
+         for r in catalogize._csv_rows(f)}
+check(kinds <= set(catalogize._REASON_NOTES), f"every reason in the records is explained: {kinds - set(catalogize._REASON_NOTES)}")
+check(catalogize._pooled_note([{"source": "at"}]) == "", "a source of one collection needs no note")
+with tempfile.TemporaryDirectory() as tmp_name:
+    root = Path(tmp_name)
+    rec = root / "datasets" / "background" / "zz"
+    rec.mkdir(parents=True)
+    (rec / "selection.csv").write_text("id,source_dataset\na,zz_2020\n")
+    regions_doc = {"sources": {"zz": {"datasets": ["zz_2020", "zz_2021"]},
+                               "yy": {"datasets": ["yy_2020"]}}}
+    check(catalogize._eligible_without_chips(regions_doc, root) == ["zz_2021"],
+          "a selected source's dataset without chips is listed; an unselected source isn't")
+    text = catalogize._background_not_eligible(regions_doc, root)
+    check("eligible, but none of their region's cells was selected" in text and "`zz_2021`" in text, text)
+with tempfile.TemporaryDirectory() as tmp_name:
+    import duckdb
+    table = Path(tmp_name) / "chips.parquet"
+    duckdb.sql(f"""COPY (
+        SELECT id, admin0_iso3, NULL::VARCHAR AS admin1_name, NULL::VARCHAR AS admin2_name,
+               split_admin2_v1, background FROM (VALUES
+        ('a', 'FIN', 'val', true), ('b', 'FIN', 'val', false), ('c', 'FIN', 'train', true),
+        ('d', 'SWE', 'test', false), ('e', 'SWE', 'train', true),
+        ('f', 'SWE', 'test', false), ('f', 'SWE', 'test', true),
+        ('g', NULL, 'train', true)) t(id, admin0_iso3, split_admin2_v1, background))
+        TO '{table}' (FORMAT parquet)""")
+    text = catalogize._country_splits(table)
+    check("| FIN | 2 | 50% | 50% | 0% | 50% | — |" in text
+          and "| SWE | 2 | 50% | 0% | 50% | — | 50% |" in text and "| — | 1 | 100% |" in text,
+          f"per-country splits (a location with a background and a field row counts as background; "
+          f"no country shows —): {text}")
+    duckdb.sql(f"COPY (SELECT 'a' AS id, 'X' AS admin0_iso3, 'val' AS split_admin2_v1) TO '{table}' (FORMAT parquet)")
+    check(catalogize._country_splits(table) == "", "a table without the background column: no table")
+    check(catalogize._country_splits(Path(tmp_name) / "none.parquet") == "", "no table staged: no table")
 
 # llms.txt, square READMEs and the agent guide's field collection link
 check(catalogize._subcatalog_readme(f"background/{some_id}", "T", "33TUN", 2, manifest=manifest)

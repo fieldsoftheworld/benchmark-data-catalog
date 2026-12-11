@@ -333,8 +333,26 @@ GRID = (3, 2)
 NOT_BUILT = Path()
 BACKGROUND_THUMBNAIL_DESCRIPTION = (
     "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal "
-    "and ocean chips in turn."
+    "and ocean chips in turn and the clearest first."
 )
+#: Share of a preview that may be cloud, snow or nodata (near white or black) before a
+#: clearer chip is taken; previews are drawn at one fixed stretch, so the share compares.
+CLEAR_SHARE = 0.05
+#: Chips per class looked at for clear previews, in hash order.
+CANDIDATES_PER_CLASS = 40
+#: (columns, rows) by the number of previews: no blank cells for a small collection.
+LAYOUTS = {1: (1, 1), 2: (2, 1), 3: (3, 1), 4: (2, 2), 5: (2, 2), 6: (3, 2)}
+
+
+def obscured_share(path: Path) -> float:
+    """Share of a preview's pixels that are near black (nodata) or near white (cloud, snow)."""
+    import numpy as np
+
+    with Image.open(path) as preview:
+        rgb = np.asarray(preview.convert("RGB"), dtype=np.uint8)
+    dark = rgb.max(axis=2) <= 8
+    bright = rgb.min(axis=2) >= 230
+    return float((dark | bright).mean())
 
 
 def _chip_previews(staged: Path, slot: str = "q3") -> list[tuple[str, str, Path]]:
@@ -364,12 +382,20 @@ def _chip_previews(staged: Path, slot: str = "q3") -> list[tuple[str, str, Path]
     return sorted(found, key=lambda f: hashlib.sha256(f[1].encode()).hexdigest())
 
 
+def _clearest_first(paths: list[Path]) -> list[Path]:
+    """The first ``CANDIDATES_PER_CLASS`` paths, clear ones (``CLEAR_SHARE``) first in their
+    order, then the rest by how much of them is obscured."""
+    scored = [(obscured_share(p), i, p) for i, p in enumerate(paths[:CANDIDATES_PER_CLASS])]
+    return [p for s, i, p in sorted(scored, key=lambda x: (x[0] > CLEAR_SHARE, x[0] if x[0] > CLEAR_SHARE else 0, x[1]))]
+
+
 def pick_previews(previews: list[tuple[str, str, Path]], n: int) -> list[Path]:
     """Up to ``n`` previews, taking the classes in turn (land, coastal, ocean) so a
-    collection with chips at sea shows some."""
+    collection with chips at sea shows some, and in each class the clear ones first."""
     by_class: dict[str, list[Path]] = {}
     for cls, _chip_id, path in previews:
         by_class.setdefault(cls, []).append(path)
+    by_class = {cls: _clearest_first(paths) for cls, paths in by_class.items()}
     order = [c for c in ("land", "coastal", "ocean") if c in by_class]
     order += sorted(set(by_class) - set(order))
     picked: list[Path] = []
@@ -381,8 +407,10 @@ def pick_previews(previews: list[tuple[str, str, Path]], n: int) -> list[Path]:
 
 
 def preview_grid(paths: list[Path], size: int = DEFAULT_SIZE) -> Image.Image:
-    """The previews on a 3:2 white canvas ``size`` wide, row by row, each square."""
-    cols, rows = GRID
+    """The previews on a white canvas ``size`` wide, row by row, each square: 3 by 2 for six,
+    a smaller layout without blank cells for fewer (five show four)."""
+    cols, rows = LAYOUTS[min(len(paths), 6)] if paths else GRID
+    paths = paths[: cols * rows]
     tile = size // cols
     canvas = Image.new("RGB", (tile * cols, tile * rows), "white")
     gap = max(2, tile // 64)
@@ -409,6 +437,8 @@ def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Pat
     if not paths:
         print(f"error  {dataset_id}: no selected chip has a Q3 preview; build its imagery first")
         return None
+    cols, rows = LAYOUTS[min(len(paths), 6)]
+    paths = paths[: cols * rows]
     out = cdir / "thumbnail.webp"
     write_webp(preview_grid(paths, size), out)
     coll = read_json(collection_path)
@@ -416,8 +446,6 @@ def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Pat
                    {"title": "chip previews (Q3)", "href": "./thumbnail.webp"})
     coll["assets"]["thumbnail"]["description"] = BACKGROUND_THUMBNAIL_DESCRIPTION
     write_json(collection_path, coll)
-    if len(paths) < GRID[0] * GRID[1]:
-        print(f"note   {dataset_id}: only {len(paths)} chips have a Q3 preview; the grid has blanks")
     print(f"{dataset_id}: wrote {out} ({len(paths)} chip previews)")
     return out
 

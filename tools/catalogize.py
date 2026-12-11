@@ -64,6 +64,7 @@ from common import (  # noqa: E402
     public_url,
     published_collections,
     read_json,
+    recipe_group,
     recipe_path,
     source_group,
     write_json,
@@ -2178,8 +2179,46 @@ def background_source_counts(
     return list(by_source.values())
 
 
+#: How the group README names each kind of exclusion (the reason before its colon).
+_REASON_LABELS = {"review (trial)": "second review"}
+
+
 def _reasons_cell(reasons: dict[str, int]) -> str:
-    return ", ".join(f"{kind} {n:,}" for kind, n in sorted(reasons.items())) or "—"
+    return ", ".join(f"{_REASON_LABELS.get(kind, kind)} {n:,}"
+                     for kind, n in sorted(reasons.items())) or "—"
+
+
+#: What each kind of exclusion means, for the reasons the records have.
+_REASON_NOTES = {
+    "review": "the visual review found a field-like shape",
+    "review (trial)": "a second review of every chip of a source found a field-like shape "
+                      "the first missed",
+    "no imagery": "a quarter's mosaic has no data at all (as in polar night, or a missing "
+                  "mosaic tile); quarters that are only partly empty are kept",
+    "kept field in the national register (es_2025)": "Spain's 2025 national register has a "
+                                                     "field the class filter keeps in the cell, "
+                                                     "though the regional register doesn't",
+}
+
+
+def _reason_notes(counts: list[dict]) -> str:
+    kinds = sorted({kind for c in counts for kind in c["excluded"]})
+    lines = [f"- {_REASON_LABELS.get(k, k)}: {_REASON_NOTES[k]}" for k in kinds if k in _REASON_NOTES]
+    return ("\nThe reasons chips are left out:\n\n" + "\n".join(lines) + "\n") if lines else ""
+
+
+def _pooled_note(counts: list[dict], root: Path = ROOT) -> str:
+    """Which sources pool datasets from more than one harmonized collection (lt has
+    ec_lt_2021, es the regional registers), from regions.yaml and the recipes."""
+    regions = (_background_regions(root).get("sources") or {})
+    notes = []
+    for c in counts:
+        datasets = regions.get(c["source"], {}).get("datasets") or []
+        groups = sorted({recipe_group(d, root) for d in datasets})
+        if groups != [c["source"]]:
+            notes.append(f"`{c['source']}` pools the datasets of {', '.join(f'`{g}`' for g in groups)}")
+    return ("\nA source can pool registers from several harmonized collections: "
+            + "; ".join(notes) + ".\n") if notes else ""
 
 
 def _background_source_table(counts: list[dict], manifest: dict) -> str:
@@ -2283,18 +2322,81 @@ def _second_review_line(root: Path = ROOT) -> str:
     )
 
 
-def _background_not_eligible(regions: dict) -> str:
+def _background_not_eligible(regions: dict, root: Path = ROOT) -> str:
     rows = "".join(
         f"| `{dataset}` | {reason} |\n"
         for dataset, reason in sorted((regions.get("not_eligible") or {}).items())
     )
+    empty = _eligible_without_chips(regions, root)
+    if not rows and not empty:
+        return ""
+    text = "## Datasets without background chips\n\n"
+    if rows:
+        text += ("Their labels or registers don't show everywhere fields are absent, so a "
+                 "cell without a field is not known to be background:\n\n"
+                 "| Dataset | Why |\n| --- | --- |\n" + rows)
+    if empty:
+        text += ("\nThese datasets are eligible, but none of their region's cells was selected, "
+                 "so they have no background collection: "
+                 f"{', '.join(f'`{d}`' for d in empty)}.\n")
+    return text
+
+
+def _eligible_without_chips(regions: dict, root: Path = ROOT) -> list[str]:
+    """Datasets of a selected source in regions.yaml that its selection record has no chip of."""
+    out = []
+    for name, entry in (regions.get("sources") or {}).items():
+        record = root / _BACKGROUND_RECORDS / name / "selection.csv"
+        if not record.is_file():
+            continue  # a source not selected yet
+        have = {r["source_dataset"] for r in _csv_rows(record)}
+        out += [d for d in entry.get("datasets") or [] if d not in have]
+    return sorted(out)
+
+
+def _country_splits(table: Path | None = None) -> str:
+    """Per country, the background chips' ``split_admin2_v1`` shares and how much of the
+    country's val and test locations are background, from the staged chips table (left
+    out when it isn't staged or has no ``background`` column)."""
+    table = table or STAGING / ALL_CHIPS / "chips.parquet"
+    if not table.is_file():
+        return ""
+    con = duckdb.connect()
+    try:
+        cols = {r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(table)]).fetchall()}
+        if "background" not in cols:
+            return ""
+        rows = con.execute("""
+            WITH loc AS (
+                -- the country of the unit ftwd split the location in (admin2_splits)
+                SELECT id, min([admin0_iso3, admin1_name, admin2_name])[1] AS country,
+                       any_value(split_admin2_v1) AS split, bool_or(background) AS background
+                FROM read_parquet(?) GROUP BY id)
+            SELECT country, count(*) FILTER (WHERE background) AS n,
+                   avg((split = 'train')::INT) FILTER (WHERE background),
+                   avg((split = 'val')::INT) FILTER (WHERE background),
+                   avg((split = 'test')::INT) FILTER (WHERE background),
+                   avg(background::INT) FILTER (WHERE split = 'val'),
+                   avg(background::INT) FILTER (WHERE split = 'test')
+            FROM loc GROUP BY country HAVING n > 0 ORDER BY n DESC, country""", [str(table)]).fetchall()
+    finally:
+        con.close()
     if not rows:
         return ""
+
+    def pct(v) -> str:
+        return "—" if v is None else f"{100 * v:.0f}%"
+
+    body = "".join(
+        f"| {country or '—'} | {n:,} | {pct(tr)} | {pct(va)} | {pct(te)} | {pct(bva)} | {pct(bte)} |\n"
+        for country, n, tr, va, te, bva, bte in rows
+    )
     return (
-        "## Datasets without background chips\n\n"
-        "Their labels or registers don't show everywhere fields are absent, so a cell "
-        "without a field is not known to be background:\n\n"
-        "| Dataset | Why |\n| --- | --- |\n" + rows
+        "Background chips per country, their `split_admin2_v1`, and how much of the "
+        "country's val and test locations they are (from the chips table):\n\n"
+        "| Country (ISO3) | Background chips | Train | Val | Test | Background share of val | "
+        "Background share of test |\n"
+        "| --- | --- | --- | --- | --- | --- | --- |\n" + body + "\n"
     )
 
 
@@ -2330,7 +2432,8 @@ def _background_group_catalog(
 
 
 def _background_readme(
-    members: list[tuple[str, dict]], *, manifest: dict, catalog: Path = CATALOG, root: Path = ROOT
+    members: list[tuple[str, dict]], *, manifest: dict, catalog: Path = CATALOG, root: Path = ROOT,
+    table: Path | None = None,
 ) -> str:
     group = BACKGROUND_GROUP
     regions = _background_regions(root)
@@ -2357,17 +2460,24 @@ def _background_readme(
         "collections published here; the chips left out are all of the source's exclusion "
         "record:\n\n"
         + _background_source_table(counts, manifest)
+        + _reason_notes(counts)
+        + _pooled_note(counts, root)
         + "\n## Splits\n\n"
         f"Take splits from the chips table of the [all-chips collection]"
         f"({human_url(manifest, f'{ALL_CHIPS}')}), where background chips have "
         "`background = true`. Their `split_hash_v1` and `split_admin2_v1` come from the same "
         "blocks and admin2 units as the field chips', so a location is on one side whether "
-        "its chips are background or field.\n\n"
-        "## Collections\n\n"
+        "its chips are background or field. Score a model on background chips on their own, "
+        "by the share of their pixels it calls field (false positives), rather than pooling "
+        "them into a validation or test set: the admin2 units' splits were set by the field "
+        "chips and are frozen once published, so where a country's background lies in a few "
+        "units, those units' splits take most of it.\n\n"
+        + _country_splits(table)
+        + "## Collections\n\n"
         "| Collection | Year | Field collection | License | Browse |\n"
         "| --- | --- | --- | --- | --- |\n"
         f"{rows}\n"
-        + _background_not_eligible(regions)
+        + _background_not_eligible(regions, root)
     )
 
 
