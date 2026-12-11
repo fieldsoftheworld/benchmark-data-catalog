@@ -7,6 +7,7 @@
     uv run python tools/background.py gate at dk --chips <chips.parquet or URL>
     uv run python tools/background.py candidates at         # one candidates file per dataset
     uv run python tools/background.py select at             # pick, freeze in selection.csv
+    uv run python tools/background.py fields es             # selected cells with a field in any register
     uv run python tools/background.py recipes at            # the background collections' recipes
     uv run python tools/background.py finalize at           # drop what staging must not upload
     uv run python tools/background.py verify at             # staged chips == selection, masks 0
@@ -43,9 +44,17 @@ and its datasets; this tool works from it:
   ``exclude.csv`` (review rejections, decided stale picks; ``id``, optional ``year``,
   ``reason``) and, per year, the chips of every other dataset of that year (from the
   chips table). A pooled source passes each dataset's cells as its coverage, so a
-  cell gets a year only from the datasets whose region holds it. The new selection is written to ``work/background/<source>/
-  selection.parquet`` and, without its geometry, back to ``selection.csv``: review the
-  diff and commit it.
+  cell gets a year only from the datasets whose region holds it. A source with a region
+  per dataset (pooled or union) also leaves out, in every year, the candidate cells
+  that a polygon kept by any of its registers' class filters intersects, whatever that
+  register's region or year: a pooled dataset's candidates were found only on its own
+  file, and a register can hold parcels outside its region (es_2025's in Cataluña). They
+  are listed in ``work/background/<source>/field_hits.csv``. The new selection is
+  written to ``work/background/<source>/selection.parquet`` and, without its geometry,
+  back to ``selection.csv``: review the diff and commit it.
+- ``fields``: the same test on the committed ``selection.csv`` (geometry from the
+  candidates files), for any source: lists each selected cell with a kept polygon in
+  any register of the source, into ``field_hits.csv``; fails if there is one. Read only.
 
 - ``recipes``, ``finalize``, ``verify``: the source's background collections, one per
   dataset with selected chips (``tools/background_collection.py`` has the details).
@@ -824,6 +833,100 @@ def run_union_candidates(source: Source, ftwd: str) -> int:
     return 0
 
 
+# ---- every register of a source against its cells
+
+
+#: Cells per pass over a register file: each pass reads only the polygons in its cells' bbox.
+CELL_BATCH = 2000
+
+
+def register_fields(source: Source) -> dict:
+    """Each dataset's fields file with the SQL for the polygons its class filter keeps."""
+    from ftw_dataset_tools.api.background import FieldsSource
+    from ftw_dataset_tools.api.config import ClassFilter
+
+    out = {}
+    for dataset in source.datasets:
+        recipe = _recipe(dataset)
+        filter_file = _recipe_stage(recipe, "masks").get("class_filter")
+        cf = ClassFilter.from_file(ROOT / "datasets" / filter_file) if filter_file else None
+        out[dataset] = FieldsSource.open(source_file(recipe), cf)
+    return out
+
+
+def kept_field_hits(con, registers: dict, cells) -> list[tuple[str, str, int]]:
+    """(cell id, register, kept polygons) for every cell that a polygon some register's
+    class filter keeps intersects, whatever region or year that register has.
+
+    ``cells`` has ``id`` and ``wkb`` (lon/lat). A pooled source finds each dataset's
+    candidates on its own file in its own region, so a register's parcels outside its
+    region (es_2025's in Cataluña) are seen only here. Cells go in batches of nearby ids
+    (an id starts with its MGRS tile), each reading the polygons in its bbox.
+    """
+    import shapely
+    from ftw_dataset_tools.api.background import _load_fields
+
+    cells = cells.sort_values("id").reset_index(drop=True)
+    geoms = shapely.from_wkb(cells["wkb"].map(bytes).to_numpy())
+    hits = []
+    for register, fields in registers.items():
+        for start in range(0, len(cells), CELL_BATCH):
+            _load_fields(con, fields, geoms[start:start + CELL_BATCH])
+            rows = con.execute("""SELECT c.idx, count(*) FROM _cells c
+                                  JOIN (SELECT geom FROM _fields WHERE kept) f ON ST_Intersects(c.geom, f.geom)
+                                  GROUP BY c.idx ORDER BY c.idx""").fetchall()
+            hits += [(cells["id"].iat[start + idx], register, int(n)) for idx, n in rows]
+    return sorted(hits)
+
+
+def candidate_cells(source: Source, con):
+    """Every candidate cell of the source's datasets once: ``id`` and ``wkb`` (lon/lat)."""
+    union = " UNION ALL ".join(
+        f"SELECT id, geometry FROM read_parquet('{_q(candidates_path(source, d))}')" for d in source.datasets)
+    return con.execute(f"SELECT id, ST_AsWKB(any_value(geometry)) AS wkb FROM ({union}) GROUP BY id").fetchdf()
+
+
+def selected_cells(source: Source, con):
+    """The cells of the committed selection with their geometry from the candidates, and
+    the selected ids that are in no candidates file (not checked)."""
+    ids = sorted({r["id"] for r in read_records(source.record_dir / "selection.csv")})
+    cells = candidate_cells(source, con)
+    return cells[cells["id"].isin(ids)].reset_index(drop=True), sorted(set(ids) - set(cells["id"]))
+
+
+def write_field_hits(hits: list[tuple[str, str, int]], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["id", "register", "kept_polygons"])
+        writer.writerows(hits)
+
+
+def field_hits_path(source: Source) -> Path:
+    return WORK / source.name / "field_hits.csv"
+
+
+def run_fields(source: Source) -> int:
+    """List the selected cells holding a polygon kept by any register of the source."""
+    missing = [str(p) for p in (candidates_path(source, d) for d in source.datasets) if not p.is_file()]
+    if missing:
+        print(f"error  no candidates (run `candidates {source.name}` first): {', '.join(missing)}")
+        return 1
+    con = _connect()
+    cells, unchecked = selected_cells(source, con)
+    hits = kept_field_hits(con, register_fields(source), cells)
+    write_field_hits(hits, field_hits_path(source))
+    for chip_id, register, n in hits:
+        print(f"error  {source.name}: {chip_id} holds {n:,} polygon(s) {register}'s class filter keeps")
+    if unchecked:
+        print(f"note   {source.name}: {len(unchecked):,} selected id(s) in no candidates file, not checked: "
+              f"{', '.join(unchecked[:10])}{' ...' if len(unchecked) > 10 else ''}")
+    ids = len({h[0] for h in hits})
+    print(f"{source.name}: {len(cells):,} selected cells checked against {len(source.datasets)} register(s), "
+          f"{ids:,} with a field")
+    return 1 if hits else 0
+
+
 # --------------------------------------------------------------------------- select
 
 
@@ -838,9 +941,11 @@ def _year(dataset: str) -> int:
     return int(dataset.rsplit("_", 1)[1])
 
 
-def write_exclude(source: Source, con, chips: str, out: Path) -> int:
-    """The ids to leave out: the committed exclude record and other datasets' chips per year."""
+def write_exclude(source: Source, con, chips: str, out: Path, extra: tuple[str, ...] = ()) -> int:
+    """The ids to leave out: the committed exclude record, other datasets' chips per year,
+    and ``extra`` (every year)."""
     rows = [(r["id"], r.get("year") or "") for r in read_records(source.record_dir / "exclude.csv")]
+    rows += [(chip_id, "") for chip_id in extra]
     for dataset in source.datasets:
         year = _year(dataset)
         taken = con.execute(
@@ -946,7 +1051,14 @@ def run_select(source: Source, ftwd: str, chips: str, drop_stale: bool) -> int:
     if missing:
         print(f"error  no chips in {chips} for {', '.join(missing)}: stage the chips table first")
         return 1
-    excluded = write_exclude(source, con, chips, work / "exclude.csv")
+    hit_ids = ()
+    if source.dataset_areas:  # a register's parcels outside its own region
+        hits = kept_field_hits(con, register_fields(source), candidate_cells(source, con))
+        write_field_hits(hits, field_hits_path(source))
+        hit_ids = tuple(sorted({h[0] for h in hits}))
+        print(f"{len(hit_ids):,} candidate cells hold a field of a register (left out): "
+              f"{field_hits_path(source)}")
+    excluded = write_exclude(source, con, chips, work / "exclude.csv", hit_ids)
     previous = write_previous(source, con, work / "previous.parquet")
     out = work / "selection.parquet"
     argv = select_argv(ftwd, source, counts, work / "exclude.csv", previous, out, drop_stale)
@@ -987,6 +1099,9 @@ def _run_finalize(source: str, dry_run: bool) -> int:
         print(f"{dataset_id}: {verb} {len(done.chips_removed):,} unselected chips"
               + (f" ({', '.join(done.chips_removed[:5])}...)" if done.chips_removed else "")
               + f" and {len(done.files_removed)} unlisted files {done.files_removed}")
+    if not dry_run:
+        print(f"next: tools/build.py <id> --only docs for each of {source}'s collections, "
+              f"then tools/background.py verify {source}")
     return 0
 
 
@@ -1039,6 +1154,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
                        ("verify", "check the staged collections against the selection")):
         p = sub.add_parser(name, help=text)
         p.add_argument("sources", nargs="+")
+    sub.add_parser("fields", help="selected cells holding a polygon any register of the source keeps"
+                   ).add_argument("sources", nargs="+")
     sub.choices["finalize"].add_argument("--dry-run", action="store_true",
                                          help="list what would be deleted")
     sub.choices["select"].add_argument("--drop-stale", action="store_true",
@@ -1074,6 +1191,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"not a source in regions.yaml: {', '.join(unknown)}")
     if args.command == "gate":
         return run_gate(regions, names, _chips_table(args.chips))
+    if args.command == "fields":
+        return max(run_fields(regions.sources[name]) for name in names)
     if args.command in COLLECTION_COMMANDS:
         return run_collection_command(args.command, names, dry_run=getattr(args, "dry_run", False))
     for name in names:

@@ -31,7 +31,8 @@ processor:
 
 # Background collections (#62), one per source dataset with chips, <dataset>_background:
 # their recipes follow the committed selections (tools/background.py recipes), so they
-# are not listed here. Every one of them takes this thumbnail framing.
+# are not listed here. Their thumbnail is a grid of chip previews (tools/thumbnail.py);
+# this style is the map view, used with --style background.
 background:
   thumbnail: {style: background, zoom: 11, rank: 0}
 

@@ -336,6 +336,95 @@ owners = background.nearest_owner(shapely.points([(5, 5), (15, 5), (25, 5), (28,
 check(owners.tolist() == ["a", "b", "b", "c", "c"], f"centre's region, else the nearest: {owners.tolist()}")
 check(background.nearest_owner(shapely.points(np.zeros((0, 2))), parts, ["a", "b", "c"]).size == 0, "no cells")
 
+# ---- every register of a pooled source against its cells --------------------------------
+
+from ftw_dataset_tools.api.background import FieldsSource  # noqa: E402
+from ftw_dataset_tools.api.config import ClassFilter  # noqa: E402
+from ftw_dataset_tools.api.geo import write_geoparquet  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    background.BACKGROUND, background.WORK = tmp / "records", tmp / "work"
+    con = duckdb.connect()
+    con.execute("INSTALL spatial; LOAD spatial;")
+    # aa_2020's region holds c1 and c2 (x 0-2), ab_2021's c3 (x 10-11). ab_2021's file
+    # also holds a wheat parcel in c1, outside its region, and forest (not kept) in c2.
+    west = Source("es", (), ("aa_2020", "ab_2021"),
+                  dataset_areas=(("aa_2020", background.Area(("AAA",))), ("ab_2021", background.Area(("BBB",)))))
+
+    def cell(x: float) -> str:
+        return f"ST_GeomFromText('POLYGON(({x} 0,{x + 1} 0,{x + 1} 1,{x} 1,{x} 0))')"
+
+    def fields_file(name: str, rows: str) -> Path:
+        path = tmp / f"{name}.parquet"
+        write_geoparquet(path, conn=con, query=f"SELECT * FROM (VALUES {rows}) t(crop, geometry)")
+        return path
+
+    flt = tmp / "filter.yaml"
+    flt.write_text("column: crop\ninclude: [wheat]\nexclude: [forest]\n")
+    cf = ClassFilter.from_file(flt)
+    registers = {
+        "aa_2020": FieldsSource.open(fields_file("aa", "('wheat', ST_GeomFromText('POLYGON((5 5,6 5,6 6,5 6,5 5))'))"), cf),
+        "ab_2021": FieldsSource.open(fields_file("ab", (
+            "('wheat', ST_GeomFromText('POLYGON((0.4 0.4,0.6 0.4,0.6 0.6,0.4 0.6,0.4 0.4))')), "
+            "('forest', ST_GeomFromText('POLYGON((1.4 0.4,1.6 0.4,1.6 0.6,1.4 0.6,1.4 0.4))')), "
+            "('wheat', ST_GeomFromText('POLYGON((20 0,21 0,21 1,20 1,20 0))'))")), cf),
+    }
+    for dataset, ids in (("aa_2020", ("c1", "c2")), ("ab_2021", ("c3",))):
+        path = background.candidates_path(west, dataset)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        xs = {"c1": 0, "c2": 1, "c3": 10}
+        write_geoparquet(path, conn=con, query=" UNION ALL ".join(
+            f"SELECT '{i}' AS id, {cell(xs[i])} AS geometry" for i in ids))
+    cells = background.candidate_cells(west, con)
+    check(sorted(cells["id"]) == ["c1", "c2", "c3"], f"candidate cells of every dataset: {cells}")
+    hits = background.kept_field_hits(con, registers, cells)
+    check(hits == [("c1", "ab_2021", 1)],
+          f"a cell of aa_2020's region holding a parcel ab_2021's filter keeps, outside ab_2021's region: {hits}")
+    background.CELL_BATCH = 1  # one cell per pass gives the same hits
+    check(background.kept_field_hits(con, registers, cells) == hits, "batches of cells")
+    background.CELL_BATCH = 2000
+
+    # `fields`: the committed selection against every register; c9 is in no candidates file.
+    (tmp / "records" / "es").mkdir(parents=True)
+    with (tmp / "records" / "es" / "selection.csv").open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(background.SELECTION_COLUMNS)
+        for chip_id, dataset in (("c1", "aa_2020"), ("c2", "aa_2020"), ("c9", "aa_2020")):
+            writer.writerow([chip_id, dataset, "2020", "land", 100, 0, 0, 0, 1, "false"])
+    selected, unchecked = background.selected_cells(west, con)
+    check(sorted(selected["id"]) == ["c1", "c2"] and unchecked == ["c9"], f"selected cells: {selected}, {unchecked}")
+    real_register_fields, real_connect = background.register_fields, background._connect
+    background.register_fields = lambda source: registers
+    background._connect = lambda: con
+    check(background.run_fields(west) == 1, "fields fails on a selected cell with a field")
+    with background.field_hits_path(west).open() as f:
+        got = [(r["id"], r["register"], r["kept_polygons"]) for r in csv.DictReader(f)]
+    check(got == [("c1", "ab_2021", "1")], f"field_hits.csv: {got}")
+
+    # `select` leaves the cell out in every year, before ftwd picks.
+    chips = tmp / "chips.parquet"
+    con.execute(f"""COPY (SELECT * FROM (VALUES ('aa_2020', 'k1'), ('ab_2021', 'k2')) t(dataset, id))
+                    TO '{chips}' (FORMAT parquet)""")
+    for dataset in west.datasets:
+        background.cells_path(west, dataset).write_bytes(b"")
+    seen = {}
+
+    def fake_run(argv, **kwargs):
+        exclude = Path(argv[argv.index("--exclude") + 1])
+        with exclude.open() as f:
+            seen["exclude"] = sorted((r["id"], r["year"]) for r in csv.DictReader(f))
+        return background.subprocess.CompletedProcess(argv, 1)
+
+    real_run = background.subprocess.run
+    background.subprocess.run = fake_run
+    try:
+        background.run_select(west, "ftwd", str(chips), False)
+    finally:
+        background.subprocess.run = real_run
+        background.register_fields, background._connect = real_register_fields, real_connect
+    check(seen.get("exclude") == [("c1", "")], f"select leaves out c1 in every year: {seen}")
+
 # ---- contact sheets -----------------------------------------------------------------------
 
 import background_sheet  # noqa: E402

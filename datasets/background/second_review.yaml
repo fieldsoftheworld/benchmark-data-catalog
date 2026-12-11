@@ -1,0 +1,9 @@
+# A second visual review of every chip of the be_vlg/si trial build of the background
+# collections (#62), with all four quarters of each chip, on 2026-12-10. `reviewed` is the
+# number of chips it looked at; the chips it found are the rows of the source's exclude.csv
+# whose reason starts with "review (trial)". tools/catalogize.py writes the share it found
+# into the background group README; tests/test_background_collection.py checks this file.
+date: 2026-12-10
+sources:
+  be_vlg: {reviewed: 68}
+  si: {reviewed: 180}
