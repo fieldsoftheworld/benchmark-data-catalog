@@ -398,8 +398,9 @@ fixed stretch (reflectance 0 to 3000, gamma 0.7), so water shows as water rather
 stretched noise. Reject a chip, into `exclude.csv` with the reason, if it shows any
 contained field-like shape: a parcel with edges, cropland, a mown meadow or meadow plot
 with a clear outline, or regular harvest strips (such as reed strips). Managed alpine
-pasture (Alm, Alp), forestry clear-cut patchworks and other land the class filters treat
-as background stay in as hard negatives.
+pasture (Alm, Alp), forestry clear-cut patchworks, peat extraction and other land the class
+filters treat as background stay in as hard negatives; peat extraction next to a farm plot
+is rejected for the plot.
 
     uv run python tools/background_sheet.py staging/at_2022_background -o work/background/sheets/at
 

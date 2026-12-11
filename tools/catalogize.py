@@ -2226,7 +2226,7 @@ def _background_rule(regions: dict, manifest: dict) -> str:
         "the repository README. A chip showing a field-like shape (a parcel with edges, "
         "cropland, a mown meadow with a clear outline, regular harvest strips) is left out "
         "and recorded with its reason in the source's exclusion record; managed alpine "
-        "pasture and forestry clear-cuts stay in as hard negatives.\n"
+        "pasture, forestry clear-cuts and peat extraction stay in as hard negatives.\n"
         "- Every label mask is all 0 (background).\n"
     )
 
