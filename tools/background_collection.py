@@ -54,6 +54,8 @@ DROPPED_CHIP_KEYS = ("grid_file", "border_gap_chips")
 #: Stages of a field recipe a background build leaves out: ftwd refuses a scale, and a
 #: predefined split belongs to the field chips' source.
 DROPPED_STAGES = ("scale", "splits")
+#: Width of the sea band of every source's region (regions.yaml ``band_km``).
+BAND_KM = float((yaml.safe_load((BACKGROUND / "regions.yaml").read_text()) or {}).get("band_km", 2))
 #: A chip directory's name: ``<chip id>_<year>``.
 CHIP_DIR = re.compile(r"^(?P<id>.+)_(?P<year>\d{4})$")
 #: Label mask files of a chip, by the suffix ftwd gives them.
@@ -104,10 +106,10 @@ def _background_metadata(metadata: dict, year, classes: dict[str, int]) -> dict:
     title = metadata.get("title") or ""
     out["title"] = f"{title}, background chips" if title else "Background chips"
     # Only a source whose chips reach the coast or the sea has any of its sea band.
-    where = "its region and its sea band" if set(classes) - {"land"} else "its region"
+    where = f"the region (and a {BAND_KM:g} km sea band)" if set(classes) - {"land"} else "the region"
     out["description"] = (
-        f"Background chips of {title or 'this dataset'}: grid cells of {where} where the "
-        "source has no field after the class filter, in any of its years, with the "
+        f"Background chips of {title or 'this dataset'}: grid cells of {where} where no "
+        "register of the source has a field, after its class filter, in any year, with the "
         f"{year} quarterly mosaics and all-zero label masks."
     )
     keywords = list(metadata.get("keywords") or [])
@@ -416,4 +418,25 @@ def _collection_problems(
         problems.append("the collection is not ftw:background")
     problems += [f"{p.relative_to(staged).as_posix()} is not a collection asset"
                  for p in _unlisted_files(staged, collection)]
+    problems += _docs_problems(staged, dirs)
     return problems
+
+
+#: The README's imagery sentence (ftwd's docs stage), with the chips it counts.
+IMAGERY_SENTENCE = re.compile(r"([\d,]+) chips? ha(?:s|ve) Sentinel-2 quarterly")
+
+
+def _docs_problems(staged: Path, dirs: dict[str, Path]) -> list[str]:
+    """The README must count the chips staged now: docs written before ``finalize``
+    still count the chips it deleted."""
+    readme = staged / "README.md"
+    if not readme.is_file():
+        return ["no README.md (run the docs stage)"]
+    match = IMAGERY_SENTENCE.search(readme.read_text(encoding="utf-8"))
+    # As ftwd's docs count them: chips with a selected quarterly mosaic (a child item).
+    with_imagery = sum(any(d.glob(f"{d.name}_q[1-4]_s2.json")) for d in dirs.values())
+    counted = int(match.group(1).replace(",", "")) if match else 0
+    if counted != with_imagery:
+        return [f"README.md counts {counted:,} chips with quarterly mosaics, staging has "
+                f"{with_imagery:,} (rerun tools/build.py {staged.name} --only docs after finalize)"]
+    return []
