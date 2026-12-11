@@ -1,0 +1,1150 @@
+{
+  "type": "Collection",
+  "id": "be_vlg_2021_background",
+  "stac_version": "1.1.0",
+  "description": "Background chips of Belgium, Flanders \u2014 2021: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2021 quarterly mosaics and all-zero label masks.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "license",
+      "href": "https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0",
+      "title": "Modellicentie voor gratis hergebruik v1.0"
+    },
+    {
+      "rel": "via",
+      "href": "https://source.coop/ftw/harmonized-field-data/be_vlg",
+      "type": "text/html",
+      "title": "Field boundaries for Flanders, Belgium"
+    },
+    {
+      "rel": "derived_from",
+      "href": "https://source.coop/nlebovits/gaul-l2-admin",
+      "type": "text/html",
+      "title": "FAO Global Administrative Unit Layers (GAUL) 2024, CC-BY-4.0 (source of the ftw:admin* properties)"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/31UDS/catalog.json",
+      "type": "application/json",
+      "title": "31UDS"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/31UES/catalog.json",
+      "type": "application/json",
+      "title": "31UES"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/31UFS/catalog.json",
+      "type": "application/json",
+      "title": "31UFS"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "llms",
+      "href": "./llms.txt",
+      "type": "text/plain",
+      "title": "llms.txt"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "pmtiles:layers": [
+        "chips"
+      ]
+    }
+  ],
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/version/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "item_assets": {
+    "instance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Instance segmentation mask"
+    },
+    "semantic_2class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Binary semantic mask (field/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        }
+      ]
+    },
+    "semantic_3class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "3-class semantic mask (field/boundary/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        },
+        {
+          "value": 2,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "Field boundary line",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_boundary_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_distance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE normalized distance-to-boundary map"
+    },
+    "q1_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q1 quarterly mosaic imagery"
+    },
+    "q2_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q2 quarterly mosaic imagery"
+    },
+    "q3_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q3 quarterly mosaic imagery"
+    },
+    "q4_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q4 quarterly mosaic imagery"
+    },
+    "thumbnail": {
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Chip preview"
+    }
+  },
+  "renders": {
+    "semantic_2class_mask": {
+      "title": "Fields (binary mask)",
+      "assets": [
+        "semantic_2class_mask"
+      ],
+      "nodata": 0
+    },
+    "semantic_3class_mask": {
+      "title": "Fields and boundaries (3-class mask)",
+      "assets": [
+        "semantic_3class_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_boundary_mask": {
+      "title": "DECODE field boundaries",
+      "assets": [
+        "decode_boundary_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_distance_mask": {
+      "title": "DECODE distance to boundary",
+      "assets": [
+        "decode_distance_mask"
+      ],
+      "rescale": [
+        [
+          0,
+          1
+        ]
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    },
+    "instance_mask": {
+      "title": "Field instances",
+      "assets": [
+        "instance_mask"
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    }
+  },
+  "updated": "2026-12-11T17:13:22Z",
+  "version": "2.0.0-alpha.1",
+  "ftw:chip_size_km": 2.0,
+  "ftw:mask_types": [
+    "instance",
+    "semantic_2_class",
+    "semantic_3_class",
+    "decode_boundary",
+    "decode_distance"
+  ],
+  "ftw:mask_resolution_m": 2.5,
+  "ftw:presence_only": false,
+  "ftw:min_coverage_pct": 0,
+  "ftw:background": true,
+  "ftw:nodata_max": 100.0,
+  "ftw:config": {
+    "ftwd_version": "0.1.0",
+    "ftwd_git_commit": "86c96352973f25fe5c70adb679770b19e200ff0f",
+    "config_schema_version": 1,
+    "generated_at": "2026-12-11T08:32:06.674818+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/be_vlg/year=2021/be_vlg-2021.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/be_vlg/collection.json",
+      "sha256": "23e1543e56a9e8e4beabb5a4fa0a562cca80ff9b0f8fedbc4b09a985417caf89",
+      "size": 95768865,
+      "fetched_at": null
+    },
+    "config": {
+      "fields_file": "https://data.source.coop/ftw/harmonized-field-data/be_vlg/year=2021/be_vlg-2021.parquet",
+      "output_dir": "staging/be_vlg_2021_background",
+      "name": "be_vlg_2021_background",
+      "year": 2021,
+      "skip_reproject": false,
+      "source_via": "https://data.source.coop/ftw/harmonized-field-data/be_vlg/collection.json",
+      "source_title": "Field boundaries for Flanders, Belgium",
+      "stages": {
+        "chips": {
+          "min_coverage": 0,
+          "drop_border_chips": false,
+          "border_gap_chips": 2,
+          "min_chip_area": 99.5,
+          "km_size": 2.0,
+          "grid_file": null,
+          "grid_source": null,
+          "crop_stats": true,
+          "land_cover": false,
+          "admin_names": true,
+          "field_embeddings": false,
+          "coverage_batch_size": 2000,
+          "background_cells": "../../../work/background/be_vlg/selection.parquet"
+        },
+        "scale": {
+          "percent": 100.0,
+          "min_blocks_per_square": 1
+        },
+        "masks": {
+          "mask_types": [
+            "instance",
+            "semantic_2_class",
+            "semantic_3_class",
+            "decode_boundary",
+            "decode_distance"
+          ],
+          "resolution": 2.5,
+          "workers": 16,
+          "presence_only": false,
+          "class_filter": "../../filters/be-flanders_filter.yaml",
+          "skip_existing": true,
+          "crop_column": null,
+          "utm": true,
+          "field_vectors": false,
+          "drop_hidden_fields": true,
+          "hidden_field_share": 0.95
+        },
+        "select_images": {
+          "enabled": true,
+          "imagery_mode": "mosaics",
+          "cloud_cover_chip": 2.0,
+          "nodata_max": 100.0,
+          "buffer_days": 14,
+          "num_buffer_expansions": 3,
+          "buffer_expansion_size": 14,
+          "search_backend": "parquet",
+          "workers": null
+        },
+        "download_images": {
+          "enabled": true,
+          "bands": [
+            "red",
+            "green",
+            "blue",
+            "nir"
+          ],
+          "resolution": 10.0,
+          "workers": 16,
+          "resume": true,
+          "mode": "clip"
+        },
+        "stac": {
+          "checksums": false,
+          "crop_calendar": true
+        },
+        "fetch": {
+          "cache_dir": "~/.cache/ftwd/sources",
+          "refresh": false
+        },
+        "docs": {
+          "pmtiles": "auto",
+          "readme": true,
+          "agents": true
+        }
+      },
+      "metadata": {
+        "title": "Belgium, Flanders \u2014 2021, background chips",
+        "description": "Background chips of Belgium, Flanders \u2014 2021: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2021 quarterly mosaics and all-zero label masks.",
+        "license": "other",
+        "license_url": "https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0",
+        "version": "2.0.0-alpha.1",
+        "attribution": "Bron: Dept. LV",
+        "keywords": [
+          "field-boundaries",
+          "benchmark",
+          "be_vlg",
+          "2021",
+          "background"
+        ],
+        "providers": [
+          {
+            "name": "Agentschap Landbouw & Zeevisserij (Government)",
+            "roles": [
+              "producer",
+              "licensor"
+            ],
+            "url": "https://landbouwcijfers.vlaanderen.be/open-geodata-landbouwgebruikspercelen"
+          },
+          {
+            "name": "Joint Research Centre, European Commission",
+            "roles": [
+              "producer",
+              "licensor"
+            ],
+            "url": "https://data.jrc.ec.europa.eu/dataset/b9fb9e67-78a9-4327-9d59-39a928d812d3"
+          },
+          {
+            "name": "Fields of the World",
+            "roles": [
+              "processor"
+            ],
+            "url": "https://fieldsofthe.world"
+          }
+        ]
+      },
+      "class_filter": {
+        "column": "crop_code",
+        "include": [
+          "34",
+          "35",
+          "36",
+          "37",
+          "39",
+          "42",
+          "43",
+          "44",
+          "45",
+          "47",
+          "48",
+          "51",
+          "52",
+          "53",
+          "71",
+          "91",
+          "94",
+          "99",
+          "201",
+          "202",
+          "311",
+          "312",
+          "321",
+          "322",
+          "323",
+          "331",
+          "332",
+          "341",
+          "342",
+          "381",
+          "382",
+          "383",
+          "391",
+          "392",
+          "395",
+          "396",
+          "451",
+          "511",
+          "512",
+          "513",
+          "521",
+          "522",
+          "523",
+          "524",
+          "541",
+          "542",
+          "603",
+          "604",
+          "605",
+          "606",
+          "634",
+          "639",
+          "643",
+          "644",
+          "645",
+          "646",
+          "648",
+          "652",
+          "653",
+          "655",
+          "656",
+          "658",
+          "660",
+          "700",
+          "721",
+          "722",
+          "723",
+          "731",
+          "732",
+          "741",
+          "742",
+          "743",
+          "744",
+          "746",
+          "747",
+          "749",
+          "831",
+          "832",
+          "856",
+          "858",
+          "859",
+          "860",
+          "863",
+          "864",
+          "865",
+          "872",
+          "881",
+          "899",
+          "901",
+          "902",
+          "904",
+          "905",
+          "906",
+          "907",
+          "908",
+          "921",
+          "922",
+          "923",
+          "931",
+          "932",
+          "933",
+          "934",
+          "951",
+          "956",
+          "957",
+          "959",
+          "960",
+          "961",
+          "964",
+          "965",
+          "983",
+          "999",
+          "4111",
+          "4112",
+          "4121",
+          "4122",
+          "6031",
+          "6041",
+          "8409",
+          "8410",
+          "8411",
+          "8412",
+          "8456",
+          "8511",
+          "8512",
+          "8513",
+          "8514",
+          "8515",
+          "8517",
+          "8518",
+          "8519",
+          "8523",
+          "8524",
+          "8525",
+          "8526",
+          "8527",
+          "8528",
+          "8529",
+          "8530",
+          "8531",
+          "8532",
+          "8533",
+          "8534",
+          "8535",
+          "8537",
+          "8538",
+          "8539",
+          "8540",
+          "8541",
+          "8542",
+          "8543",
+          "8544",
+          "8545",
+          "8546",
+          "8548",
+          "8550",
+          "8551",
+          "8552",
+          "8553",
+          "8556",
+          "8557",
+          "8559",
+          "8563",
+          "8564",
+          "8581",
+          "8620",
+          "9409",
+          "9410",
+          "9412",
+          "9456",
+          "9511",
+          "9512",
+          "9513",
+          "9514",
+          "9515",
+          "9516",
+          "9517",
+          "9518",
+          "9519",
+          "9523",
+          "9524",
+          "9525",
+          "9526",
+          "9527",
+          "9528",
+          "9529",
+          "9530",
+          "9531",
+          "9532",
+          "9533",
+          "9534",
+          "9535",
+          "9537",
+          "9538",
+          "9539",
+          "9540",
+          "9541",
+          "9542",
+          "9543",
+          "9544",
+          "9545",
+          "9546",
+          "9548",
+          "9550",
+          "9551",
+          "9552",
+          "9553",
+          "9556",
+          "9557",
+          "9561",
+          "9563",
+          "9564",
+          "9568",
+          "9569",
+          "9586",
+          "9620",
+          "9724",
+          "9811",
+          "9812",
+          "9821",
+          "9822",
+          "602",
+          "883",
+          "886",
+          "962",
+          "963",
+          "9201",
+          "9202",
+          "9560",
+          "9581",
+          "9582",
+          "9583",
+          "9584",
+          "9589",
+          "9590",
+          "9602",
+          "9603",
+          "9604",
+          "9710",
+          "9711",
+          "9713",
+          "9714",
+          "9715",
+          "9716",
+          "9717",
+          "9718",
+          "9719",
+          "9720",
+          "9721",
+          "9722",
+          "9723",
+          "9725",
+          "9726",
+          "9727",
+          "9728",
+          "9729",
+          "9730",
+          "9731",
+          "9827",
+          "60",
+          "63",
+          "745"
+        ],
+        "exclude": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "6",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "81",
+          "82",
+          "85",
+          "89",
+          "96",
+          "98",
+          "100",
+          "601",
+          "635",
+          "638",
+          "647",
+          "659",
+          "662",
+          "663",
+          "884",
+          "894",
+          "895",
+          "897",
+          "898",
+          "954",
+          "955",
+          "972",
+          "8910",
+          "8911",
+          "8912",
+          "8915",
+          "9536",
+          "9547",
+          "9554",
+          "9555",
+          "9565",
+          "9566",
+          "9570",
+          "9571",
+          "9572",
+          "9573",
+          "9574",
+          "9575",
+          "9576",
+          "9577",
+          "9578",
+          "9580",
+          "9585",
+          "9587",
+          "9823",
+          "9825",
+          "9828",
+          "9829",
+          "9831",
+          "9832"
+        ],
+        "source": "../../filters/be-flanders_filter.yaml",
+        "column_aliases": [
+          "crop:code"
+        ]
+      }
+    }
+  },
+  "title": "Belgium, Flanders \u2014 2021, background chips",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          2.6569009726976844,
+          51.01181301589994,
+          5.452930500722829,
+          51.379159246309534
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2021-01-01T00:00:00Z",
+          "2021-12-31T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "license": "other",
+  "keywords": [
+    "field-boundaries",
+    "benchmark",
+    "be_vlg",
+    "2021",
+    "background"
+  ],
+  "providers": [
+    {
+      "name": "Agentschap Landbouw & Zeevisserij (Government)",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://landbouwcijfers.vlaanderen.be/open-geodata-landbouwgebruikspercelen"
+    },
+    {
+      "name": "Joint Research Centre, European Commission",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://data.jrc.ec.europa.eu/dataset/b9fb9e67-78a9-4327-9d59-39a928d812d3"
+    },
+    {
+      "name": "Fields of the World",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://fieldsofthe.world"
+    },
+    {
+      "name": "Source Cooperative",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop"
+    }
+  ],
+  "assets": {
+    "chips": {
+      "href": "./be_vlg_2021_background_chips.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "Chip definitions",
+      "file:size": 6078,
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "hcat_dominant_code",
+          "type": "bigint",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_name_en",
+          "type": "varchar",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_pct",
+          "type": "double",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_top",
+          "type": "struct",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin_nearest_km",
+          "type": "double",
+          "description": "for a chip that touches no GAUL unit (at sea), the distance in km from its centre to the unit its admin names come from, the nearest one; empty for every other chip"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        }
+      ],
+      "table:row_count": 10,
+      "roles": [
+        "data"
+      ],
+      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
+    },
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "STAC items in GeoParquet format (collection mirror)",
+      "file:size": 133568,
+      "table:columns": [
+        {
+          "name": "type",
+          "type": "varchar",
+          "description": "STAC object type; always \"Feature\" for an item."
+        },
+        {
+          "name": "stac_version",
+          "type": "varchar",
+          "description": "The STAC specification version this item conforms to."
+        },
+        {
+          "name": "stac_extensions",
+          "type": "varchar[]",
+          "description": "Schema URIs of the STAC extensions and the Portolan profile this item declares."
+        },
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
+        },
+        {
+          "name": "links",
+          "type": "struct",
+          "description": "This item's STAC links (root, parent, collection and related items)."
+        },
+        {
+          "name": "assets",
+          "type": "struct",
+          "description": "This item's STAC assets (imagery and label masks), keyed by asset name."
+        },
+        {
+          "name": "collection",
+          "type": "varchar",
+          "description": "Id of the STAC collection this item belongs to."
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp with time zone",
+          "description": "The item's nominal date/time (STAC common metadata)."
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp with time zone",
+          "description": "Start of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "end_datetime",
+          "type": "timestamp with time zone",
+          "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "ftw:calendar_year",
+          "type": "bigint",
+          "description": "calendar year of the crop cycle the chip documents"
+        },
+        {
+          "name": "ftw:field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "ftw:admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "ftw:admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "ftw:source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "ftw:background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "renders",
+          "type": "struct",
+          "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
+        },
+        {
+          "name": "portolan:render_order",
+          "type": "varchar[]",
+          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
+        },
+        {
+          "name": "ftw:summer_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' start of season, day of year"
+        },
+        {
+          "name": "ftw:summer_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:winter_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
+        },
+        {
+          "name": "ftw:winter_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        },
+        {
+          "name": "ftw:nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the quarter's mosaic has no data for"
+        },
+        {
+          "name": "ftw:mosaic_tile",
+          "type": "varchar",
+          "description": "quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)"
+        },
+        {
+          "name": "ftw:season",
+          "type": "varchar",
+          "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:admin_nearest_km",
+          "type": "double",
+          "description": "for a chip that touches no GAUL unit (at sea), the distance in km from its centre to the unit its admin names come from, the nearest one; empty for every other chip"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        }
+      ],
+      "table:row_count": 50,
+      "roles": [
+        "collection-mirror"
+      ],
+      "description": "Every chip's STAC item, mirrored into one GeoParquet file (STAC-GeoParquet) so the collection can be queried without walking the catalog tree."
+    },
+    "chips_tiles": {
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 8559,
+      "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
+    },
+    "style-background": {
+      "href": "./styles/background.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Chips by where they lie",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 962,
+      "description": "MapLibre style: background chips coloured by where they lie (land, coastal or ocean).",
+      "file:checksum": "1220b9a7d5421617fd01514bd65de85eb85fe795864ab1d23244fe4ad1b591897ba2"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.webp",
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Belgium, Flanders \u2014 2021, background chips \u2014 chip previews (Q3)",
+      "description": "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal and ocean chips in turn and the clearest first."
+    }
+  }
+}

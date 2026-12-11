@@ -471,6 +471,8 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [South Africa (Fusion) — 2017](https://source.coop/ftw/benchmark-data/za_fusion_ml/za_fusion_ml_2017) | 306 | 306 stored | 306 |
 
 `stored` means four-band GeoTIFFs (red, green, blue, NIR at 10 m) clipped to the chip's mask footprint and published with it: the Q1-Q4 Sentinel-2 quarterly cloudless mosaics of the collection's year (and planting/harvest scenes, where a collection has them). `linked` means the chip's imagery items point at whole Sentinel-2 scenes on the source STAC API, for a reader to window. A chip with no imagery still carries its masks (and its row in the all-chips table) — pair it with imagery of your own, on the footprint in `items.parquet`.
+
+145 background collections are in the [background group](https://source.coop/ftw/benchmark-data/background) (grid cells without fields, with all-zero masks) and not counted above.
 <!-- collections:end -->
 
 Every number above is measured, not declared: chips from each collection's

@@ -1,0 +1,907 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/version/v1.2.0/schema.json"
+  ],
+  "id": "background",
+  "title": "Background chips",
+  "description": "Fields of the World background chips: grid cells where the source has no field, with quarterly mosaics and all-zero label masks, as hard negatives for field boundary models. One collection per field dataset (source and year). Train, validation and test splits for every chip are in the chips table of the all-chips collection (chips/chips.parquet).",
+  "version": "2.0.0-alpha.1",
+  "updated": "2026-12-11T17:37:20Z",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Agent guide"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./at_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Austria \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_vlg_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Flanders \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./be_wal_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Belgium, Wallonia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./bg_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Bulgaria \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./bg_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Bulgaria \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./bg_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Bulgaria \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./bg_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Bulgaria \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./bg_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Bulgaria \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_ai_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Appenzell Innerrhoden \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_ar_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Appenzell Ausserrhoden \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_be_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Bern \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_fr_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Fribourg \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_ge_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Geneva \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_lu_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Luzern \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_sg_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, St. Gallen \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_sz_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Schwyz \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_tg_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Thurgau \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_ur_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Uri \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_vs_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Valais \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_zg_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Zug \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ch_zh_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Switzerland, Z\u00fcrich \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./de_nds_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Germany, Lower Saxony/Bremen/Hamburg \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./de_sh_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Germany, Schleswig-Holstein \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./de_sh_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Germany, Schleswig-Holstein \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./de_sh_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Germany, Schleswig-Holstein \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./dk_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Denmark \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ec_lt_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Lithuania (EuroCrops) \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ee_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Estonia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./es_cat_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Spain, Catalonia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./es_cm_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Spain, Castilla-La Mancha \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./es_ib_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Spain, Balearic Islands \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./es_vc_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Spain, Valencian Community \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fi_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Finland \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2017_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2018_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2019_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2020_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2021_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2022_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2023_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./fr_2024_background/collection.json",
+      "type": "application/json",
+      "title": "France \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./hr_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Croatia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ie_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Ireland \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ie_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Ireland \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./ie_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Ireland \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./it_1_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Italy, Tuscany \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./it_1_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Italy, Tuscany \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./it_1_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Italy, Tuscany \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./it_1_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Italy, Tuscany \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./jp_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Japan \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./jp_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Japan \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./jp_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Japan \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./jp_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Japan \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lt_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Lithuania \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lt_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Lithuania \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./lv_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Latvia \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./nl_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Netherlands (Crops) \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./pt_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Portugal \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2017_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2017, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./se_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Sweden \u2014 2025, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./si_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2018_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2018, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2019_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2019, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2020_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2020, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2021_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2021, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2022_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2022, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2023_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2023, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2024_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2024, background chips"
+    },
+    {
+      "rel": "child",
+      "href": "./sk_2025_background/collection.json",
+      "type": "application/json",
+      "title": "Slovakia \u2014 2025, background chips"
+    }
+  ]
+}
