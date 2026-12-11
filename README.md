@@ -383,12 +383,17 @@ only if no canton has a field there.
     uv run python tools/background.py gate              # >= 99% of each dataset's chips in its region
     uv run python tools/background.py candidates at     # ftwd background-candidates per dataset
     uv run python tools/background.py select at         # ftwd select-background, frozen
+    uv run python tools/background.py fields es         # selected cells with a field in any register
 
 `select` keeps the committed `datasets/background/<source>/selection.csv` (ids and
 candidate columns, no geometry) as the previous selection and leaves out the ids in
 `exclude.csv` (review rejections, decided stale picks) and the chips of every other
-dataset of the same year. It writes the new picks back to `selection.csv`; review the
-diff and commit it. `gate` and `select` read the root chips table, so run them where
+dataset of the same year. For `es` and `ch` it also leaves out every candidate cell
+that a polygon kept by any of the source's registers intersects, whatever the register's
+region or year (a register can hold parcels outside its region, such as es_2025's in
+Cataluña), and lists them in `work/background/<source>/field_hits.csv`. It writes the
+new picks back to `selection.csv`; review the diff and commit it. `fields` runs the
+same test on the committed selection and fails if a selected cell holds a field. `gate` and `select` read the root chips table, so run them where
 it is staged (the builder).
 
 Every background chip is looked at before it enters the collection.
