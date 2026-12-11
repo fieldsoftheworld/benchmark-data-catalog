@@ -182,7 +182,7 @@ found = pooled_pair(NAT, background.Area(("gaul1:9",)))
 check(any("gaul1:9 is not in gaul_units.csv" in p for p in found), f"a unit missing from the table: {found}")
 years_apart = Source("es", (), ("aa_2020", "ac_2021"), dataset_areas=(("aa_2020", NAT), ("ac_2021", B)))
 check(background.check_regions(Regions({"es": years_apart}, {}), {"aa_2020", "ac_2021"}, ROWS, RECIPES, UNITS) == [],
-      "pooled datasets of different years may overlap (es_2025 and es_cat_2024)")
+      "pooled datasets of different years may overlap")
 table = background.UnitTable.load()
 check(table.gaul2("gaul1:3886") is not None and table.gaul2("gaul1:3886") <= table.gaul2("ESP"),
       "the committed table puts Cataluña inside Spain")
