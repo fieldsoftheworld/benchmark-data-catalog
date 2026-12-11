@@ -1644,6 +1644,9 @@ def enrich_readme(
             f"({browser_url(f'{relpath}/collection.json')}), or read the files below straight "
             f"from [collection.json]({public_url(f'{relpath}/collection.json')}).",
         )
+        if is_background(dataset_id):
+            text = _insert_after_heading(text, "## Related collections",
+                                         _field_collection_line(dataset_id, manifest, catalog))
         text = absolutize_links(text, base_rel=relpath, manifest=manifest)
         agents_path.write_text(text)
         written.append(agents_path)
@@ -1666,8 +1669,9 @@ def write_llms(dataset_id: str, *, catalog: Path = CATALOG) -> Path:
         "",
         f"> {description}",
         "",
-        # ftwd's docs word it so: the field embeddings carry licences of their own.
-        f"Field polygon license: {_license_cell(doc)}",
+        # ftwd's docs word it so: the field embeddings carry licences of their own. A
+        # background collection has no field polygons; its license is its source's.
+        f"{'License' if is_background(dataset_id) else 'Field polygon license'}: {_license_cell(doc)}",
         "",
         f"- [Collection]({public_url(f'{relpath}/collection.json')})",
         f"- [README]({public_url(f'{relpath}/README.md')})",
@@ -1808,11 +1812,13 @@ def _subcatalog_readme(
 ) -> str:
     plural = "chip" if n_chips == 1 else "chips"
     collection_readme = human_url(manifest, f"{relpath}/README.md")
+    imagery = ("quarterly mosaics" if is_background(relpath.rsplit("/", 1)[-1])
+               else "clipped scenes")
     return (
         f"# {collection_title} — MGRS square {square}\n\n"
         f"This square holds {n_chips} {plural} on the FTW grid. Each item carries the same "
         "asset types as the rest of the collection — label masks and, where imagery was "
-        f"downloaded, clipped scenes — see the [collection README]({collection_readme}) for what "
+        f"downloaded, {imagery} — see the [collection README]({collection_readme}) for what "
         "every asset means.\n"
     )
 
@@ -2195,6 +2201,12 @@ def _background_source_table(counts: list[dict], manifest: dict) -> str:
     )
 
 
+def _field_collection_line(dataset_id: str, manifest: dict, catalog: Path) -> str:
+    """The background collection's agent guide's link to its field collection."""
+    cell = _field_collection_cell(dataset_id, manifest, catalog=catalog)
+    return f"The field collection of the same source and year is {cell}."
+
+
 def _field_collection_cell(
     dataset_id: str, manifest: dict, *, catalog: Path = CATALOG, root: Path = ROOT
 ) -> str:
@@ -2228,6 +2240,33 @@ def _background_rule(regions: dict, manifest: dict) -> str:
         "and recorded with its reason in the source's exclusion record; managed alpine "
         "pasture, forestry clear-cuts and peat extraction stay in as hard negatives.\n"
         "- Every label mask is all 0 (background).\n"
+        + _second_review_line()
+    )
+
+
+#: The exclusion reason of chips a second review (the be_vlg/si trial) found.
+SECOND_REVIEW = "review (trial)"
+
+
+def _second_review_line(root: Path = ROOT) -> str:
+    """How many chips a second review found that the first missed, from the committed
+    records: its exclusions over the chips it looked at (the selection plus those)."""
+    found = reviewed = 0
+    sources = []
+    for source_dir in sorted((root / _BACKGROUND_RECORDS).iterdir()):
+        rows = _csv_rows(source_dir / "exclude.csv")
+        n = sum((r.get("reason") or "").startswith(SECOND_REVIEW) for r in rows)
+        if n:
+            sources.append(f"`{source_dir.name}`")
+            found += n
+            reviewed += n + len(_csv_rows(source_dir / "selection.csv"))
+    if not found:
+        return ""
+    return (
+        f"- A second review of every chip of {' and '.join(sources)} found {found} of "
+        f"{reviewed} ({found / reviewed:.1%}) with a field-like plot the first review missed. "
+        "They are left out, but the review leaves a small residual share of such chips, and "
+        "other sources may have about as many.\n"
     )
 
 
@@ -2267,7 +2306,7 @@ def _background_group_catalog(
         "description": (
             "Fields of the World background chips: grid cells where the source has no field, "
             "with quarterly mosaics and all-zero label masks, as hard negatives for field "
-            "boundary models. One collection per source dataset. Train, validation "
+            "boundary models. One collection per field dataset (source and year). Train, validation "
             "and test splits for every chip are in the chips table of the all-chips "
             f"collection ({ALL_CHIPS}/chips.parquet)."
         ),
@@ -2294,9 +2333,9 @@ def _background_readme(
         f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
         "Fields of the World background chips: grid cells where the source has no field, as "
         "hard negatives for field boundary models, which otherwise see few places without "
-        f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per source dataset, "
-        "`<dataset>_background`, with the license, source and year of the field "
-        "collection it comes from. Each collection has its own README. Open this group in the "
+        f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per field dataset "
+        "(source and year), `<dataset>_background`, with the license, source and year of the "
+        "field collection it comes from. Each collection has its own README. Open this group in the "
         f"[data browser]({browser_url(f'{group}/catalog.json')}) or go back to the "
         f"[catalog]({human_url(manifest)}).\n\n"
         + _background_rule(regions, manifest)
@@ -2335,8 +2374,8 @@ def _background_agents(members: list[tuple[str, dict]], *, manifest: dict) -> st
         "## Overview\n\n"
         "This group holds the Fields of the World background chips: grid cells where the "
         "source has no field after its class filter, in any of its years, with quarterly "
-        "mosaics and all-zero label masks. There is one collection per source dataset "
-        f"(`<dataset>_background`). The [group README]({human_url(manifest, group)}) "
+        "mosaics and all-zero label masks. There is one collection per field dataset "
+        f"(source and year, `<dataset>_background`). The [group README]({human_url(manifest, group)}) "
         "gives the rule, the review and the counts per source.\n\n"
         "## Accessing the data\n\n"
         f"{collections}\n"

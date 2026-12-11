@@ -117,7 +117,8 @@ check("scale" not in recipe["stages"] and "splits" not in recipe["stages"]
 check(recipe["metadata"]["title"] == "Aa — 2022, background chips"
       and recipe["metadata"]["keywords"] == ["aa", 2022, "background"]
       and recipe["metadata"]["license"] == "CC-BY-4.0", f"metadata: {recipe['metadata']}")
-check("its region and its sea band" in recipe["metadata"]["description"],
+check("of the region (and a 2 km sea band) where no register of the source has a field"
+      in recipe["metadata"]["description"],
       f"a source with sea chips names the band: {recipe['metadata']['description']}")
 landlocked = bc.background_recipe(FIELD, "aa", "aa_2022", {"land": 4})
 check("sea" not in landlocked["metadata"]["description"],
@@ -431,6 +432,83 @@ with contextlib.redirect_stdout(io.StringIO()) as out:
     code = background.main(["recipes", "be_wal"])
 check(code == 0 and "be_wal: 1 recipes, 0 written, 0 deleted" in out.getvalue(),
       f"recipes on committed recipes changes nothing: {out.getvalue()}")
+
+# verify: a README written before finalize still counts the chips it deleted.
+with tempfile.TemporaryDirectory() as tmp_name:
+    tmp = Path(tmp_name)
+    datasets = stand_in(tmp)
+    bc.write_recipes("aa", datasets=datasets)
+    staging = tmp / "staging"
+    ds = "aa_2022_background"
+    staged = stage(staging, ds, ["ftw-33TUN0000", "ftw-33TUN0002"])
+    for chip_dir in bc.chip_dirs(staged).values():
+        (chip_dir / f"{chip_dir.name}_q1_image_s2.tif").write_bytes(b"x")
+    for p in (f"{ds}_fields.parquet", f"{ds}_grid.parquet", "chips.geojsonseq"):
+        (staged / p).unlink()
+    (staged / "README.md").write_text("3 chips have Sentinel-2 quarterly cloudless mosaics.")
+    problems = bc.verify(ds, staging=staging, datasets=datasets)
+    check(problems == [f"{ds}: README.md counts 3 chips with imagery, staging has 2 (rerun "
+                       f"tools/build.py {ds} --only docs after finalize)"], f"stale docs: {problems}")
+    (staged / "README.md").write_text("2 chips have Sentinel-2 quarterly cloudless mosaics.")
+    check(bc.verify(ds, staging=staging, datasets=datasets) == [], "current docs pass")
+    (staged / "README.md").unlink()
+    check(bc.verify(ds, staging=staging, datasets=datasets) == [f"{ds}: no README.md (run the docs stage)"],
+          "missing docs")
+
+    # thumbnail: a grid of chip previews, the classes in turn
+    from PIL import Image
+    previews = []
+    for i, cls in enumerate(["land"] * 5 + ["ocean"] * 2):
+        path = tmp / f"p{i}.webp"
+        Image.new("RGB", (40, 40), (i * 30, 0, 0)).save(path, "WEBP")
+        previews.append((cls, f"c{i}", path))
+    picked = thumbnail.pick_previews(previews, 6)
+    check([p.name for p in picked] == ["p0.webp", "p5.webp", "p1.webp", "p6.webp", "p2.webp", "p3.webp"],
+          f"previews taken by class in turn: {[p.name for p in picked]}")
+    check(thumbnail.pick_previews(previews[:2], 6) == [previews[0][2], previews[1][2]], "fewer than six")
+    grid = thumbnail.preview_grid(picked, 900)
+    check(grid.size == (900, 600), f"a 3:2 grid: {grid.size}")
+    cat = tmp / "catalog"
+    (cat / "background" / ds).mkdir(parents=True)
+    (cat / "background" / ds / "collection.json").write_text(json.dumps({"id": ds, "title": "T"}))
+    for n, chip_dir in enumerate(bc.chip_dirs(staged).values()):
+        Image.new("RGB", (40, 40), (0, n * 90, 0)).save(chip_dir / f"{chip_dir.name}_q3_image_s2.webp", "WEBP")
+    out = thumbnail.render_background(ds, size=300, staging=staging, catalog=cat)
+    coll = json.loads((cat / "background" / ds / "collection.json").read_text())
+    check(out is not None and out.is_file() and Image.open(out).size == (300, 200)
+          and coll["assets"]["thumbnail"]["title"] == "T — chip previews (Q3)",
+          f"render_background writes and registers the grid: {coll.get('assets')}")
+
+# the second review's share, from the committed records
+line = catalogize._second_review_line()
+trial = sum((r.get("reason") or "").startswith(catalogize.SECOND_REVIEW)
+            for s in ("si", "be_vlg")
+            for r in catalogize._csv_rows(ROOT / "datasets" / "background" / s / "exclude.csv"))
+check((line == "") == (trial == 0), f"the second-review line follows the records: {line!r}")
+with tempfile.TemporaryDirectory() as tmp_name:
+    root = Path(tmp_name)
+    rec = root / "datasets" / "background" / "zz"
+    rec.mkdir(parents=True)
+    (rec / "exclude.csv").write_text("id,year,reason\na,,review (trial): plot\nb,,review: other\n")
+    (rec / "selection.csv").write_text("id,source_dataset\n" + "".join(f"c{i},zz_2020\n" for i in range(49)))
+    check(catalogize._second_review_line(root).startswith(
+        "- A second review of every chip of `zz` found 1 of 50 (2.0%)"), catalogize._second_review_line(root))
+
+# llms.txt, square READMEs and the agent guide's field collection link
+check(catalogize._subcatalog_readme(f"background/{some_id}", "T", "33TUN", 2, manifest=manifest)
+      .count("quarterly mosaics") == 1, "a background square README says quarterly mosaics")
+check("clipped scenes" in catalogize._subcatalog_readme("at/at_2022", "T", "33TUN", 2, manifest=manifest),
+      "a field square README is unchanged")
+field = some_id.removesuffix("_background")
+check(f"[{field}](" in catalogize._field_collection_line(some_id, manifest, catalogize.CATALOG),
+      "the agent guide links the field collection")
+with tempfile.TemporaryDirectory() as tmp_name:
+    cat = Path(tmp_name)
+    (cat / "background" / some_id).mkdir(parents=True)
+    (cat / "background" / some_id / "collection.json").write_text(
+        json.dumps({"id": some_id, "title": "T", "license": "CC0-1.0", "description": "D."}))
+    llms = catalogize.write_llms(some_id, catalog=cat).read_text()
+    check("\nLicense: [CC0-1.0]" in llms and "Field polygon" not in llms, f"background llms.txt: {llms}")
 
 if errors:
     for e in errors:

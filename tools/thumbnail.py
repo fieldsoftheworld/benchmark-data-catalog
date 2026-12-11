@@ -63,6 +63,7 @@ from PIL import Image, ImageChops
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import (  # noqa: E402
+    CATALOG,
     STAGING,
     background_recipes,
     dataset_dir,
@@ -324,6 +325,85 @@ def render(
     return out
 
 
+# --- background collections: a grid of chip previews --------------------------
+
+#: Columns and rows of a background collection's thumbnail: a 3:2 grid of chip previews.
+GRID = (3, 2)
+
+
+def _chip_previews(staged: Path, slot: str = "q3") -> list[tuple[str, str, Path]]:
+    """``(class, chip id, preview)`` for every staged chip with a ``slot`` preview."""
+    import hashlib
+
+    classes: dict[str, str] = {}
+    chips = staged / f"{staged.name}_chips.parquet"
+    if chips.is_file():
+        con = duckdb.connect()
+        try:
+            cols = {r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(chips)]).fetchall()}
+            if "background_class" in cols:
+                classes = dict(con.execute(
+                    "SELECT id, background_class FROM read_parquet(?)", [str(chips)]).fetchall())
+        finally:
+            con.close()
+    found = []
+    for chip_dir in sorted((staged / "chips").glob("*/*")):
+        chip_id = chip_dir.name.rsplit("_", 1)[0]
+        preview = chip_dir / f"{chip_dir.name}_{slot}_image_s2.webp"
+        if preview.is_file():
+            found.append((classes.get(chip_id, "land"), chip_id, preview))
+    # A stable order that doesn't depend on where the chips are: by a hash of the id.
+    return sorted(found, key=lambda f: hashlib.sha256(f[1].encode()).hexdigest())
+
+
+def pick_previews(previews: list[tuple[str, str, Path]], n: int) -> list[Path]:
+    """Up to ``n`` previews, taking the classes in turn (land, coastal, ocean) so a
+    collection with chips at sea shows some."""
+    by_class: dict[str, list[Path]] = {}
+    for cls, _chip_id, path in previews:
+        by_class.setdefault(cls, []).append(path)
+    order = [c for c in ("land", "coastal", "ocean") if c in by_class]
+    order += sorted(set(by_class) - set(order))
+    picked: list[Path] = []
+    while len(picked) < n and any(by_class[c] for c in order):
+        for cls in order:
+            if by_class[cls] and len(picked) < n:
+                picked.append(by_class[cls].pop(0))
+    return picked
+
+
+def preview_grid(paths: list[Path], size: int = DEFAULT_SIZE) -> Image.Image:
+    """The previews on a 3:2 white canvas ``size`` wide, row by row, each square."""
+    cols, rows = GRID
+    tile = size // cols
+    canvas = Image.new("RGB", (tile * cols, tile * rows), "white")
+    gap = max(2, tile // 64)
+    for i, path in enumerate(paths[: cols * rows]):
+        with Image.open(path) as preview:
+            image = preview.convert("RGB").resize((tile - gap, tile - gap), Image.LANCZOS)
+        canvas.paste(image, ((i % cols) * tile + gap // 2, (i // cols) * tile + gap // 2))
+    return canvas
+
+
+def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Path = STAGING,
+                      catalog: Path = CATALOG) -> Path | None:
+    """Write a background collection's thumbnail: a grid of its chips' Q3 previews."""
+    cdir = dataset_dir(dataset_id, catalog=catalog)
+    collection_path = cdir / "collection.json"
+    if not collection_path.exists():
+        print(f"{dataset_id}: not built yet ({collection_path} missing), skipping")
+        return None
+    paths = pick_previews(_chip_previews(staging / dataset_id), GRID[0] * GRID[1])
+    if not paths:
+        sys.exit(f"{dataset_id}: no staged chip has a Q3 preview; build its imagery first")
+    out = cdir / "thumbnail.webp"
+    write_webp(preview_grid(paths, size), out)
+    register_asset(collection_path, read_json(collection_path), dataset_id,
+                   {"title": "chip previews (Q3)", "href": "./thumbnail.webp"})
+    print(f"{dataset_id}: wrote {out} ({len(paths)} chip previews)")
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("datasets", nargs="+", help="dataset ids from datasets.yaml, e.g. at_2024")
@@ -335,6 +415,10 @@ def main() -> int:
     args = parser.parse_args()
 
     for dataset_id in args.datasets:
+        if is_background(dataset_id) and not args.style:  # chip previews, not a map
+            thumbnail_config(load_manifest(), dataset_id)
+            render_background(dataset_id, size=args.size)
+            continue
         render(dataset_id, style=args.style, zoom=args.zoom, rank=args.rank, port=args.port, size=args.size)
     return 0
 

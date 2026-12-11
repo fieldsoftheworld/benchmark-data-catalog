@@ -987,6 +987,9 @@ def _run_finalize(source: str, dry_run: bool) -> int:
         print(f"{dataset_id}: {verb} {len(done.chips_removed):,} unselected chips"
               + (f" ({', '.join(done.chips_removed[:5])}...)" if done.chips_removed else "")
               + f" and {len(done.files_removed)} unlisted files {done.files_removed}")
+    if not dry_run:
+        print(f"next: tools/build.py <id> --only docs for each of {source}'s collections, "
+              f"then tools/background.py verify {source}")
     return 0
 
 
