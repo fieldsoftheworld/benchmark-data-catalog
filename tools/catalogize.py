@@ -2277,12 +2277,14 @@ def _background_group_catalog(
     }
 
 
-def _background_readme(members: list[tuple[str, dict]], *, manifest: dict, root: Path = ROOT) -> str:
+def _background_readme(
+    members: list[tuple[str, dict]], *, manifest: dict, catalog: Path = CATALOG, root: Path = ROOT
+) -> str:
     group = BACKGROUND_GROUP
     regions = _background_regions(root)
     rows = "".join(
         f"| [{doc.get('title', dataset_id)}]({human_url(manifest, f'{group}/{dataset_id}')}) "
-        f"| {_collection_year(doc)} | {_field_collection_cell(dataset_id, manifest)} "
+        f"| {_collection_year(doc)} | {_field_collection_cell(dataset_id, manifest, catalog=catalog)} "
         f"| {_license_cell(doc)} "
         f"| [browse]({browser_url(f'{group}/{dataset_id}/collection.json')}) |\n"
         for dataset_id, doc in members
@@ -2367,7 +2369,7 @@ def _write_background_group(
 ) -> list[Path]:
     group_dir = catalog / BACKGROUND_GROUP
     write_json(group_dir / "catalog.json", _background_group_catalog(members, manifest=manifest, now=now))
-    (group_dir / "README.md").write_text(_background_readme(members, manifest=manifest))
+    (group_dir / "README.md").write_text(_background_readme(members, manifest=manifest, catalog=catalog))
     (group_dir / "AGENTS.md").write_text(_background_agents(members, manifest=manifest))
     return [group_dir / name for name in _GROUP_FILES]
 
