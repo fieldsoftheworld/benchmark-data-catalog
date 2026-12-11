@@ -398,10 +398,36 @@ fixed stretch (reflectance 0 to 3000, gamma 0.7), so water shows as water rather
 stretched noise. Reject a chip, into `exclude.csv` with the reason, if it shows any
 contained field-like shape: a parcel with edges, cropland, a mown meadow or meadow plot
 with a clear outline, or regular harvest strips (such as reed strips). Managed alpine
-pasture (Alm, Alp), forestry clear-cut patchworks and other land the class filters treat
-as background stay in as hard negatives.
+pasture (Alm, Alp), forestry clear-cut patchworks, peat extraction and other land the class
+filters treat as background stay in as hard negatives; peat extraction next to a farm plot
+is rejected for the plot.
 
     uv run python tools/background_sheet.py staging/at_2022_background -o work/background/sheets/at
+
+### Background collections
+
+The reviewed chips are published as one collection per source dataset with chips,
+`<dataset>_background`, in `catalog/background/` (the `background` group). Each has the
+license, source and year of its field collection. `tools/background.py recipes` writes their
+recipes to `datasets/background/<source>/<dataset>_background.yaml` from the field recipe and
+the committed `selection.csv`, and deletes the recipes of datasets without chips; don't edit
+them, rerun it (`tests/test_background_collection.py` checks they match). The builds read
+`work/background/<source>/selection.parquet`, which `select` writes.
+
+    uv run python tools/background.py recipes at       # after every change to selection.csv
+    uv run python tools/build.py at_2022_background    # each collection; docs as for any dataset
+    uv run python tools/background.py finalize at      # after the last ftwd run (--dry-run to list)
+    uv run python tools/background.py verify at        # staged chips == selection, masks all 0
+    uv run python tools/catalogize.py at_2022_background --root
+
+`finalize` deletes from staging what must not be uploaded: the chips of cells the selection
+no longer has (a build made before the review still has them) and the top-level parquet files
+the collection doesn't list (copies of the source register and the grid). A rerun of ftwd
+after it rebuilds those files, so finalize again. `verify` checks that every selected chip is
+staged with its item and no other, and that every label mask is all 0. Background collections
+have one thumbnail framing (`background:` in `datasets.yaml`). The root docs' tables leave them
+out and point at the group, whose README counts chips and exclusions per source from the
+committed records.
 
 ## Adding the chips a new ftwd selects
 

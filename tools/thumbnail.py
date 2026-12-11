@@ -62,7 +62,15 @@ from PIL import Image, ImageChops
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import STAGING, dataset_dir, load_manifest, read_json, write_json  # noqa: E402
+from common import (  # noqa: E402
+    STAGING,
+    background_recipes,
+    dataset_dir,
+    is_background,
+    load_manifest,
+    read_json,
+    write_json,
+)
 
 DEFAULT_PORT = 13579
 DEFAULT_SIZE = 1024
@@ -233,6 +241,18 @@ def register_asset(collection_path: Path, coll: dict, dataset_id: str, style_ass
     write_json(collection_path, coll)
 
 
+def thumbnail_config(manifest: dict, dataset_id: str) -> dict:
+    """The dataset's ``thumbnail`` entry in datasets.yaml; a background collection's is the
+    one ``background.thumbnail`` gives them all."""
+    if is_background(dataset_id):
+        if dataset_id not in background_recipes():
+            sys.exit(f"{dataset_id} has no background recipe (tools/background.py recipes)")
+        return (manifest.get("background") or {}).get("thumbnail") or {}
+    if dataset_id not in (manifest.get("datasets") or {}):
+        sys.exit(f"{dataset_id} is not in datasets.yaml")
+    return manifest["datasets"][dataset_id].get("thumbnail") or {}
+
+
 def render(
     dataset_id: str,
     *,
@@ -248,10 +268,7 @@ def render(
     (not an error — this is the normal state before ``tools/build.py`` and
     ``tools/catalogize.py`` have run for it).
     """
-    manifest = load_manifest()
-    if dataset_id not in (manifest.get("datasets") or {}):
-        sys.exit(f"{dataset_id} is not in datasets.yaml")
-    thumb_cfg = manifest["datasets"][dataset_id].get("thumbnail") or {}
+    thumb_cfg = thumbnail_config(load_manifest(), dataset_id)
     style_id = style or thumb_cfg.get("style")
     zoom = zoom if zoom is not None else thumb_cfg.get("zoom")
     rank = rank if rank is not None else thumb_cfg.get("rank", 0)

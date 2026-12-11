@@ -27,7 +27,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-from common import CATALOG, load_manifest, published_collections  # noqa: E402
+from common import CATALOG, is_background, load_manifest, published_collections  # noqa: E402
 import thumbnail  # noqa: E402
 
 try:
@@ -99,7 +99,8 @@ for dataset_id, collection_path in built.items():
             f"{thumb_asset.get('roles')!r} missing 'thumbnail'",
         )
 
-    spec = (MANIFEST.get("datasets") or {}).get(dataset_id) or {}
+    spec = (MANIFEST.get("background") if is_background(dataset_id)
+            else (MANIFEST.get("datasets") or {}).get(dataset_id)) or {}
     manifest_style = (spec.get("thumbnail") or {}).get("style")
     if manifest_style:
         check(

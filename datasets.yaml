@@ -29,6 +29,12 @@ processor:
   url: https://fieldsofthe.world
   roles: [processor]
 
+# Background collections (#62), one per source dataset with chips, <dataset>_background:
+# their recipes follow the committed selections (tools/background.py recipes), so they
+# are not listed here. Every one of them takes this thumbnail framing.
+background:
+  thumbnail: {style: background, zoom: 11, rank: 0}
+
 datasets:
   be_wal_2022:
     thumbnail: {style: outline, zoom: 13, rank: 0}

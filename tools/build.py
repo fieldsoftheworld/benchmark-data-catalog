@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Thin wrapper around ``ftwd run datasets/<id>.yaml``, with a pin check.
 
-Every recipe lives at ``datasets/<id>.yaml`` and is an ftwd config file; this
+Every recipe lives at ``datasets/<id>.yaml`` (a background collection's at
+``datasets/background/<source>/<id>.yaml``) and is an ftwd config file; this
 script does not interpret it, it only picks the file, checks the installed
 ftwd matches the one this repo is pinned to, and streams ``ftwd run``'s
 output straight through. The four invocations from spec Sec.5:
@@ -28,7 +29,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import ROOT, STAGING, ftwd_pin, installed_ftwd, load_manifest, pin_matches  # noqa: E402
+from common import (  # noqa: E402
+    ROOT,
+    STAGING,
+    ftwd_pin,
+    installed_ftwd,
+    is_background,
+    load_manifest,
+    pin_matches,
+    recipe_path,
+)
 
 
 def command(
@@ -62,7 +72,7 @@ def command(
             f"ftwd console script not found at {ftwd}; is ftw-dataset-tools "
             "installed in this interpreter's environment? (run via uv run / .venv)"
         )
-    argv = [str(ftwd), "run", f"datasets/{dataset_id}.yaml"]
+    argv = [str(ftwd), "run", str(recipe_path(dataset_id).relative_to(ROOT))]
     if only is not None:
         argv += ["--only", only]
     if from_ is not None:
@@ -86,19 +96,20 @@ def _check_recipe(dataset_id: str) -> dict:
     """
     import yaml
 
-    recipe_path = ROOT / "datasets" / f"{dataset_id}.yaml"
-    if not recipe_path.is_file():
+    path = recipe_path(dataset_id)
+    where = path.relative_to(ROOT)
+    if not path.is_file():
         sys.exit(
-            f"no such dataset: {dataset_id!r} (no datasets/{dataset_id}.yaml); "
-            "see datasets.yaml for the published set"
+            f"no such dataset: {dataset_id!r} (no {where}); see datasets.yaml for the "
+            "published set, and tools/background.py recipes for background collections"
         )
-    recipe = yaml.safe_load(recipe_path.read_text())
+    recipe = yaml.safe_load(path.read_text())
     name = recipe.get("name")
     if name != dataset_id:
-        sys.exit(
-            f"datasets/{dataset_id}.yaml declares name: {name!r}, expected {dataset_id!r}"
-        )
-    if dataset_id not in load_manifest()["datasets"]:
+        sys.exit(f"{where} declares name: {name!r}, expected {dataset_id!r}")
+    # A background collection is published when its recipe is committed: the recipes
+    # follow the committed selections (tools/background.py recipes), not datasets.yaml.
+    if not is_background(dataset_id) and dataset_id not in load_manifest()["datasets"]:
         sys.exit(f"{dataset_id!r} is not in datasets.yaml's published set")
     return recipe
 

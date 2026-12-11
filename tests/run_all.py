@@ -35,6 +35,7 @@ TESTS = [
     "test_merge_es_2025.py",
     "test_label_extent.py",
     "test_background.py",
+    "test_background_collection.py",
     "test_catalog_stats.py",
     "test_chips_table.py",
     "test_chips_tiles.py",

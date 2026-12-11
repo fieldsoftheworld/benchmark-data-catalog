@@ -25,7 +25,12 @@ built from `catalog.public_base` / `catalog.human_base` in `datasets.yaml`.
 
 Recipes live in `datasets/<id>.yaml` and are ftwd config files. `datasets.yaml`
 names the official set. Edit those and the tools, never the generated files
-under `catalog/<source>/<id>/`.
+under `catalog/<source>/<id>/`. Background collections (#62) are the exception:
+`tools/background.py recipes <source>` writes their recipes,
+`datasets/background/<source>/<dataset>_background.yaml`, from the field recipe and the
+committed `selection.csv`, and they are published in `catalog/background/<id>/`. Don't
+edit those recipes; change the selection or the tool and rerun it (README,
+"Background collections").
 
 Run the gates before every commit:
 
