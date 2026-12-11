@@ -58,7 +58,6 @@ from common import (  # noqa: E402
     PUBLIC_BASE,
     ROOT,
     STAGING,
-    background_recipes,
     canonicalize_portolan_schema,
     dataset_relpath,
     is_background,
