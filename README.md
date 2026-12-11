@@ -415,7 +415,7 @@ them, rerun it (`tests/test_background_collection.py` checks they match). The bu
 `work/background/<source>/selection.parquet`, which `select` writes.
 
     uv run python tools/background.py recipes at       # after every change to selection.csv
-    uv run python tools/build.py at_2022_background --through download_images   # each collection
+    uv run python tools/build.py at_2022_background --through download_images   # each; after a finalize, --from reproject
     uv run python tools/background.py finalize at      # after the last ftwd run (--dry-run to list)
     uv run python tools/build.py at_2022_background --only docs                 # each collection
     uv run python tools/background.py verify at        # staged chips == selection, masks all 0
@@ -425,8 +425,9 @@ them, rerun it (`tests/test_background_collection.py` checks they match). The bu
 
 `finalize` deletes from staging what must not be uploaded: the chips of cells the selection
 no longer has (a build made before the review still has them) and the files outside `chips/`
-that the collection doesn't list (copies of the source register and the grid). A rerun of
-ftwd's earlier stages rebuilds those files, so finalize again. The docs stage runs after
+that the collection doesn't list (copies of the source register and the grid). A rebuild
+after it starts from the reproject stage (`--from reproject`), which writes those files again,
+so finalize again. The docs stage runs after
 finalize, since it counts the chips on disk; a background collection's docs don't need the
 deleted fields file. `verify` checks that every selected chip is staged with its item and no
 other, that every label mask is all 0, and that the README counts the chips staged now.
