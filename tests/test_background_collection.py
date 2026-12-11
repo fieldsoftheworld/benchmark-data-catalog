@@ -513,8 +513,14 @@ with tempfile.TemporaryDirectory() as tmp_name:
     check(line.startswith("- One visual review leaves a small share of chips with a field-like plot: "
                           "a second review of every chip of `zz` and `yy` found 2 of 100 (2.0%)")
           and "The other sources were reviewed once." in line, line)
+    for name in ("zz", "yy"):
+        (root / "datasets" / "background" / name / "exclude.csv").write_text("id,year,reason\n")
+    check(catalogize._second_review_line(root) == "",
+          "nothing found yet (exclusions not committed): no line rather than 0 of N")
     (root / "datasets" / "background" / "second_review.yaml").unlink()
     check(catalogize._second_review_line(root) == "", "no record, no line")
+    check(thumbnail.render_background(some_id, staging=root, catalog=root)
+          is thumbnail.NOT_BUILT, "a collection not built yet is skipped, not failed")
 
 # llms.txt, square READMEs and the agent guide's field collection link
 check(catalogize._subcatalog_readme(f"background/{some_id}", "T", "33TUN", 2, manifest=manifest)

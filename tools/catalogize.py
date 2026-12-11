@@ -2272,7 +2272,7 @@ def _second_review_line(root: Path = ROOT) -> str:
     second review measured it on the sources it covered."""
     reviewed, found = second_review(root)
     n, total = sum(found.values()), sum(reviewed.values())
-    if not total:
+    if not total or not n:  # the exclusions it found aren't committed yet
         return ""
     names = [f"`{s}`" for s in reviewed]
     sources = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]

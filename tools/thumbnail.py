@@ -329,6 +329,8 @@ def render(
 
 #: Columns and rows of a background collection's thumbnail: a 3:2 grid of chip previews.
 GRID = (3, 2)
+#: What ``render_background`` returns for a collection not built yet: a skip, not a failure.
+NOT_BUILT = Path()
 BACKGROUND_THUMBNAIL_DESCRIPTION = (
     "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal "
     "and ocean chips in turn."
@@ -393,12 +395,16 @@ def preview_grid(paths: list[Path], size: int = DEFAULT_SIZE) -> Image.Image:
 
 def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Path = STAGING,
                       catalog: Path = CATALOG) -> Path | None:
-    """Write a background collection's thumbnail: a grid of its chips' Q3 previews."""
+    """Write a background collection's thumbnail: a grid of its chips' Q3 previews.
+
+    Returns its path, ``NOT_BUILT`` for a collection not built yet, or None when no
+    selected chip has a Q3 preview (a failure).
+    """
     cdir = dataset_dir(dataset_id, catalog=catalog)
     collection_path = cdir / "collection.json"
     if not collection_path.exists():
         print(f"{dataset_id}: not built yet ({collection_path} missing), skipping")
-        return None
+        return NOT_BUILT
     paths = pick_previews(_chip_previews(staging / dataset_id), GRID[0] * GRID[1])
     if not paths:
         print(f"error  {dataset_id}: no selected chip has a Q3 preview; build its imagery first")
@@ -430,7 +436,7 @@ def main() -> int:
     for dataset_id in args.datasets:
         if is_background(dataset_id) and not args.style:  # chip previews, not a map
             thumbnail_config(load_manifest(), dataset_id)
-            failed += render_background(dataset_id, size=args.size) is None
+            failed += render_background(dataset_id, size=args.size) is None  # NOT_BUILT isn't
             continue
         render(dataset_id, style=args.style, zoom=args.zoom, rank=args.rank, port=args.port, size=args.size)
     return 1 if failed else 0
