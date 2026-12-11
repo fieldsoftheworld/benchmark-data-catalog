@@ -1,0 +1,1012 @@
+{
+  "type": "Collection",
+  "id": "si_2024_background",
+  "stac_version": "1.1.0",
+  "description": "Background chips of Slovenia \u2014 2024: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2024 quarterly mosaics and all-zero label masks.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "license",
+      "href": "https://rkg.gov.si/vstop/",
+      "title": "Public data, no use restrictions, cite the source (Javno dostopni podatki, ni omejitve uporabe, citiranje vira obvezno)"
+    },
+    {
+      "rel": "via",
+      "href": "https://source.coop/ftw/harmonized-field-data/si",
+      "type": "text/html",
+      "title": "Slovenia Crop Fields"
+    },
+    {
+      "rel": "derived_from",
+      "href": "https://source.coop/nlebovits/gaul-l2-admin",
+      "type": "text/html",
+      "title": "FAO Global Administrative Unit Layers (GAUL) 2024, CC-BY-4.0 (source of the ftw:admin* properties)"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TUL/catalog.json",
+      "type": "application/json",
+      "title": "33TUL"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TUM/catalog.json",
+      "type": "application/json",
+      "title": "33TUM"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TVL/catalog.json",
+      "type": "application/json",
+      "title": "33TVL"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TVM/catalog.json",
+      "type": "application/json",
+      "title": "33TVM"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TWL/catalog.json",
+      "type": "application/json",
+      "title": "33TWL"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/33TWM/catalog.json",
+      "type": "application/json",
+      "title": "33TWM"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "llms",
+      "href": "./llms.txt",
+      "type": "text/plain",
+      "title": "llms.txt"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "pmtiles:layers": [
+        "chips"
+      ]
+    }
+  ],
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/version/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "item_assets": {
+    "instance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Instance segmentation mask"
+    },
+    "semantic_2class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Binary semantic mask (field/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        }
+      ]
+    },
+    "semantic_3class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "3-class semantic mask (field/boundary/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        },
+        {
+          "value": 2,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "Field boundary line",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_boundary_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_distance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE normalized distance-to-boundary map"
+    },
+    "q1_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q1 quarterly mosaic imagery"
+    },
+    "q2_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q2 quarterly mosaic imagery"
+    },
+    "q3_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q3 quarterly mosaic imagery"
+    },
+    "q4_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q4 quarterly mosaic imagery"
+    },
+    "thumbnail": {
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Chip preview"
+    }
+  },
+  "renders": {
+    "semantic_2class_mask": {
+      "title": "Fields (binary mask)",
+      "assets": [
+        "semantic_2class_mask"
+      ],
+      "nodata": 0
+    },
+    "semantic_3class_mask": {
+      "title": "Fields and boundaries (3-class mask)",
+      "assets": [
+        "semantic_3class_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_boundary_mask": {
+      "title": "DECODE field boundaries",
+      "assets": [
+        "decode_boundary_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_distance_mask": {
+      "title": "DECODE distance to boundary",
+      "assets": [
+        "decode_distance_mask"
+      ],
+      "rescale": [
+        [
+          0,
+          1
+        ]
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    },
+    "instance_mask": {
+      "title": "Field instances",
+      "assets": [
+        "instance_mask"
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    }
+  },
+  "updated": "2026-12-11T23:26:24Z",
+  "version": "2.0.0-alpha.1",
+  "ftw:chip_size_km": 2.0,
+  "ftw:mask_types": [
+    "instance",
+    "semantic_2_class",
+    "semantic_3_class",
+    "decode_boundary",
+    "decode_distance"
+  ],
+  "ftw:mask_resolution_m": 2.5,
+  "ftw:presence_only": false,
+  "ftw:min_coverage_pct": 0,
+  "ftw:background": true,
+  "ftw:nodata_max": 100.0,
+  "ftw:config": {
+    "ftwd_version": "0.1.0",
+    "ftwd_git_commit": "86c96352973f25fe5c70adb679770b19e200ff0f",
+    "config_schema_version": 1,
+    "generated_at": "2026-12-11T08:32:16.730733+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/si/year=2024/si-2024.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/si/collection.json",
+      "sha256": "da4920840c145f113ba9ca441d49c46aed96f70349050fe16ce0b1bf48b83c61",
+      "size": 250283960,
+      "fetched_at": null
+    },
+    "config": {
+      "fields_file": "https://data.source.coop/ftw/harmonized-field-data/si/year=2024/si-2024.parquet",
+      "output_dir": "staging/si_2024_background",
+      "name": "si_2024_background",
+      "year": 2024,
+      "skip_reproject": false,
+      "source_via": "https://data.source.coop/ftw/harmonized-field-data/si/collection.json",
+      "source_title": "Slovenia Crop Fields",
+      "stages": {
+        "chips": {
+          "min_coverage": 0,
+          "drop_border_chips": false,
+          "border_gap_chips": 2,
+          "min_chip_area": 99.5,
+          "km_size": 2.0,
+          "grid_file": null,
+          "grid_source": null,
+          "crop_stats": true,
+          "land_cover": false,
+          "admin_names": true,
+          "field_embeddings": false,
+          "coverage_batch_size": 2000,
+          "background_cells": "../../../work/background/si/selection.parquet"
+        },
+        "scale": {
+          "percent": 100.0,
+          "min_blocks_per_square": 1
+        },
+        "masks": {
+          "mask_types": [
+            "instance",
+            "semantic_2_class",
+            "semantic_3_class",
+            "decode_boundary",
+            "decode_distance"
+          ],
+          "resolution": 2.5,
+          "workers": 16,
+          "presence_only": false,
+          "class_filter": "../../filters/slovenia_filter.yaml",
+          "skip_existing": true,
+          "crop_column": null,
+          "utm": true,
+          "field_vectors": false,
+          "drop_hidden_fields": true,
+          "hidden_field_share": 0.95
+        },
+        "select_images": {
+          "enabled": true,
+          "imagery_mode": "mosaics",
+          "cloud_cover_chip": 2.0,
+          "nodata_max": 100.0,
+          "buffer_days": 14,
+          "num_buffer_expansions": 3,
+          "buffer_expansion_size": 14,
+          "search_backend": "parquet",
+          "workers": null
+        },
+        "download_images": {
+          "enabled": true,
+          "bands": [
+            "red",
+            "green",
+            "blue",
+            "nir"
+          ],
+          "resolution": 10.0,
+          "workers": 16,
+          "resume": true,
+          "mode": "clip"
+        },
+        "stac": {
+          "checksums": false,
+          "crop_calendar": true
+        },
+        "fetch": {
+          "cache_dir": "~/.cache/ftwd/sources",
+          "refresh": false
+        },
+        "docs": {
+          "pmtiles": "auto",
+          "readme": true,
+          "agents": true
+        }
+      },
+      "metadata": {
+        "title": "Slovenia \u2014 2024, background chips",
+        "description": "Background chips of Slovenia \u2014 2024: grid cells of the region (and a 2 km sea band) where no register of the source has a field, after its class filter, in any year, with the 2024 quarterly mosaics and all-zero label masks.",
+        "license": "other",
+        "license_url": "https://rkg.gov.si/vstop/",
+        "version": "2.0.0-alpha.1",
+        "attribution": "Ministry of Agriculture, Forestry and Food (Ministrstvo za kmetijstvo, gozdarstvo in prehrano)",
+        "keywords": [
+          "field-boundaries",
+          "benchmark",
+          "si",
+          "2024",
+          "background"
+        ],
+        "providers": [
+          {
+            "name": "Ministry of Agriculture, Forestry and Food (Ministrstvo za kmetijstvo, gozdarstvo in prehrano)",
+            "roles": [
+              "producer",
+              "licensor"
+            ],
+            "url": "https://www.gov.si/drzavni-organi/ministrstva/ministrstvo-za-kmetijstvo-gozdarstvo-in-prehrano/"
+          },
+          {
+            "name": "Fields of the World",
+            "roles": [
+              "processor"
+            ],
+            "url": "https://fieldsofthe.world"
+          }
+        ]
+      },
+      "class_filter": {
+        "column": "crop:code",
+        "include": [
+          "001",
+          "002",
+          "003",
+          "004",
+          "005",
+          "006",
+          "007",
+          "008",
+          "009",
+          "010",
+          "011",
+          "012",
+          "013",
+          "014",
+          "017",
+          "019",
+          "020",
+          "021",
+          "022",
+          "023",
+          "024",
+          "025",
+          "027",
+          "028",
+          "030",
+          "031",
+          "033",
+          "034",
+          "035",
+          "036",
+          "037",
+          "038",
+          "049",
+          "054",
+          "055",
+          "057",
+          "058",
+          "101",
+          "102",
+          "103",
+          "104",
+          "105",
+          "106",
+          "107",
+          "108",
+          "109",
+          "110",
+          "111",
+          "112",
+          "113",
+          "114",
+          "116",
+          "129",
+          "200",
+          "206",
+          "207",
+          "208",
+          "210",
+          "211",
+          "220",
+          "221",
+          "222",
+          "223",
+          "395",
+          "396",
+          "397",
+          "398",
+          "399",
+          "400",
+          "401",
+          "402",
+          "403",
+          "404",
+          "405",
+          "409",
+          "410",
+          "651",
+          "703",
+          "723",
+          "733",
+          "734",
+          "737",
+          "738",
+          "801",
+          "802",
+          "803",
+          "804",
+          "807",
+          "808",
+          "809",
+          "810",
+          "811",
+          "812",
+          "814",
+          "821",
+          "825",
+          "831",
+          "833",
+          "835",
+          "900",
+          "029",
+          "100",
+          "611",
+          "612",
+          "613",
+          "614",
+          "615",
+          "616",
+          "618",
+          "619",
+          "621",
+          "622",
+          "623",
+          "624",
+          "625",
+          "626",
+          "631",
+          "632",
+          "633",
+          "634",
+          "635",
+          "642",
+          "643",
+          "644",
+          "646",
+          "647",
+          "648",
+          "649",
+          "652",
+          "653",
+          "654",
+          "655",
+          "656",
+          "657",
+          "658",
+          "659",
+          "660",
+          "661",
+          "662",
+          "671",
+          "674",
+          "675",
+          "676",
+          "677",
+          "678",
+          "680",
+          "681",
+          "682",
+          "698",
+          "699",
+          "702",
+          "704",
+          "705",
+          "706",
+          "707",
+          "720",
+          "721",
+          "800",
+          "201",
+          "203",
+          "204"
+        ],
+        "exclude": [
+          "000",
+          "026",
+          "052",
+          "053",
+          "056",
+          "060",
+          "061",
+          "062",
+          "063",
+          "115",
+          "202",
+          "219",
+          "333",
+          "444",
+          "701",
+          "710",
+          "722",
+          "735",
+          "736",
+          "777",
+          "778",
+          "901",
+          ""
+        ],
+        "source": "../../filters/slovenia_filter.yaml",
+        "column_aliases": [
+          "crop_type_class",
+          "crop_code"
+        ]
+      }
+    }
+  },
+  "title": "Slovenia \u2014 2024, background chips",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          13.519341545300477,
+          45.47742539709934,
+          15.416783186322675,
+          46.503141879340006
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2024-01-01T00:00:00Z",
+          "2024-12-31T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "license": "other",
+  "keywords": [
+    "field-boundaries",
+    "benchmark",
+    "si",
+    "2024",
+    "background"
+  ],
+  "providers": [
+    {
+      "name": "Ministry of Agriculture, Forestry and Food (Ministrstvo za kmetijstvo, gozdarstvo in prehrano)",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.gov.si/drzavni-organi/ministrstva/ministrstvo-za-kmetijstvo-gozdarstvo-in-prehrano/"
+    },
+    {
+      "name": "Fields of the World",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://fieldsofthe.world"
+    },
+    {
+      "name": "Source Cooperative",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop"
+    }
+  ],
+  "assets": {
+    "chips": {
+      "href": "./si_2024_background_chips.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "Chip definitions",
+      "file:size": 10474,
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "hcat_dominant_code",
+          "type": "bigint",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_name_en",
+          "type": "varchar",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_pct",
+          "type": "double",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_top",
+          "type": "struct",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin_nearest_km",
+          "type": "double",
+          "description": "for a chip that touches no GAUL unit (at sea), the distance in km from its centre to the unit its admin names come from, the nearest one; empty for every other chip"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        }
+      ],
+      "table:row_count": 38,
+      "roles": [
+        "data"
+      ],
+      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
+    },
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "STAC items in GeoParquet format (collection mirror)",
+      "file:size": 170453,
+      "table:columns": [
+        {
+          "name": "type",
+          "type": "varchar",
+          "description": "STAC object type; always \"Feature\" for an item."
+        },
+        {
+          "name": "stac_version",
+          "type": "varchar",
+          "description": "The STAC specification version this item conforms to."
+        },
+        {
+          "name": "stac_extensions",
+          "type": "varchar[]",
+          "description": "Schema URIs of the STAC extensions and the Portolan profile this item declares."
+        },
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
+        },
+        {
+          "name": "links",
+          "type": "struct",
+          "description": "This item's STAC links (root, parent, collection and related items)."
+        },
+        {
+          "name": "assets",
+          "type": "struct",
+          "description": "This item's STAC assets (imagery and label masks), keyed by asset name."
+        },
+        {
+          "name": "collection",
+          "type": "varchar",
+          "description": "Id of the STAC collection this item belongs to."
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp with time zone",
+          "description": "The item's nominal date/time (STAC common metadata)."
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp with time zone",
+          "description": "Start of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "end_datetime",
+          "type": "timestamp with time zone",
+          "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "ftw:calendar_year",
+          "type": "bigint",
+          "description": "calendar year of the crop cycle the chip documents"
+        },
+        {
+          "name": "ftw:field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "ftw:admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "ftw:admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin_nearest_km",
+          "type": "double",
+          "description": "for a chip that touches no GAUL unit (at sea), the distance in km from its centre to the unit its admin names come from, the nearest one; empty for every other chip"
+        },
+        {
+          "name": "ftw:background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "ftw:source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "ftw:background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "renders",
+          "type": "struct",
+          "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
+        },
+        {
+          "name": "portolan:render_order",
+          "type": "varchar[]",
+          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
+        },
+        {
+          "name": "ftw:summer_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' start of season, day of year"
+        },
+        {
+          "name": "ftw:summer_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:winter_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
+        },
+        {
+          "name": "ftw:winter_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        },
+        {
+          "name": "ftw:nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the quarter's mosaic has no data for"
+        },
+        {
+          "name": "ftw:mosaic_tile",
+          "type": "varchar",
+          "description": "quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)"
+        },
+        {
+          "name": "ftw:season",
+          "type": "varchar",
+          "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        }
+      ],
+      "table:row_count": 190,
+      "roles": [
+        "collection-mirror"
+      ],
+      "description": "Every chip's STAC item, mirrored into one GeoParquet file (STAC-GeoParquet) so the collection can be queried without walking the catalog tree."
+    },
+    "chips_tiles": {
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 21132,
+      "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
+    },
+    "style-background": {
+      "href": "./styles/background.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Chips by where they lie",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 920,
+      "description": "MapLibre style: background chips coloured by where they lie (land, coastal or ocean).",
+      "file:checksum": "12206ced8992120fece155a3aebcd8a675c533bbcebd4e4f7c6db97f563ff295c34c"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.webp",
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Slovenia \u2014 2024, background chips \u2014 chip previews (Q3)",
+      "description": "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal and ocean chips in turn and the clearest first.",
+      "file:size": 28500,
+      "file:checksum": "122016e2120da13eee074b351167145d6bd0791a70894e9f93142e1c2b69f96ed599"
+    }
+  }
+}

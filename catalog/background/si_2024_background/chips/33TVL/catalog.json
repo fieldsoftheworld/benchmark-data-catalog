@@ -1,0 +1,545 @@
+{
+  "type": "Catalog",
+  "id": "33TVL",
+  "stac_version": "1.1.0",
+  "description": "Chips in MGRS 100 km square 33TVL",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0692_2024/ftw-33TVL0692_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0692_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0894_2024/ftw-33TVL0894_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0894_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1090_2024/ftw-33TVL1090_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1090_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1490_2024/ftw-33TVL1490_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1490_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1688_2024/ftw-33TVL1688_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1688_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4284_2024/ftw-33TVL4284_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4284_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4482_2024/ftw-33TVL4482_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4482_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4854_2024/ftw-33TVL4854_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4854_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL5886_2024/ftw-33TVL5886_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL5886_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7648_2024/ftw-33TVL7648_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7648_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7652_2024/ftw-33TVL7652_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7652_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7846_2024/ftw-33TVL7846_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7846_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8042_2024/ftw-33TVL8042_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8042_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8046_2024/ftw-33TVL8046_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8046_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8464_2024/ftw-33TVL8464_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8464_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9856_2024/ftw-33TVL9856_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9856_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9860_2024/ftw-33TVL9860_2024.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9860_2024"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0692_2024/ftw-33TVL0692_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0692_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0692_2024/ftw-33TVL0692_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0692_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0692_2024/ftw-33TVL0692_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0692_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0692_2024/ftw-33TVL0692_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0692_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0894_2024/ftw-33TVL0894_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0894_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0894_2024/ftw-33TVL0894_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0894_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0894_2024/ftw-33TVL0894_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0894_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL0894_2024/ftw-33TVL0894_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL0894_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1090_2024/ftw-33TVL1090_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1090_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1090_2024/ftw-33TVL1090_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1090_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1090_2024/ftw-33TVL1090_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1090_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1090_2024/ftw-33TVL1090_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1090_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1490_2024/ftw-33TVL1490_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1490_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1490_2024/ftw-33TVL1490_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1490_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1490_2024/ftw-33TVL1490_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1490_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1490_2024/ftw-33TVL1490_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1490_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1688_2024/ftw-33TVL1688_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1688_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1688_2024/ftw-33TVL1688_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1688_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1688_2024/ftw-33TVL1688_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1688_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL1688_2024/ftw-33TVL1688_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL1688_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4284_2024/ftw-33TVL4284_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4284_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4284_2024/ftw-33TVL4284_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4284_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4284_2024/ftw-33TVL4284_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4284_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4284_2024/ftw-33TVL4284_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4284_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4482_2024/ftw-33TVL4482_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4482_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4482_2024/ftw-33TVL4482_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4482_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4482_2024/ftw-33TVL4482_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4482_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4482_2024/ftw-33TVL4482_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4482_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4854_2024/ftw-33TVL4854_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4854_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4854_2024/ftw-33TVL4854_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4854_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4854_2024/ftw-33TVL4854_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4854_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL4854_2024/ftw-33TVL4854_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL4854_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL5886_2024/ftw-33TVL5886_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL5886_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL5886_2024/ftw-33TVL5886_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL5886_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL5886_2024/ftw-33TVL5886_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL5886_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL5886_2024/ftw-33TVL5886_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL5886_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7648_2024/ftw-33TVL7648_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7648_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7648_2024/ftw-33TVL7648_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7648_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7648_2024/ftw-33TVL7648_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7648_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7648_2024/ftw-33TVL7648_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7648_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7652_2024/ftw-33TVL7652_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7652_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7652_2024/ftw-33TVL7652_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7652_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7652_2024/ftw-33TVL7652_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7652_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7652_2024/ftw-33TVL7652_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7652_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7846_2024/ftw-33TVL7846_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7846_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7846_2024/ftw-33TVL7846_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7846_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7846_2024/ftw-33TVL7846_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7846_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL7846_2024/ftw-33TVL7846_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL7846_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8042_2024/ftw-33TVL8042_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8042_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8042_2024/ftw-33TVL8042_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8042_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8042_2024/ftw-33TVL8042_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8042_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8042_2024/ftw-33TVL8042_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8042_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8046_2024/ftw-33TVL8046_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8046_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8046_2024/ftw-33TVL8046_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8046_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8046_2024/ftw-33TVL8046_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8046_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8046_2024/ftw-33TVL8046_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8046_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8464_2024/ftw-33TVL8464_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8464_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8464_2024/ftw-33TVL8464_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8464_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8464_2024/ftw-33TVL8464_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8464_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL8464_2024/ftw-33TVL8464_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL8464_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9856_2024/ftw-33TVL9856_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9856_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9856_2024/ftw-33TVL9856_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9856_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9856_2024/ftw-33TVL9856_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9856_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9856_2024/ftw-33TVL9856_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9856_2024_q4_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9860_2024/ftw-33TVL9860_2024_q1_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9860_2024_q1_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9860_2024/ftw-33TVL9860_2024_q2_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9860_2024_q2_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9860_2024/ftw-33TVL9860_2024_q3_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9860_2024_q3_s2"
+    },
+    {
+      "rel": "item",
+      "href": "./ftw-33TVL9860_2024/ftw-33TVL9860_2024_q4_s2.json",
+      "type": "application/geo+json",
+      "title": "ftw-33TVL9860_2024_q4_s2"
+    },
+    {
+      "rel": "parent",
+      "href": "../../collection.json",
+      "type": "application/json",
+      "title": "Slovenia \u2014 2024, background chips"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Square README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Square agent guide"
+    }
+  ],
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
+  "title": "33TVL"
+}

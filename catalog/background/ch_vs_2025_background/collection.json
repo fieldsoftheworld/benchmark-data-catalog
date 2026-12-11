@@ -1,0 +1,1109 @@
+{
+  "type": "Collection",
+  "id": "ch_vs_2025_background",
+  "stac_version": "1.1.0",
+  "description": "Background chips of Switzerland, Valais \u2014 2025: grid cells of the region where no register of the source has a field, after its class filter, in any year, with the 2025 quarterly mosaics and all-zero label masks.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "via",
+      "href": "https://source.coop/ftw/harmonized-field-data/ch",
+      "type": "text/html",
+      "title": "Field boundaries for Switzerland"
+    },
+    {
+      "rel": "derived_from",
+      "href": "https://source.coop/nlebovits/gaul-l2-admin",
+      "type": "text/html",
+      "title": "FAO Global Administrative Unit Layers (GAUL) 2024, CC-BY-4.0 (source of the ftw:admin* properties)"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/32TLR/catalog.json",
+      "type": "application/json",
+      "title": "32TLR"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/32TLS/catalog.json",
+      "type": "application/json",
+      "title": "32TLS"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/32TMR/catalog.json",
+      "type": "application/json",
+      "title": "32TMR"
+    },
+    {
+      "rel": "child",
+      "href": "./chips/32TMS/catalog.json",
+      "type": "application/json",
+      "title": "32TMS"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "llms",
+      "href": "./llms.txt",
+      "type": "text/plain",
+      "title": "llms.txt"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "pmtiles:layers": [
+        "chips"
+      ]
+    }
+  ],
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/classification/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/render/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/version/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
+  ],
+  "item_assets": {
+    "instance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Instance segmentation mask"
+    },
+    "semantic_2class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Binary semantic mask (field/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        }
+      ]
+    },
+    "semantic_3class_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "3-class semantic mask (field/boundary/background)",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field"
+        },
+        {
+          "value": 1,
+          "name": "field",
+          "title": "Field",
+          "description": "Field polygon interior",
+          "color_hint": "009E73"
+        },
+        {
+          "value": 2,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "Field boundary line",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_boundary_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        }
+      ]
+    },
+    "decode_distance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE normalized distance-to-boundary map"
+    },
+    "q1_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q1 quarterly mosaic imagery"
+    },
+    "q2_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q2 quarterly mosaic imagery"
+    },
+    "q3_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q3 quarterly mosaic imagery"
+    },
+    "q4_image": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "data"
+      ],
+      "title": "Q4 quarterly mosaic imagery"
+    },
+    "thumbnail": {
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Chip preview"
+    }
+  },
+  "renders": {
+    "semantic_2class_mask": {
+      "title": "Fields (binary mask)",
+      "assets": [
+        "semantic_2class_mask"
+      ],
+      "nodata": 0
+    },
+    "semantic_3class_mask": {
+      "title": "Fields and boundaries (3-class mask)",
+      "assets": [
+        "semantic_3class_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_boundary_mask": {
+      "title": "DECODE field boundaries",
+      "assets": [
+        "decode_boundary_mask"
+      ],
+      "nodata": 0
+    },
+    "decode_distance_mask": {
+      "title": "DECODE distance to boundary",
+      "assets": [
+        "decode_distance_mask"
+      ],
+      "rescale": [
+        [
+          0,
+          1
+        ]
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    },
+    "instance_mask": {
+      "title": "Field instances",
+      "assets": [
+        "instance_mask"
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
+    }
+  },
+  "updated": "2026-12-11T23:00:33Z",
+  "version": "2.0.0-alpha.1",
+  "ftw:chip_size_km": 2.0,
+  "ftw:mask_types": [
+    "instance",
+    "semantic_2_class",
+    "semantic_3_class",
+    "decode_boundary",
+    "decode_distance"
+  ],
+  "ftw:mask_resolution_m": 2.5,
+  "ftw:presence_only": false,
+  "ftw:min_coverage_pct": 0,
+  "ftw:background": true,
+  "ftw:nodata_max": 100.0,
+  "ftw:config": {
+    "ftwd_version": "0.1.0",
+    "ftwd_git_commit": "86c96352973f25fe5c70adb679770b19e200ff0f",
+    "config_schema_version": 1,
+    "generated_at": "2026-12-11T08:36:32.781706+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/ch/year=2025/ch_vs-2025.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/ch/collection.json",
+      "sha256": "bcf3615920dcc4cf826617d052e9696b94e26d7250da096d2614249a14615a2f",
+      "size": 41255481,
+      "fetched_at": null
+    },
+    "config": {
+      "fields_file": "https://data.source.coop/ftw/harmonized-field-data/ch/year=2025/ch_vs-2025.parquet",
+      "output_dir": "staging/ch_vs_2025_background",
+      "name": "ch_vs_2025_background",
+      "year": 2025,
+      "skip_reproject": false,
+      "source_via": "https://data.source.coop/ftw/harmonized-field-data/ch/collection.json",
+      "source_title": "Field boundaries for Switzerland",
+      "stages": {
+        "chips": {
+          "min_coverage": 0,
+          "drop_border_chips": false,
+          "border_gap_chips": 2,
+          "min_chip_area": 99.5,
+          "km_size": 2.0,
+          "grid_file": null,
+          "grid_source": null,
+          "crop_stats": true,
+          "land_cover": false,
+          "admin_names": true,
+          "field_embeddings": false,
+          "coverage_batch_size": 2000,
+          "background_cells": "../../../work/background/ch/selection.parquet"
+        },
+        "scale": {
+          "percent": 100.0,
+          "min_blocks_per_square": 1
+        },
+        "masks": {
+          "mask_types": [
+            "instance",
+            "semantic_2_class",
+            "semantic_3_class",
+            "decode_boundary",
+            "decode_distance"
+          ],
+          "resolution": 2.5,
+          "workers": 16,
+          "presence_only": false,
+          "class_filter": "../../filters/switzerland_filter.yaml",
+          "skip_existing": true,
+          "crop_column": null,
+          "utm": true,
+          "field_vectors": false,
+          "drop_hidden_fields": true,
+          "hidden_field_share": 0.95
+        },
+        "select_images": {
+          "enabled": true,
+          "imagery_mode": "mosaics",
+          "cloud_cover_chip": 2.0,
+          "nodata_max": 100.0,
+          "buffer_days": 14,
+          "num_buffer_expansions": 3,
+          "buffer_expansion_size": 14,
+          "search_backend": "parquet",
+          "workers": null
+        },
+        "download_images": {
+          "enabled": true,
+          "bands": [
+            "red",
+            "green",
+            "blue",
+            "nir"
+          ],
+          "resolution": 10.0,
+          "workers": 16,
+          "resume": true,
+          "mode": "clip"
+        },
+        "stac": {
+          "checksums": false,
+          "crop_calendar": true
+        },
+        "fetch": {
+          "cache_dir": "~/.cache/ftwd/sources",
+          "refresh": false
+        },
+        "docs": {
+          "pmtiles": "auto",
+          "readme": true,
+          "agents": true
+        }
+      },
+      "metadata": {
+        "title": "Switzerland, Valais \u2014 2025, background chips",
+        "description": "Background chips of Switzerland, Valais \u2014 2025: grid cells of the region where no register of the source has a field, after its class filter, in any year, with the 2025 quarterly mosaics and all-zero label masks.",
+        "license": "CC-BY-4.0",
+        "license_url": null,
+        "version": "2.0.0-alpha.1",
+        "attribution": "Canton du Valais / Kanton Wallis \u2014 Landwirtschaftliche Nutzungsfl\u00e4chen, https://www.geodienste.ch/services/lwb_nutzungsflaechen",
+        "keywords": [
+          "field-boundaries",
+          "benchmark",
+          "ch_vs",
+          "2025",
+          "background"
+        ],
+        "providers": [
+          {
+            "name": "Kanton Valais, via geodienste.ch",
+            "roles": [
+              "producer",
+              "licensor"
+            ],
+            "url": "https://www.geodienste.ch/services/lwb_nutzungsflaechen"
+          },
+          {
+            "name": "Fields of the World",
+            "roles": [
+              "processor"
+            ],
+            "url": "https://fieldsofthe.world"
+          }
+        ]
+      },
+      "class_filter": {
+        "column": "crop:code",
+        "include": [
+          "Silo- und Gr\u00fcnmais",
+          "Winterweizen (ohne Futterweizen der Sortenliste swiss granum)",
+          "Wintergerste",
+          "Einj\u00e4hrige Freilandgem\u00fcse, ohne Konservengem\u00fcse",
+          "Winterraps zur Speise\u00f6lgewinnung",
+          "K\u00f6rnermais",
+          "Zuckerr\u00fcben",
+          "Kartoffeln",
+          "Futterweizen gem\u00e4ss Sortenliste swiss granum",
+          "Dinkel",
+          "Triticale",
+          "Sonnenblumen zur Speise\u00f6lgewinnung",
+          "Roggen",
+          "Hafer",
+          "Soja",
+          "Hausg\u00e4rten",
+          "Mehrj\u00e4hrige Gew\u00fcrz- und Medizinalpflanzen",
+          "Erbsen zur K\u00f6rnergewinnung (z.B. Eiweisserbsen)",
+          "Sommerweizen (ohne Futterweizen der Sortenliste swiss granum)",
+          "Sommergerste",
+          "Spargel",
+          "Pflanzkartoffeln (Vertragsanbau)",
+          "Einj\u00e4hrige Beeren (z.B. Erdbeeren)",
+          "Freiland-Konservengem\u00fcse",
+          "Bohnen und Wicken zur K\u00f6rnergewinnung (z.B. Ackerbohnen)",
+          "\u00dcbrige offene Ackerfl\u00e4che, beitragsberechtigt",
+          "Permakultur",
+          "Getreide siliert",
+          "\u00dcbrige offene Ackerfl\u00e4che, nicht beitragsberechtigt",
+          "Futterr\u00fcben",
+          "Einj\u00e4hrige Gew\u00fcrz- und Medizinalpflanzen",
+          "Mischungen von Bohnen, Wicken, Erbsen, Kichererbsen und Lupinen mit Getreide oder Leindotter, mindestens 30 % Anteil Leguminosen bei der Ernte (zur K\u00f6rnergewinnung)",
+          "Rhabarber",
+          "Lupinen",
+          "Sorghum zur Nutzung ganze Pflanze",
+          "Lein",
+          "Tabak",
+          "Futterleguminosen f\u00fcr die Samenproduktion (Vertragsanbau)",
+          "Wurzeln der Treibzichorie",
+          "Emmer, Einkorn",
+          "Hartweizen",
+          "Mischel Futtergetreide",
+          "\u00d6lk\u00fcrbisse",
+          "Linsen",
+          "Hirse zur K\u00f6rnergewinnung",
+          "Futtergr\u00e4ser f\u00fcr die Samenproduktion (Vertragsanbau)",
+          "Buchweizen",
+          "Mischungen von Linsen mit Getreide oder Leindotter, mindestens 30 % Anteil Linsen bei der Ernte (zur K\u00f6rnergewinnung)",
+          "Kichererbsen",
+          "Sommerraps zur Speise\u00f6lgewinnung",
+          "Trockenreis",
+          "Mischel Brotgetreide",
+          "Hanf zur Nutzung der Samen",
+          "Senf",
+          "Mohn",
+          "Sonnenblumen als nachwachsender Rohstoff",
+          "Hopfen",
+          "Anderer Hanf",
+          "Nassreis",
+          "Saatmais (Vertragsanbau)",
+          "Winterraps als nachwachsender Rohstoff",
+          "Quinoa",
+          "Sorghum zur K\u00f6rnergewinnung",
+          "Leindotter",
+          "Hanf zur Fasernutzung",
+          "Saflor",
+          "Einj\u00e4hrige nachwachsende Rohstoffe (Kenaf, usw.)",
+          "Hirse zur Nutzung ganze Pflanze",
+          "Reben",
+          "Rebfl\u00e4chen mit nat\u00fcrlicher Artenvielfalt",
+          "Obstanlagen (Steinobst)",
+          "Obstanlagen (\u00c4pfel)",
+          "Obstanlagen (Birnen)",
+          "Mehrj\u00e4hrige Beeren",
+          "Gepflegte Selven (Edelkastanienb\u00e4ume)",
+          "Christb\u00e4ume",
+          "Andere Obstanlagen (Kiwis, Holunder usw.)",
+          "Zierstr\u00e4ucher, Ziergeh\u00f6lze und Zierstauden",
+          "Reben (regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4chen)",
+          "\u00dcbrige Fl\u00e4chen mit Dauerkulturen, beitragsberechtigt",
+          "Baumschulen von Obst und Beeren",
+          "\u00dcbrige Baumschulen (Rosen, Zierstauden, usw.)",
+          "Baumschule von Forstpflanzen ausserhalb der Forstzone",
+          "\u00dcbrige Fl\u00e4chen mit Dauerkulturen, nicht beitragsberechtigt",
+          "Tr\u00fcffelanlagen",
+          "Maulbeerbaumanlagen (F\u00fctterung Seidenraupen)",
+          "Baumschulen von Reben",
+          "Obstanlagen aggregiert",
+          "501",
+          "502",
+          "504",
+          "505",
+          "506",
+          "507",
+          "508",
+          "510",
+          "511",
+          "512",
+          "513",
+          "514",
+          "515",
+          "516",
+          "519",
+          "520",
+          "521",
+          "522",
+          "523",
+          "524",
+          "525",
+          "526",
+          "527",
+          "528",
+          "529",
+          "531",
+          "534",
+          "536",
+          "537",
+          "538",
+          "539",
+          "540",
+          "541",
+          "543",
+          "544",
+          "545",
+          "546",
+          "547",
+          "548",
+          "551",
+          "552",
+          "553",
+          "566",
+          "567",
+          "568",
+          "569",
+          "570",
+          "573",
+          "574",
+          "575",
+          "576",
+          "577",
+          "578",
+          "579",
+          "580",
+          "581",
+          "591",
+          "592",
+          "597",
+          "598",
+          "631",
+          "632",
+          "701",
+          "702",
+          "703",
+          "704",
+          "705",
+          "706",
+          "708",
+          "709",
+          "710",
+          "712",
+          "713",
+          "714",
+          "717",
+          "718",
+          "719",
+          "720",
+          "722",
+          "723",
+          "724",
+          "725",
+          "730",
+          "731",
+          "797",
+          "798",
+          "909",
+          "\u00dcbrige Dauerwiesen (ohne Weiden)",
+          "Extensiv genutzte Wiesen (ohne Weiden)",
+          "Extensiv genutzte Weiden",
+          "Weiden (Heimweiden, \u00fcbrige Weiden ohne S\u00f6mmerungsweiden)",
+          "Kunstwiesen (ohne Weiden)",
+          "Wenig intensiv genutzte Wiesen (ohne Weiden)",
+          "\u00dcbrige Gr\u00fcnfl\u00e4che (Dauergr\u00fcnfl\u00e4che), beitragsberechtigt",
+          "\u00dcbrige Dauerweiden, beitragsberechtigt aggregiert",
+          "601",
+          "611",
+          "612",
+          "613",
+          "616",
+          "617",
+          "660",
+          "697"
+        ],
+        "exclude": [
+          "\u00dcbrige Kunstwiese, beitragsberechtigt (z.B. Schweineweide, Gefl\u00fcgelweide)",
+          "602",
+          "Hecken-, Feld- und Ufergeh\u00f6lze (mit Krautsaum)",
+          "S\u00f6mmerungsweiden",
+          "Regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4che (Gr\u00fcnfl\u00e4chen ohne Weiden)",
+          "Wald",
+          "Hecken-, Feld- und Ufergeh\u00f6lze (mit Pufferstreifen)",
+          "Streuefl\u00e4chen in der landwirtschaftlichen Nutzfl\u00e4che",
+          "Uferwiesen (ohne Weiden)",
+          "\u00dcbrige unproduktive Fl\u00e4chen (z.B. gemulchte Fl\u00e4chen, stark verunkrautete Fl\u00e4chen, Hecken ohne Pufferstreifen)",
+          "Waldweiden (ohne bewaldete Fl\u00e4che)",
+          "\u00dcbrige Fl\u00e4chen innerhalb der landwirtschaftlichen Nutzfl\u00e4che, nicht beitragsberechtigt",
+          "Buntbrache",
+          "\u00dcbrige Fl\u00e4chen ausserhalb der landwirtschaftlichen Nutzfl\u00e4che und S\u00f6mmerungsfl\u00e4che",
+          "Fl\u00e4chen ohne landwirtschaftliche Hauptzweckbestimmung (erschlossenes Bauland, Spiel-, Reit-, Camping-, Golf-, Flug- und Milit\u00e4rpl\u00e4tze oder ausgemarchte Bereiche von Eisenbahnen, \u00f6ffentlichen Strassen und Gew\u00e4ssern)",
+          "\u00dcbrige Gr\u00fcnfl\u00e4che (Dauergr\u00fcnfl\u00e4chen), nicht beitragsberechtigt",
+          "Wassergr\u00e4ben, T\u00fcmpel, Teiche",
+          "Saum auf Ackerfl\u00e4chen",
+          "N\u00fctzlingsstreifen auf offener Ackerfl\u00e4che",
+          "Rotationsbrache",
+          "Heuwiesen im S\u00f6mmerungsgebiet, Typ extensiv genutzte Wiese",
+          "Unbefestigte, nat\u00fcrliche Wege",
+          "Gem\u00fcsekulturen in gesch\u00fctztem Anbau ohne festes Fundament; im gewachsenen Boden",
+          "Heuwiesen im S\u00f6mmerungsgebiet, \u00dcbrige Wiesen",
+          "Ruderalfl\u00e4chen, Steinhaufen und -w\u00e4lle",
+          "Einj\u00e4hrige g\u00e4rtnerische Freilandkulturen (Blumen, Rollrasen usw.)",
+          "Hecken-, Feld- und Ufergeh\u00f6lze (mit Pufferstreifen) (regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4che)",
+          "Trockenmauern",
+          "\u00dcbrige Fl\u00e4chen innerhalb der landwirtschaftlichen Nutzfl\u00e4che, beitragsberechtigt",
+          "Heuwiesen im S\u00f6mmerungsgebiet, Typ wenig intensiv genutzte Wiese",
+          "\u00dcbrige offene Ackerfl\u00e4che, nicht beitragsberechtigt (regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4che)",
+          "Gem\u00fcsekulturen in Gew\u00e4chsh\u00e4usern mit festem Fundament",
+          "Gemeinschaftsweiden",
+          "Regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4chen",
+          "Offene Ackerfl\u00e4che, beitragsberechtigt (regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4che)",
+          "Streuefl\u00e4chen im S\u00f6mmerungsgebiet",
+          "G\u00e4rtnerische Kulturen in gesch\u00fctztem Anbau ohne festes Fundament",
+          "Beerenkulturen in gesch\u00fctztem Anbau ohne festes Fundament; auf Pflanztischen oder -gestellen",
+          "Mehrj\u00e4hrige g\u00e4rtnerische Freilandkulturen (nicht im Gew\u00e4chshaus)",
+          "\u00dcbrige Spezialkulturen in gesch\u00fctztem Anbau ohne festes Fundament",
+          "Heuwiesen mit Zuf\u00fctterung w\u00e4hrend der S\u00f6mmerung",
+          "Beerenkulturen in gesch\u00fctztem Anbau ohne festes Fundament; im gewachsenen Boden",
+          "Mehrj\u00e4hrige nachwachsende Rohstoffe (Chinaschilf, usw.)",
+          "G\u00e4rtnerische Kulturen in Gew\u00e4chsh\u00e4usern mit festem Fundament",
+          "\u00dcbrige Kulturen in gesch\u00fctztem Anbau ohne festes Fundament, beitragsberechtigt",
+          "Gem\u00fcsekulturen in gesch\u00fctztem Anbau ohne festes Fundament; auf Pflanztischen oder -gestellen",
+          "\u00dcbrige Spezialkulturen in Gew\u00e4chsh\u00e4usern mit festem Fundament",
+          "Regionsspezifische Biodiversit\u00e4tsf\u00f6rderfl\u00e4chen (Weiden)",
+          "\u00dcbrige Kulturen in gesch\u00fctztem Anbau ohne festes Fundament, nicht beitragsberechtigt",
+          "\u00dcbrige Kulturen in gesch\u00fctztem Anbau mit festem Fundament",
+          "Landwirtschaftliche Produktion in Geb\u00e4uden (z. B. Champignon, Br\u00fcsseler)",
+          "Kulturen in ganzj\u00e4hrig gesch\u00fctztem Anbau, beitragsberechtigt aggregiert",
+          "Beerenkulturen in Gew\u00e4chsh\u00e4usern mit festem Fundament",
+          "Pilze (Freiland)",
+          "Pilze in gesch\u00fctztem Anbau mit festem Fundament",
+          "399",
+          "554",
+          "556",
+          "557",
+          "559",
+          "572",
+          "594",
+          "595",
+          "618",
+          "621",
+          "622",
+          "623",
+          "625",
+          "635",
+          "693",
+          "694",
+          "698",
+          "707",
+          "711",
+          "721",
+          "801",
+          "802",
+          "803",
+          "804",
+          "807",
+          "808",
+          "810",
+          "811",
+          "812",
+          "813",
+          "814",
+          "830",
+          "847",
+          "848",
+          "849",
+          "851",
+          "852",
+          "857",
+          "858",
+          "891",
+          "897",
+          "898",
+          "901",
+          "902",
+          "903",
+          "904",
+          "905",
+          "906",
+          "907",
+          "908",
+          "911",
+          "929",
+          "930",
+          "933",
+          "935",
+          "936",
+          "998"
+        ],
+        "source": "../../filters/switzerland_filter.yaml",
+        "column_aliases": [
+          "crop:name",
+          "crop_name"
+        ]
+      }
+    }
+  },
+  "title": "Switzerland, Valais \u2014 2025, background chips",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          6.79028592631974,
+          45.87607793658106,
+          8.452435732123917,
+          46.64611583982035
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-01-01T00:00:00Z",
+          "2025-12-31T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "license": "CC-BY-4.0",
+  "keywords": [
+    "field-boundaries",
+    "benchmark",
+    "ch_vs",
+    "2025",
+    "background"
+  ],
+  "providers": [
+    {
+      "name": "Kanton Valais, via geodienste.ch",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.geodienste.ch/services/lwb_nutzungsflaechen"
+    },
+    {
+      "name": "Fields of the World",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://fieldsofthe.world"
+    },
+    {
+      "name": "Source Cooperative",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop"
+    }
+  ],
+  "assets": {
+    "chips": {
+      "href": "./ch_vs_2025_background_chips.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "Chip definitions",
+      "file:size": 68956,
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "hcat_dominant_code",
+          "type": "bigint",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_name_en",
+          "type": "varchar",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_dominant_pct",
+          "type": "double",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "hcat_top",
+          "type": "struct",
+          "description": "empty for background chips, which have no field"
+        },
+        {
+          "name": "admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "admin_nearest_km",
+          "type": "double",
+          "description": "for a chip that touches no GAUL unit (at sea), the distance in km from its centre to the unit its admin names come from, the nearest one; empty for every other chip"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        }
+      ],
+      "table:row_count": 660,
+      "roles": [
+        "data"
+      ],
+      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
+    },
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "title": "STAC items in GeoParquet format (collection mirror)",
+      "file:size": 840979,
+      "table:columns": [
+        {
+          "name": "type",
+          "type": "varchar",
+          "description": "STAC object type; always \"Feature\" for an item."
+        },
+        {
+          "name": "stac_version",
+          "type": "varchar",
+          "description": "The STAC specification version this item conforms to."
+        },
+        {
+          "name": "stac_extensions",
+          "type": "varchar[]",
+          "description": "Schema URIs of the STAC extensions and the Portolan profile this item declares."
+        },
+        {
+          "name": "id",
+          "type": "varchar",
+          "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
+        },
+        {
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "ftw:mosaic_requested_year",
+          "type": "bigint",
+          "description": "mosaic year the selection asked for"
+        },
+        {
+          "name": "links",
+          "type": "struct",
+          "description": "This item's STAC links (root, parent, collection and related items)."
+        },
+        {
+          "name": "assets",
+          "type": "struct",
+          "description": "This item's STAC assets (imagery and label masks), keyed by asset name."
+        },
+        {
+          "name": "collection",
+          "type": "varchar",
+          "description": "Id of the STAC collection this item belongs to."
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp with time zone",
+          "description": "The item's nominal date/time (STAC common metadata)."
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp with time zone",
+          "description": "Start of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "end_datetime",
+          "type": "timestamp with time zone",
+          "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
+        },
+        {
+          "name": "ftw:calendar_year",
+          "type": "bigint",
+          "description": "calendar year of the crop cycle the chip documents"
+        },
+        {
+          "name": "ftw:field_coverage_pct",
+          "type": "double",
+          "description": "percent of the chip's area covered by mapped field polygons"
+        },
+        {
+          "name": "ftw:admin0_iso3",
+          "type": "varchar",
+          "description": "ISO 3166-1 alpha-3 code of the country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out); GAUL gives disputed areas its own x-prefixed codes such as xJK"
+        },
+        {
+          "name": "ftw:admin0_name",
+          "type": "varchar",
+          "description": "country: the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin1_name",
+          "type": "varchar",
+          "description": "first-level administrative unit (state, province, region): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:admin2_name",
+          "type": "varchar",
+          "description": "second-level administrative unit (district, county, department): the unit containing the chip's centre, or the one it overlaps most when its centre is in none (FAO GAUL 2024). Empty when GAUL has no name for the unit (as in regions without districts) or when the chip touches no unit (offshore, or on islands and coastline GAUL leaves out)"
+        },
+        {
+          "name": "ftw:background",
+          "type": "boolean",
+          "description": "true for a background chip: a grid cell with no field after the class filter, so its masks are all background"
+        },
+        {
+          "name": "ftw:source_dataset",
+          "type": "varchar",
+          "description": "for a background chip, the dataset whose region and year it was selected for"
+        },
+        {
+          "name": "ftw:background_class",
+          "type": "varchar",
+          "description": "for a background chip, where it lies: land (at least 99% inside admin units, lakes inside one included), coastal (partly inside) or ocean (outside every unit)"
+        },
+        {
+          "name": "ftw:q1_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q1 mosaic has no data for, copied from the Q1 child item's `ftw:nodata_pct`; absent when the chip has no Q1 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q2_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q2 mosaic has no data for, copied from the Q2 child item's `ftw:nodata_pct`; absent when the chip has no Q2 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q3_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q3 mosaic has no data for, copied from the Q3 child item's `ftw:nodata_pct`; absent when the chip has no Q3 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "ftw:q4_nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the Q4 mosaic has no data for, copied from the Q4 child item's `ftw:nodata_pct`; absent when the chip has no Q4 mosaic (no mosaic tile covers it, or it was never selected)"
+        },
+        {
+          "name": "renders",
+          "type": "struct",
+          "description": "Named, ready-to-render visualizations of this item's assets (STAC render extension)."
+        },
+        {
+          "name": "portolan:render_order",
+          "type": "varchar[]",
+          "description": "Property set by the build pipeline (ftw-dataset-tools); its meaning is not documented upstream or in this repository. Present on some items, likely a draw-order hint for overlapping imagery."
+        },
+        {
+          "name": "ftw:summer_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' start of season, day of year"
+        },
+        {
+          "name": "ftw:summer_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: summer crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:winter_planting_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
+        },
+        {
+          "name": "ftw:winter_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "bounding box of the chip footprint"
+        },
+        {
+          "name": "ftw:nodata_pct",
+          "type": "double",
+          "description": "share of the chip (0-100) the quarter's mosaic has no data for"
+        },
+        {
+          "name": "ftw:mosaic_tile",
+          "type": "varchar",
+          "description": "quarterly mosaic tile the imagery came from (the primary one when several tiles were combined)"
+        },
+        {
+          "name": "ftw:season",
+          "type": "varchar",
+          "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "the chip footprint, a square polygon in EPSG:4326"
+        }
+      ],
+      "table:row_count": 3300,
+      "roles": [
+        "collection-mirror"
+      ],
+      "description": "Every chip's STAC item, mirrored into one GeoParquet file (STAC-GeoParquet) so the collection can be queried without walking the catalog tree."
+    },
+    "chips_tiles": {
+      "href": "./chips.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Chips (PMTiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 134004,
+      "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
+    },
+    "style-background": {
+      "href": "./styles/background.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Chips by where they lie",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 880,
+      "description": "MapLibre style: background chips coloured by where they lie (land, coastal or ocean).",
+      "file:checksum": "12206c16041443d6475c49b913795ffa58ec1f93dc1c8f55683641de23a6a47b336c"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.webp",
+      "type": "image/webp",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Switzerland, Valais \u2014 2025, background chips \u2014 chip previews (Q3)",
+      "description": "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal and ocean chips in turn and the clearest first.",
+      "file:size": 78112,
+      "file:checksum": "1220499029656c9a93fac4a6a8f734793107a206f510351b5aaf4dda585cf06fd2ed"
+    }
+  }
+}

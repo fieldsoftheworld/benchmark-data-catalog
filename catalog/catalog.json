@@ -74,6 +74,12 @@
     },
     {
       "rel": "child",
+      "href": "./background/catalog.json",
+      "type": "application/json",
+      "title": "Background chips"
+    },
+    {
+      "rel": "child",
       "href": "./be_vlg/catalog.json",
       "type": "application/json",
       "title": "Field boundaries for Flanders, Belgium"
@@ -284,5 +290,5 @@
     }
   ],
   "version": "2.0.0-alpha.1",
-  "updated": "2026-12-08T18:50:33Z"
+  "updated": "2026-12-11T17:37:20Z"
 }
