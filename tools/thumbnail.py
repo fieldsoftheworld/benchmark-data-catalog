@@ -437,6 +437,8 @@ def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Pat
     if not paths:
         print(f"error  {dataset_id}: no selected chip has a Q3 preview; build its imagery first")
         return None
+    cols, rows = LAYOUTS[min(len(paths), 6)]
+    paths = paths[: cols * rows]
     out = cdir / "thumbnail.webp"
     write_webp(preview_grid(paths, size), out)
     coll = read_json(collection_path)

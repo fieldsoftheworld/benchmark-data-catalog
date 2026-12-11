@@ -357,7 +357,8 @@ at = next((c for c in counts if c["source"] == "at"), None)
 check([c["source"] for c in counts] == ["at"], f"only sources with published collections: {counts}")
 check(at is not None and at["collections"] == 2 and at["chips"] == sum(at["classes"].values()) > 0
       and at["excluded"].get("review", 0) > 0, f"at counts: {at}")
-readme = catalogize._background_readme(members, manifest={**manifest, **MANIFEST})
+readme = catalogize._background_readme(members, manifest={**manifest, **MANIFEST},
+                                       table=Path("/nonexistent/chips.parquet"))
 check("| `at` | 2 |" in readme and "https://github.com/o/r/blob/main/datasets/background/at/exclude.csv" in readme,
       "the README counts and links the records")
 check("## Datasets without background chips" in readme and "`cz_2019`" in readme,
@@ -543,25 +544,43 @@ check(all(s in notes for s in ("- no imagery: a quarter's mosaic has no data at 
                                "- second review: a second review", "- review: the visual review",
                                "- kept field in the national register (es_2025): Spain's 2025")),
       f"every reason the records have is explained: {notes}")
-check("`lt` also has the datasets of `ec_lt`" in catalogize._pooled_note([{"source": "lt"}]),
+check("`lt` pools the datasets of `ec_lt`, `lt`" in catalogize._pooled_note([{"source": "lt"}]),
       catalogize._pooled_note([{"source": "lt"}]))
+check("`es` pools the datasets of `es_cat`, `es_cm`, `es_ib`, `es_vc`."
+      in catalogize._pooled_note([{"source": "es"}]), catalogize._pooled_note([{"source": "es"}]))
+kinds = {(r.get("reason") or "").split(":", 1)[0].strip()
+         for f in (ROOT / "datasets" / "background").glob("*/exclude.csv")
+         for r in catalogize._csv_rows(f)}
+check(kinds <= set(catalogize._REASON_NOTES), f"every reason in the records is explained: {kinds - set(catalogize._REASON_NOTES)}")
 check(catalogize._pooled_note([{"source": "at"}]) == "", "a source of one collection needs no note")
-regions_doc = catalogize._background_regions()
-empty = catalogize._eligible_without_chips(regions_doc)
-check(all(d.startswith("ch_") for d in empty) and "ch_ag_2025" in empty,
-      f"the Swiss cantons without chips are listed: {empty}")
-check("ch_ag_2025" in catalogize._background_not_eligible(regions_doc), "and shown in the README")
+with tempfile.TemporaryDirectory() as tmp_name:
+    root = Path(tmp_name)
+    rec = root / "datasets" / "background" / "zz"
+    rec.mkdir(parents=True)
+    (rec / "selection.csv").write_text("id,source_dataset\na,zz_2020\n")
+    regions_doc = {"sources": {"zz": {"datasets": ["zz_2020", "zz_2021"]},
+                               "yy": {"datasets": ["yy_2020"]}}}
+    check(catalogize._eligible_without_chips(regions_doc, root) == ["zz_2021"],
+          "a selected source's dataset without chips is listed; an unselected source isn't")
+    text = catalogize._background_not_eligible(regions_doc, root)
+    check("eligible, but none of their region's cells was selected" in text and "`zz_2021`" in text, text)
 with tempfile.TemporaryDirectory() as tmp_name:
     import duckdb
     table = Path(tmp_name) / "chips.parquet"
-    duckdb.sql(f"""COPY (SELECT * FROM (VALUES
-        ('a', 'Finland', 'val', true), ('b', 'Finland', 'val', false), ('c', 'Finland', 'train', true),
-        ('d', 'Sweden', 'test', false), ('e', 'Sweden', 'train', true)) t(id, admin0_name, split_admin2_v1, background))
+    duckdb.sql(f"""COPY (
+        SELECT id, admin0_iso3, NULL::VARCHAR AS admin1_name, NULL::VARCHAR AS admin2_name,
+               split_admin2_v1, background FROM (VALUES
+        ('a', 'FIN', 'val', true), ('b', 'FIN', 'val', false), ('c', 'FIN', 'train', true),
+        ('d', 'SWE', 'test', false), ('e', 'SWE', 'train', true),
+        ('f', 'SWE', 'test', false), ('f', 'SWE', 'test', true),
+        ('g', NULL, 'train', true)) t(id, admin0_iso3, split_admin2_v1, background))
         TO '{table}' (FORMAT parquet)""")
     text = catalogize._country_splits(table)
-    check("| Finland | 2 | 50% | 50% | 0% | 50% | — |" in text and "| Sweden | 1 | 100% | 0% | 0% | — | 0% |" in text,
-          f"per-country splits: {text}")
-    duckdb.sql(f"COPY (SELECT 'a' AS id, 'X' AS admin0_name, 'val' AS split_admin2_v1) TO '{table}' (FORMAT parquet)")
+    check("| FIN | 2 | 50% | 50% | 0% | 50% | — |" in text
+          and "| SWE | 2 | 50% | 0% | 50% | — | 50% |" in text and "| — | 1 | 100% |" in text,
+          f"per-country splits (a location with a background and a field row counts as background; "
+          f"no country shows —): {text}")
+    duckdb.sql(f"COPY (SELECT 'a' AS id, 'X' AS admin0_iso3, 'val' AS split_admin2_v1) TO '{table}' (FORMAT parquet)")
     check(catalogize._country_splits(table) == "", "a table without the background column: no table")
     check(catalogize._country_splits(Path(tmp_name) / "none.parquet") == "", "no table staged: no table")
 
