@@ -442,13 +442,13 @@ with tempfile.TemporaryDirectory() as tmp_name:
     ds = "aa_2022_background"
     staged = stage(staging, ds, ["ftw-33TUN0000", "ftw-33TUN0002"])
     for chip_dir in bc.chip_dirs(staged).values():
-        (chip_dir / f"{chip_dir.name}_q1_image_s2.tif").write_bytes(b"x")
+        (chip_dir / f"{chip_dir.name}_q1_s2.json").write_text("{}")  # a selected mosaic
     for p in (f"{ds}_fields.parquet", f"{ds}_grid.parquet", "chips.geojsonseq"):
         (staged / p).unlink()
     (staged / "README.md").write_text("3 chips have Sentinel-2 quarterly cloudless mosaics.")
     problems = bc.verify(ds, staging=staging, datasets=datasets)
-    check(problems == [f"{ds}: README.md counts 3 chips with imagery, staging has 2 (rerun "
-                       f"tools/build.py {ds} --only docs after finalize)"], f"stale docs: {problems}")
+    check(problems == [f"{ds}: README.md counts 3 chips with quarterly mosaics, staging has 2 "
+                       f"(rerun tools/build.py {ds} --only docs after finalize)"], f"stale docs: {problems}")
     (staged / "README.md").write_text("2 chips have Sentinel-2 quarterly cloudless mosaics.")
     check(bc.verify(ds, staging=staging, datasets=datasets) == [], "current docs pass")
     (staged / "README.md").unlink()
@@ -471,28 +471,50 @@ with tempfile.TemporaryDirectory() as tmp_name:
     cat = tmp / "catalog"
     (cat / "background" / ds).mkdir(parents=True)
     (cat / "background" / ds / "collection.json").write_text(json.dumps({"id": ds, "title": "T"}))
+    check(thumbnail.render_background(ds, size=300, staging=staging, catalog=cat) is None,
+          "no Q3 previews: no thumbnail, and the caller carries on")
     for n, chip_dir in enumerate(bc.chip_dirs(staged).values()):
         Image.new("RGB", (40, 40), (0, n * 90, 0)).save(chip_dir / f"{chip_dir.name}_q3_image_s2.webp", "WEBP")
+    # a chip directory the selection dropped is on disk but not in the chips file
+    stray = staged / "chips" / "33TUN" / "ftw-33TUN0404_2022"
+    stray.mkdir()
+    Image.new("RGB", (40, 40)).save(stray / f"{stray.name}_q3_image_s2.webp", "WEBP")
+    check([p.parent.name for p in thumbnail.pick_previews(thumbnail._chip_previews(staged), 6)]
+          == sorted(["ftw-33TUN0000_2022", "ftw-33TUN0002_2022"],
+                    key=lambda n: __import__("hashlib").sha256(n[:-5].encode()).hexdigest()),
+          "only the collection's own chips are shown")
     out = thumbnail.render_background(ds, size=300, staging=staging, catalog=cat)
     coll = json.loads((cat / "background" / ds / "collection.json").read_text())
     check(out is not None and out.is_file() and Image.open(out).size == (300, 200)
-          and coll["assets"]["thumbnail"]["title"] == "T — chip previews (Q3)",
+          and coll["assets"]["thumbnail"]["title"] == "T — chip previews (Q3)"
+          and coll["assets"]["thumbnail"]["description"] == thumbnail.BACKGROUND_THUMBNAIL_DESCRIPTION,
           f"render_background writes and registers the grid: {coll.get('assets')}")
+    catalogize.fill_asset_descriptions(coll)
+    check(coll["assets"]["thumbnail"]["description"] == thumbnail.BACKGROUND_THUMBNAIL_DESCRIPTION,
+          "catalogize keeps the grid's description")
 
-# the second review's share, from the committed records
-line = catalogize._second_review_line()
-trial = sum((r.get("reason") or "").startswith(catalogize.SECOND_REVIEW)
-            for s in ("si", "be_vlg")
-            for r in catalogize._csv_rows(ROOT / "datasets" / "background" / s / "exclude.csv"))
-check((line == "") == (trial == 0), f"the second-review line follows the records: {line!r}")
+# the second review's share, from its committed record and exclusions
+reviewed, found = catalogize.second_review()
+check(set(reviewed) == {"be_vlg", "si"} and all(0 <= found[s] <= reviewed[s] for s in reviewed),
+      f"second_review.yaml covers be_vlg and si, and found fewer chips than it reviewed: {reviewed} {found}")
+for s, n in found.items():
+    selected = len(catalogize._csv_rows(ROOT / "datasets" / "background" / s / "selection.csv"))
+    check(selected + n == reviewed[s],
+          f"{s}: the selection plus what the second review found is what it reviewed ({selected}+{n} vs {reviewed[s]})")
 with tempfile.TemporaryDirectory() as tmp_name:
     root = Path(tmp_name)
-    rec = root / "datasets" / "background" / "zz"
-    rec.mkdir(parents=True)
-    (rec / "exclude.csv").write_text("id,year,reason\na,,review (trial): plot\nb,,review: other\n")
-    (rec / "selection.csv").write_text("id,source_dataset\n" + "".join(f"c{i},zz_2020\n" for i in range(49)))
-    check(catalogize._second_review_line(root).startswith(
-        "- A second review of every chip of `zz` found 1 of 50 (2.0%)"), catalogize._second_review_line(root))
+    for name in ("zz", "yy"):
+        rec = root / "datasets" / "background" / name
+        rec.mkdir(parents=True)
+        (rec / "exclude.csv").write_text("id,year,reason\na,,review (trial): plot\nb,,review: other\n")
+    (root / "datasets" / "background" / "second_review.yaml").write_text(
+        "sources:\n  zz: {reviewed: 50}\n  yy: {reviewed: 50}\n")
+    line = catalogize._second_review_line(root)
+    check(line.startswith("- One visual review leaves a small share of chips with a field-like plot: "
+                          "a second review of every chip of `zz` and `yy` found 2 of 100 (2.0%)")
+          and "The other sources were reviewed once." in line, line)
+    (root / "datasets" / "background" / "second_review.yaml").unlink()
+    check(catalogize._second_review_line(root) == "", "no record, no line")
 
 # llms.txt, square READMEs and the agent guide's field collection link
 check(catalogize._subcatalog_readme(f"background/{some_id}", "T", "33TUN", 2, manifest=manifest)

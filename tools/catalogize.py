@@ -1186,6 +1186,7 @@ _ASSET_DESCRIPTIONS = {
     "style-outline": "MapLibre style: every field in one colour, for reading the boundaries themselves.",
     "style-dominant-crop": "MapLibre style: chips coloured by the crop covering most of their field area.",
     "style-crops": "MapLibre style: fields coloured by their harmonized crop (EuroCrops HCAT).",
+    "style-background": "MapLibre style: background chips coloured by where they lie (land, coastal or ocean).",
     "thumbnail": "Preview image of the collection rendered with its default map style.",
 }
 
@@ -1645,6 +1646,9 @@ def enrich_readme(
             f"from [collection.json]({public_url(f'{relpath}/collection.json')}).",
         )
         if is_background(dataset_id):
+            if "## Related collections" not in text:
+                print(f"warning  {dataset_id}: AGENTS.md has no Related collections section, "
+                      "so it doesn't link the field collection")
             text = _insert_after_heading(text, "## Related collections",
                                          _field_collection_line(dataset_id, manifest, catalog))
         text = absolutize_links(text, base_rel=relpath, manifest=manifest)
@@ -2248,25 +2252,34 @@ def _background_rule(regions: dict, manifest: dict) -> str:
 SECOND_REVIEW = "review (trial)"
 
 
+def second_review(root: Path = ROOT) -> tuple[dict[str, int], dict[str, int]]:
+    """``(reviewed, found)`` per source of the second review: the chips it looked at, from
+    ``second_review.yaml``, and the ones it found, from the ``review (trial)`` exclusions."""
+    import yaml
+
+    path = root / _BACKGROUND_RECORDS / "second_review.yaml"
+    record = (yaml.safe_load(path.read_text()) or {}) if path.is_file() else {}
+    reviewed = {s: int(v["reviewed"]) for s, v in (record.get("sources") or {}).items()}
+    found = {}
+    for source in reviewed:
+        rows = _csv_rows(root / _BACKGROUND_RECORDS / source / "exclude.csv")
+        found[source] = sum((r.get("reason") or "").startswith(SECOND_REVIEW) for r in rows)
+    return reviewed, found
+
+
 def _second_review_line(root: Path = ROOT) -> str:
-    """How many chips a second review found that the first missed, from the committed
-    records: its exclusions over the chips it looked at (the selection plus those)."""
-    found = reviewed = 0
-    sources = []
-    for source_dir in sorted((root / _BACKGROUND_RECORDS).iterdir()):
-        rows = _csv_rows(source_dir / "exclude.csv")
-        n = sum((r.get("reason") or "").startswith(SECOND_REVIEW) for r in rows)
-        if n:
-            sources.append(f"`{source_dir.name}`")
-            found += n
-            reviewed += n + len(_csv_rows(source_dir / "selection.csv"))
-    if not found:
+    """The residual share of chips with a field-like plot that one review leaves, as the
+    second review measured it on the sources it covered."""
+    reviewed, found = second_review(root)
+    n, total = sum(found.values()), sum(reviewed.values())
+    if not total:
         return ""
+    names = [f"`{s}`" for s in reviewed]
+    sources = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
     return (
-        f"- A second review of every chip of {' and '.join(sources)} found {found} of "
-        f"{reviewed} ({found / reviewed:.1%}) with a field-like plot the first review missed. "
-        "They are left out, but the review leaves a small residual share of such chips, and "
-        "other sources may have about as many.\n"
+        "- One visual review leaves a small share of chips with a field-like plot: a second "
+        f"review of every chip of {sources} found {n} of {total} ({n / total:.1%}) that the "
+        "first review missed, and they are left out. The other sources were reviewed once.\n"
     )
 
 

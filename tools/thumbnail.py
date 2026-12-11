@@ -329,29 +329,35 @@ def render(
 
 #: Columns and rows of a background collection's thumbnail: a 3:2 grid of chip previews.
 GRID = (3, 2)
+BACKGROUND_THUMBNAIL_DESCRIPTION = (
+    "Q3 Sentinel-2 previews of up to six of the collection's chips, taking land, coastal "
+    "and ocean chips in turn."
+)
 
 
 def _chip_previews(staged: Path, slot: str = "q3") -> list[tuple[str, str, Path]]:
     """``(class, chip id, preview)`` for every staged chip with a ``slot`` preview."""
     import hashlib
 
-    classes: dict[str, str] = {}
+    # Only the collection's own chips (its chips file, its year): a chip directory the
+    # selection dropped may still be on disk before finalize.
     chips = staged / f"{staged.name}_chips.parquet"
-    if chips.is_file():
-        con = duckdb.connect()
-        try:
-            cols = {r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(chips)]).fetchall()}
-            if "background_class" in cols:
-                classes = dict(con.execute(
-                    "SELECT id, background_class FROM read_parquet(?)", [str(chips)]).fetchall())
-        finally:
-            con.close()
+    if not chips.is_file():
+        return []
+    con = duckdb.connect()
+    try:
+        cols = {r[0] for r in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(chips)]).fetchall()}
+        cls = "background_class" if "background_class" in cols else "'land'"
+        classes = dict(con.execute(f"SELECT id, {cls} FROM read_parquet(?)", [str(chips)]).fetchall())
+    finally:
+        con.close()
+    year = staged.name.removesuffix("_background").rsplit("_", 1)[-1]
     found = []
-    for chip_dir in sorted((staged / "chips").glob("*/*")):
-        chip_id = chip_dir.name.rsplit("_", 1)[0]
-        preview = chip_dir / f"{chip_dir.name}_{slot}_image_s2.webp"
-        if preview.is_file():
-            found.append((classes.get(chip_id, "land"), chip_id, preview))
+    for chip_id, chip_class in classes.items():
+        chip_dir = next((staged / "chips").glob(f"*/{chip_id}_{year}"), None)
+        preview = chip_dir / f"{chip_dir.name}_{slot}_image_s2.webp" if chip_dir else None
+        if preview is not None and preview.is_file():
+            found.append((chip_class, chip_id, preview))
     # A stable order that doesn't depend on where the chips are: by a hash of the id.
     return sorted(found, key=lambda f: hashlib.sha256(f[1].encode()).hexdigest())
 
@@ -395,11 +401,17 @@ def render_background(dataset_id: str, *, size: int = DEFAULT_SIZE, staging: Pat
         return None
     paths = pick_previews(_chip_previews(staging / dataset_id), GRID[0] * GRID[1])
     if not paths:
-        sys.exit(f"{dataset_id}: no staged chip has a Q3 preview; build its imagery first")
+        print(f"error  {dataset_id}: no selected chip has a Q3 preview; build its imagery first")
+        return None
     out = cdir / "thumbnail.webp"
     write_webp(preview_grid(paths, size), out)
-    register_asset(collection_path, read_json(collection_path), dataset_id,
+    coll = read_json(collection_path)
+    register_asset(collection_path, coll, dataset_id,
                    {"title": "chip previews (Q3)", "href": "./thumbnail.webp"})
+    coll["assets"]["thumbnail"]["description"] = BACKGROUND_THUMBNAIL_DESCRIPTION
+    write_json(collection_path, coll)
+    if len(paths) < GRID[0] * GRID[1]:
+        print(f"note   {dataset_id}: only {len(paths)} chips have a Q3 preview; the grid has blanks")
     print(f"{dataset_id}: wrote {out} ({len(paths)} chip previews)")
     return out
 
@@ -414,13 +426,14 @@ def main() -> int:
     parser.add_argument("--size", type=int, default=DEFAULT_SIZE, help="longest edge in pixels")
     args = parser.parse_args()
 
+    failed = 0
     for dataset_id in args.datasets:
         if is_background(dataset_id) and not args.style:  # chip previews, not a map
             thumbnail_config(load_manifest(), dataset_id)
-            render_background(dataset_id, size=args.size)
+            failed += render_background(dataset_id, size=args.size) is None
             continue
         render(dataset_id, style=args.style, zoom=args.zoom, rank=args.rank, port=args.port, size=args.size)
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

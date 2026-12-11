@@ -433,9 +433,10 @@ def _docs_problems(staged: Path, dirs: dict[str, Path]) -> list[str]:
     if not readme.is_file():
         return ["no README.md (run the docs stage)"]
     match = IMAGERY_SENTENCE.search(readme.read_text(encoding="utf-8"))
-    with_imagery = sum(any(d.glob(f"{d.name}_q[1-4]_image_s2.tif")) for d in dirs.values())
+    # As ftwd's docs count them: chips with a selected quarterly mosaic (a child item).
+    with_imagery = sum(any(d.glob(f"{d.name}_q[1-4]_s2.json")) for d in dirs.values())
     counted = int(match.group(1).replace(",", "")) if match else 0
     if counted != with_imagery:
-        return [f"README.md counts {counted:,} chips with imagery, staging has {with_imagery:,} "
-                f"(rerun tools/build.py {staged.name} --only docs after finalize)"]
+        return [f"README.md counts {counted:,} chips with quarterly mosaics, staging has "
+                f"{with_imagery:,} (rerun tools/build.py {staged.name} --only docs after finalize)"]
     return []
