@@ -83,6 +83,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drop-chips", type=Path, default=None,
                         help="CSV (dataset, id) of chips that may go with their frozen splits, "
                              "e.g. the dropped.csv files of tools/add_chips.py, concatenated")
+    parser.add_argument("--land-cover", type=Path, default=None,
+                        help="output of ftwd chips-land-cover: its landcover_* columns win over "
+                             "those carried from --previous (README, \"Land cover\")")
     parser.add_argument("--out", type=Path, default=ROOT / "work" / TABLE_NAME)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
@@ -91,7 +94,8 @@ def main(argv: list[str] | None = None) -> int:
         local_dirs, groups = staged_inputs(sorted(set(args.staged)))
         inputs = resolve_inputs(CATALOG / "catalog.json", PUBLIC_BASE, local_dirs, groups)
         rows = build_chips_table(inputs, args.out, args.previous, drop=args.drop,
-                                 workers=args.workers, drop_chips=drop_chips)
+                                 workers=args.workers, drop_chips=drop_chips,
+                                 land_cover=args.land_cover)
     except (ChipsTableError, LayoutError, OSError, duckdb.Error) as err:
         sys.exit(f"chips table: {with_seed_hint(err, args.previous)}")
     print(f"wrote {args.out}: {rows:,} chips from {len(inputs)} datasets")

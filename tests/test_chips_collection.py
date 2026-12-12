@@ -175,13 +175,22 @@ check((CATALOG / "chips" / "README.md").read_text() == chips_collection.readme(c
       and (CATALOG / "chips" / "AGENTS.md").read_text() == chips_collection.agents(committed, MANIFEST),
       "catalog/chips/README.md and AGENTS.md are what the tool writes")
 names = [c["name"] for c in committed["assets"]["chips"].get("table:columns", [])]
-check(names and set(names) == set(chips_collection.COLUMNS),
+# The land cover columns are described before the republished table has them.
+from ftw_dataset_tools.api import land_cover_table as _lc  # noqa: E402
+
+described = set(chips_collection.COLUMNS)
+check(names and set(names) in (described, described - set(_lc.VALUE_COLUMNS)),
       f"every column of the published table is described, and nothing else: {names}")
 committed_style = read_json(CATALOG / "chips" / chips_collection.STYLE)
 check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chips/chips.pmtiles",
       f"the style draws from the published chips/chips.pmtiles: {committed_style['sources']}")
 check("thumbnail" in committed["assets"] and (CATALOG / "chips" / "thumbnail.webp").is_file(),
       "the committed collection has its thumbnail")
+
+from ftw_dataset_tools.api import land_cover_table  # noqa: E402
+
+missing = [c for c in land_cover_table.VALUE_COLUMNS if c not in chips_collection.COLUMNS]
+check(not missing, f"every land cover column of ftwd has a description in COLUMNS: {missing}")
 
 if errors:
     for e in errors:

@@ -63,6 +63,7 @@ MARKDOWN = "text/markdown"
 # What each column of the table holds. Wording from README.md's "Chips collection"
 # section and catalog/README.md's "Splits across collections"; the admin names are
 # ftwd's stages.chips.admin_names (FAO GAUL 2024), presence-only from ftwd's docs.
+LANDCOVER_NOTE = " Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use Land Cover V2, CC-BY-4.0."
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
     "group": "The group folder the collection is published under: the harmonized "
@@ -94,6 +95,22 @@ COLUMNS = {
                       "few admin2 areas to balance).",
     "split_admin2_v1": "train, val or test for whole admin2 units, balanced to 80/10/10 "
                        "within each country. A unit with a presence-only chip is train.",
+    "landcover_year": "Year of the Impact Observatory land-cover map read for the chip: the "
+                      "collection's year, else the nearest year IO has (chips after 2023 use "
+                      "2023). Empty where IO has no map." + LANDCOVER_NOTE,
+    "landcover_year_exact": "true when landcover_year is the collection's year, false when "
+                            "the land may have changed in between.",
+    "landcover_dominant": "Name of the IO land-cover class with the most pixels in the chip.",
+    "landcover_water_pct": "Percent of the chip's valid IO land-cover pixels in the class Water.",
+    "landcover_trees_pct": "Percent of the chip's valid IO land-cover pixels in the class Trees.",
+    "landcover_flooded_vegetation_pct": "Percent of the chip's valid IO land-cover pixels in the class Flooded vegetation.",
+    "landcover_crops_pct": "Percent of the chip's valid IO land-cover pixels in the class Crops.",
+    "landcover_built_area_pct": "Percent of the chip's valid IO land-cover pixels in the class Built area.",
+    "landcover_bare_ground_pct": "Percent of the chip's valid IO land-cover pixels in the class Bare ground.",
+    "landcover_snow_ice_pct": "Percent of the chip's valid IO land-cover pixels in the class Snow/ice.",
+    "landcover_clouds_pct": "Percent of the chip's valid IO land-cover pixels in the class Clouds.",
+    "landcover_rangeland_pct": "Percent of the chip's valid IO land-cover pixels in the class Rangeland.",
+    "landcover_nodata_pct": "Percent of the chip's counted IO land-cover pixels with no class.",
     "geometry": "The chip's footprint (OGC:CRS84).",
     "bbox": "The footprint's bounding box.",
 }
