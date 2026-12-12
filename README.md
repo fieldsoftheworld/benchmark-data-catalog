@@ -161,7 +161,8 @@ for filtering: `public-domain`, `attribution` and `share-alike` are open (any us
 including commercial); then `non-commercial`, `restricted`, and `unknown` for a license
 nobody has judged yet. A judgment goes in `LICENSES` in ftwd's
 `ftw_dataset_tools/api/chips_table.py`, then a new ftwd pin here.
-`presence_only` is the collection's `ftw:presence_only`.
+`presence_only` is the collection's `ftw:presence_only`, and `background` its
+`ftw:background` (a background collection's chips, all-zero masks).
 
 The other columns are `dataset`, `group`, `id`, `block` (the chip's 3x3 grid block), the
 admin names, `geometry` and `bbox`. Rows are sorted by group, dataset and id, so
@@ -201,7 +202,7 @@ nothing links them.
 
 `chips.pmtiles` shows every chip location at every zoom: `chips` (zoom 7-12, one polygon
 per location with `id`, `block`, `split_hash_v1`, `split_admin2_v1`, `datasets`,
-`presence_only`, `legacy_conflict` and `admin0_name`) and `overview_train`, `overview_val`
+`presence_only`, `background`, `legacy_conflict` and `admin0_name`) and `overview_train`, `overview_val`
 and `overview_test` (zoom 0-6, the chip centres of each `split_admin2_v1` clustered on
 their own where they crowd, each summing `chips`, `conflicts` and `datasets`). The build refuses an archive where tippecanoe dropped features at any zoom.
 
