@@ -163,6 +163,36 @@ nobody has judged yet. A judgment goes in `LICENSES` in ftwd's
 `ftw_dataset_tools/api/chips_table.py`, then a new ftwd pin here.
 `presence_only` is the collection's `ftw:presence_only`.
 
+### Land cover
+
+Every row, background chips included, has the land cover of its footprint from Impact
+Observatory's annual 10 m land-cover maps (2017-2023). The values are context for error
+analysis, for example whether a model misses fields in forested or built-up chips. They
+are not labels: don't train or evaluate against them. The maps are Impact Observatory and
+Esri's *10m Annual Land Use Land Cover (9-class) V2*, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/);
+credit Impact Observatory when you use them.
+
+| Column | Value |
+|---|---|
+| `landcover_year` | The year of the IO map read: the dataset's year, else the nearest year IO has for the chip's tile (chips after 2023 use 2023). Null where IO has no map |
+| `landcover_year_exact` | `true` when `landcover_year` is the dataset's year, `false` when the land may have changed in between |
+| `landcover_dominant` | Name of the IO class with the most pixels (ties go to the lower class code) |
+| `landcover_<class>_pct` | The class's percent of the chip's valid pixels, for `water`, `trees`, `flooded_vegetation`, `crops`, `built_area`, `bare_ground`, `snow_ice`, `clouds` and `rangeland`; they sum to 100 within rounding |
+| `landcover_nodata_pct` | Percent of the chip's counted pixels with no class |
+
+The values come from `ftwd chips-land-cover` (it reads the maps from
+Microsoft Planetary Computer, no key needed), and `ftwd chips-table` joins them by chip id
+and the dataset's year (`at_2024`, `at_2024_background`). A build carries the columns
+over from the previous table (by chip id and the dataset's year), so rebuilding the table
+keeps them; a chip with none there has null until you compute it. After adding a dataset:
+
+    uv run python tools/chips_table.py --staged <id>          # new chips: null land cover
+    uv run ftwd chips-land-cover work/chips.parquet work/landcover.parquet \
+        --known work/chips.parquet                            # reads only the chips without values
+    uv run python tools/chips_table.py --staged <id> --land-cover work/landcover.parquet
+
+A row in the `--land-cover` file with no map (`landcover_year` null) does not replace a carried value.
+
 The other columns are `dataset`, `group`, `id`, `block` (the chip's 3x3 grid block), the
 admin names, `geometry` and `bbox`. Rows are sorted by group, dataset and id, so
 `read_parquet(...) WHERE dataset = 'at_2024'` reads few row groups.
