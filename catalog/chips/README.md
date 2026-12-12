@@ -1,6 +1,6 @@
 # All chips: every benchmark chip across the collections
 
-Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true.
+Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true. The landcover_* columns give each chip's land cover from Impact Observatory and Esri's 10m Annual Land Use Land Cover V2 (CC-BY-4.0, credit Impact Observatory): context for error analysis, not labels.
 
 [Browse in the data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/chips/collection.json) · [map in a PMTiles viewer](https://pmtiles.io/#url=https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) · [agent guide](https://source.coop/ftw/benchmark-data/chips/AGENTS.md) · [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet) · [`chips.pmtiles`](https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles) · [MapLibre style](https://data.source.coop/ftw/benchmark-data/chips/styles/split-admin2.json) · [catalog](https://source.coop/ftw/benchmark-data)
 
@@ -45,9 +45,9 @@ Rows are sorted by group, dataset and id, so a filter on `dataset` reads few row
 - `split_hash_v1`: train, val or test from a stable hash of the chip's block, 80/10/10: a location has the same split in every collection and year.
 - `unit_admin2_v1`: The unit split_admin2_v1 assigns: the chip's admin2 area (its admin1 when it has no admin2 name, or its block where a country has too few admin2 areas to balance).
 - `split_admin2_v1`: train, val or test for whole admin2 units, balanced to 80/10/10 within each country. A unit with a presence-only chip is train.
-- `landcover_year`: Year of the Impact Observatory land-cover map read for the chip: the collection's year, else the nearest year IO has (chips after 2023 use 2023). Empty where IO has no map. Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use Land Cover V2, CC-BY-4.0.
+- `landcover_year`: Year of the Impact Observatory land-cover map read for the chip: the collection's year, else the nearest year IO has (chips after 2023 use 2023). Empty where IO has no map. Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use Land Cover V2, CC-BY-4.0. Valid pixels are those with an IO class (not nodata); the class percentages are shares of them.
 - `landcover_year_exact`: true when landcover_year is the collection's year, false when the land may have changed in between.
-- `landcover_dominant`: Name of the IO land-cover class with the most pixels in the chip.
+- `landcover_dominant`: Name of the IO land-cover class with the most valid pixels in the chip, one of the classes of the landcover_<class>_pct columns.
 - `landcover_water_pct`: Percent of the chip's valid IO land-cover pixels in the class Water.
 - `landcover_trees_pct`: Percent of the chip's valid IO land-cover pixels in the class Trees.
 - `landcover_flooded_vegetation_pct`: Percent of the chip's valid IO land-cover pixels in the class Flooded vegetation.
