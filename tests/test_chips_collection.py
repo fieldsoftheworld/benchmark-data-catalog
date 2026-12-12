@@ -183,6 +183,11 @@ check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chi
 check("thumbnail" in committed["assets"] and (CATALOG / "chips" / "thumbnail.webp").is_file(),
       "the committed collection has its thumbnail")
 
+from ftw_dataset_tools.api import land_cover_table  # noqa: E402
+
+missing = [c for c in land_cover_table.VALUE_COLUMNS if c not in chips_collection.COLUMNS]
+check(not missing, f"every land cover column of ftwd has a description in COLUMNS: {missing}")
+
 if errors:
     for e in errors:
         print(f"error  {e}")
