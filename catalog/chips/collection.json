@@ -10,9 +10,9 @@
   ],
   "id": "chips",
   "title": "All chips: every benchmark chip across the collections",
-  "description": "Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true.",
+  "description": "Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true. The landcover_* columns give each chip's land cover from Impact Observatory and Esri's 10m Annual Land Use Land Cover V2 (CC-BY-4.0, credit Impact Observatory): context for error analysis, not labels.",
   "version": "2.0.0-alpha.1",
-  "updated": "2026-12-12T02:53:22Z",
+  "updated": "2026-12-12T17:59:25Z",
   "license": "other",
   "keywords": [
     "field-boundaries",
@@ -113,8 +113,8 @@
         "data"
       ],
       "description": "One row per chip of every published collection, with its splits under each scheme, its admin units and its collection's license.",
-      "file:size": 241332307,
-      "file:checksum": "1220247fd13005696baba718e1454f208a0bc526424cbcc25226307d2cb862dc1f46",
+      "file:size": 271417349,
+      "file:checksum": "12206e8f76a7acc7579d63e7224e0de4db6bb520ef5e6de5ef139d63a2238d85f1d3",
       "table:columns": [
         {
           "name": "dataset",
@@ -205,6 +205,71 @@
           "name": "split_admin2_v1",
           "type": "varchar",
           "description": "train, val or test for whole admin2 units, balanced to 80/10/10 within each country. A unit with a presence-only chip is train."
+        },
+        {
+          "name": "landcover_year",
+          "type": "integer",
+          "description": "Year of the Impact Observatory land-cover map read for the chip: the collection's year, else the nearest year IO has (chips after 2023 use 2023). Empty where IO has no map. Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use Land Cover V2, CC-BY-4.0. Valid pixels are those with an IO class (not nodata); the class percentages are shares of them."
+        },
+        {
+          "name": "landcover_year_exact",
+          "type": "boolean",
+          "description": "true when landcover_year is the collection's year, false when the land may have changed in between."
+        },
+        {
+          "name": "landcover_dominant",
+          "type": "varchar",
+          "description": "Name of the IO land-cover class with the most valid pixels in the chip, one of the classes of the landcover_<class>_pct columns."
+        },
+        {
+          "name": "landcover_water_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Water."
+        },
+        {
+          "name": "landcover_trees_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Trees."
+        },
+        {
+          "name": "landcover_flooded_vegetation_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Flooded vegetation."
+        },
+        {
+          "name": "landcover_crops_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Crops."
+        },
+        {
+          "name": "landcover_built_area_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Built area."
+        },
+        {
+          "name": "landcover_bare_ground_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Bare ground."
+        },
+        {
+          "name": "landcover_snow_ice_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Snow/ice."
+        },
+        {
+          "name": "landcover_clouds_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Clouds."
+        },
+        {
+          "name": "landcover_rangeland_pct",
+          "type": "double",
+          "description": "Percent of the chip's valid IO land-cover pixels in the class Rangeland."
+        },
+        {
+          "name": "landcover_nodata_pct",
+          "type": "double",
+          "description": "Percent of the chip's counted IO land-cover pixels with no class."
         },
         {
           "name": "geometry",

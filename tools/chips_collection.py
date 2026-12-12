@@ -63,7 +63,9 @@ MARKDOWN = "text/markdown"
 # What each column of the table holds. Wording from README.md's "Chips collection"
 # section and catalog/README.md's "Splits across collections"; the admin names are
 # ftwd's stages.chips.admin_names (FAO GAUL 2024), presence-only from ftwd's docs.
-LANDCOVER_NOTE = " Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use Land Cover V2, CC-BY-4.0."
+LANDCOVER_NOTE = (" Context for error analysis, not a label; Impact Observatory and Esri 10m Annual Land Use "
+                  "Land Cover V2, CC-BY-4.0. Valid pixels are those with an IO class (not nodata); "
+                  "the class percentages are shares of them.")
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
     "group": "The group folder the collection is published under: the harmonized "
@@ -100,7 +102,8 @@ COLUMNS = {
                       "2023). Empty where IO has no map." + LANDCOVER_NOTE,
     "landcover_year_exact": "true when landcover_year is the collection's year, false when "
                             "the land may have changed in between.",
-    "landcover_dominant": "Name of the IO land-cover class with the most pixels in the chip.",
+    "landcover_dominant": "Name of the IO land-cover class with the most valid pixels in the chip, "
+                          "one of the classes of the landcover_<class>_pct columns.",
     "landcover_water_pct": "Percent of the chip's valid IO land-cover pixels in the class Water.",
     "landcover_trees_pct": "Percent of the chip's valid IO land-cover pixels in the class Trees.",
     "landcover_flooded_vegetation_pct": "Percent of the chip's valid IO land-cover pixels in the class Flooded vegetation.",
@@ -311,7 +314,10 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "split_admin2_v1 give a location the same split in every collection, so collections "
             "can be pooled without a location on both sides. The tiles map every chip location "
             "by its admin2 split. Each row has its collection's license; background chips "
-            "(grid cells without fields) have background = true."
+            "(grid cells without fields) have background = true. The landcover_* columns give "
+            "each chip's land cover from Impact Observatory and Esri's 10m Annual Land Use "
+            "Land Cover V2 (CC-BY-4.0, credit Impact Observatory): context for error "
+            "analysis, not labels."
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,
