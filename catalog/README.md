@@ -468,13 +468,16 @@ every chip of every collection with one column per split scheme:
   is train, since presence-only labels can't be scored; countries whose chips are all
   presence-only (India and most of Africa) are train only.
 
-Each row also has the chip's `dataset`, `group` (its source folder), `id`, `block`
+Each row also has the chip's `dataset`, `group` (its group folder: the harmonized source, or
+`background`), `id`, `block`
 (its 3x3 block of grid cells), `unit_admin2_v1`, its
 `admin0_iso3`, `admin0_name`, `admin1_name` and `admin2_name`, and the collection's
 `license`, `license_url` and `license_category`
 (`public-domain`, `attribution` and `share-alike` allow any use, including commercial;
 then `non-commercial`, `restricted`, and `unknown` where the terms aren't clear yet),
-and `presence_only`.
+`presence_only`, and `background` (true for a chip of a background collection: a grid
+cell without fields, whose masks are all 0). Counts and splits read from the table include
+the background chips unless you filter on `background`.
 
 Read one collection's rows with
 `SELECT * FROM 'https://data.source.coop/ftw/benchmark-data/chips/chips.parquet' WHERE dataset = 'at_2024'`,

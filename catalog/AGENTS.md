@@ -47,7 +47,7 @@ every chip and whose table,
 [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet), has
 one row per chip of every collection (`dataset`, `group`, `id` without the year
 suffix, `block`, admin names, `license`, `license_url`, `license_category`,
-`presence_only`, `unit_admin2_v1`, `geometry`, `bbox`) and one column per split
+`presence_only`, `background`, `unit_admin2_v1`, `geometry`, `bbox`) and one column per split
 scheme, each
 `train`, `val`, `test` or null:
 
@@ -87,7 +87,7 @@ LIMIT 5;
 ```
 
 Each collection's own [agent guide](https://source.coop/ftw/benchmark-data/ee/ee_2024/AGENTS.md)
-(one per collection, at `https://source.coop/ftw/benchmark-data/<source>/<id>/AGENTS.md`)
+(one per collection, at `https://source.coop/ftw/benchmark-data/<group>/<id>/AGENTS.md`, where the group is the harmonized source or `background`)
 documents its columns, its data quality notes and worked queries with their
 results. The STAC entry point is
 [catalog.json](https://data.source.coop/ftw/benchmark-data/catalog.json); the

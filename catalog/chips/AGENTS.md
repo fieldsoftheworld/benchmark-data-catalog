@@ -2,7 +2,7 @@
 
 ## Overview
 
-Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license. Open it in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/chips/collection.json); the [catalog agent guide](https://source.coop/ftw/benchmark-data/AGENTS.md) describes the collections themselves.
+Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true. Open it in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/chips/collection.json); the [catalog agent guide](https://source.coop/ftw/benchmark-data/AGENTS.md) describes the collections themselves.
 
 ## Accessing the data
 
@@ -13,7 +13,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 ## Schema & field notes
 
 - `dataset`: The collection the chip is in (its id, such as at_2024).
-- `group`: The source group the collection is published under: the harmonized source collection it was cut from.
+- `group`: The group folder the collection is published under: the harmonized source collection it was cut from, or background for a background collection.
 - `id`: The chip's cell id on the FTW grid: the same id is the same square of ground in every collection.
 - `block`: The chip's 3x3 block of grid cells, the unit split_hash_v1 is drawn for.
 - `admin0_iso3`: ISO 3166-1 alpha-3 code of the chip's country (FAO GAUL 2024).
@@ -24,6 +24,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 - `license_url`: The collection's own license link (the SPDX page for a standard id).
 - `license_category`: The license sorted for filtering: public-domain, attribution and share-alike allow any use, including commercial; then non-commercial, restricted, and unknown where the terms aren't judged yet.
 - `presence_only`: The collection's ftw:presence_only: its labels mark fields that exist, not where fields are absent.
+- `background`: The collection's ftw:background: a background chip, a grid cell with no field of its source after the class filter, whose masks are all 0.
 - `split_legacy`: What the collection published before this table (a seeded block3x3 or predefined split). Frozen, so chips added later are null.
 - `split_predefined`: The source's own split, for collections whose source defines one.
 - `split_hash_v1`: train, val or test from a stable hash of the chip's block, 80/10/10: a location has the same split in every collection and year.
