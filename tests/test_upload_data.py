@@ -378,6 +378,13 @@ with tempfile.TemporaryDirectory() as tmp:
             sys.argv = argv
         return out.getvalue()
 
+    config["hash_workers"] = "0"
+    try:
+        dry_run()
+        check(False, "hash_workers: 0 is refused")
+    except SystemExit as exc:
+        check("hash_workers" in str(exc.code), "the refusal names the setting")
+    config["hash_workers"] = "4"
     report = dry_run()
     check("1 file(s) staged, 0 to upload" in report, f"the published bytes are skipped:\n{report}")
     staged.write_bytes(b"\xff" + staged.read_bytes()[1:])

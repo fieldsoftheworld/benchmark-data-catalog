@@ -27,7 +27,8 @@ inherited from what a bucket listing can tell you:
 unpublish it. Delete the object yourself if that is what you meant.
 
 If boto3 is missing or the listing fails, every file is treated as changed and
-a dry run still works offline. It never silently skips.
+a dry run still works offline. It never silently skips. A dry run also runs the
+checks that refuse a publish (data the collections link but the bucket lacks).
 
 Both AWS calls go through one session, built by ``aws_session`` from the
 optional ``profile`` and ``region`` keys. Source Cooperative wants a named
@@ -36,13 +37,15 @@ Clients built from that session honour the optional ``endpoint_url`` key too
 (see ``s3_client``), which addresses Source Cooperative through its data
 proxy instead of AWS's own S3 endpoints.
 
-Uploads run on a bounded thread pool of MAX_UPLOAD_WORKERS threads. A failed
+Uploads run on a bounded thread pool of ``upload_workers`` threads (default
+MAX_UPLOAD_WORKERS); local files are hashed ``hash_workers`` at a time. A failed
 object is named on stderr and the run exits non-zero. One failure does not
 stop the other uploads.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import queue
@@ -88,7 +91,7 @@ ITEM_TYPE = "application/geo+json"
 # us-west-2 costs about 238 ms. A serial loop leaves the link idle for that
 # whole time. Measured on a real catalog: 4,035 objects took 23 minutes in
 # serial, and 16 workers moved the remaining 1,786 objects in 46 seconds.
-MAX_UPLOAD_WORKERS = 16
+MAX_UPLOAD_WORKERS = 16  # the default of ``upload_workers`` in catalog.publish.yaml
 
 # Progress is printed every this many objects, not once per object, so a
 # publish of thousands of files stays readable.
@@ -437,13 +440,68 @@ def etag_matches(path: Path, size: int, etag: str) -> bool:
     return any(multipart_etag(path, chunk) == etag for chunk in _part_sizes(size, int(count)))
 
 
+# Comparisons made so far in one run, keyed by file, size, mtime and the bucket's ETag, so a
+# file is hashed once however many checks ask about it. Off (None) outside ``compared``,
+# so a library caller or a test that rewrites a file always gets a fresh answer.
+_COMPARED: dict[tuple, bool] | None = None
+
+# Files hashed at once. Hashing releases the GIL, so threads scale with the disk.
+DEFAULT_HASH_WORKERS = 16
+
+
+@contextlib.contextmanager
+def compared():
+    """Remember ``is_unchanged`` answers inside the block (one command run)."""
+    global _COMPARED
+    previous, _COMPARED = _COMPARED, {}
+    try:
+        yield
+    finally:
+        _COMPARED = previous
+
+
 def is_unchanged(upload: Upload, index: dict[str, tuple[int, str]]) -> bool:
     """True when the object already matches the local bytes (see ``etag_matches``)."""
     entry = index.get(upload.key)
     if entry is None:
         return False
     size, etag = entry
-    return etag_matches(upload.local, size, etag)
+    if _COMPARED is None:
+        return etag_matches(upload.local, size, etag)
+    stat = upload.local.stat()
+    memo = (str(upload.local), stat.st_size, stat.st_mtime_ns, size, etag)
+    if memo not in _COMPARED:
+        _COMPARED[memo] = etag_matches(upload.local, size, etag)
+    return _COMPARED[memo]
+
+
+def changed_uploads(
+    uploads: list[Upload], index: dict[str, tuple[int, str]], workers: int = DEFAULT_HASH_WORKERS
+) -> list[Upload]:
+    """The uploads whose object is absent from ``index`` or differs, in their order.
+
+    Files are hashed ``workers`` at a time. The answers are kept for the rest of the
+    ``compared`` block, so later checks of the same files read them back.
+    """
+    todo = [u for u in uploads if u.key in index]
+    if workers > 1 and len(todo) > 1:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(lambda u: is_unchanged(u, index), todo))
+    return [u for u in uploads if not is_unchanged(u, index)]
+
+
+def worker_count(config: dict[str, str], key: str, default: int) -> int:
+    """A positive worker count from the publish config, or ``default`` when it is absent."""
+    value = config.get(key)
+    if value in (None, ""):
+        return default
+    try:
+        count = int(value)
+    except ValueError:
+        count = 0
+    if count < 1:
+        sys.exit(f"{key} in {CONFIG.name} must be a positive integer, got {value!r}")
+    return count
 
 
 def aws_session(config: dict[str, str]):
@@ -577,9 +635,9 @@ def remote_index(
     if (catalog / ALL_CHIPS).is_dir():  # a few objects; the root catalog links them
         roots.append((f"{top}{ALL_CHIPS}/", 1))
     try:
-        client = s3_client(
-            aws_session(config), config.get("endpoint_url"), pool_size=LIST_WORKERS
-        )
+        session = aws_session(config)
+        _skip_timestamps(session)
+        client = s3_client(session, config.get("endpoint_url"), pool_size=LIST_WORKERS)
         index = _parallel_listing(client, bucket, roots)
         for level in levels:  # the files at this level only, not its folders
             index.update(_list_folder(client, bucket, level, False)[0])
@@ -591,6 +649,19 @@ def remote_index(
         print(f"note: could not list s3://{bucket}/{prefix} ({exc});")
         print("      treating every file as changed")
         return {}
+
+
+def _skip_timestamps(session) -> None:
+    """Make ``session``'s clients leave timestamps as the raw strings S3 sent.
+
+    A listing never reads ``LastModified``, and parsing it was 70% of botocore's time
+    on each page: the parse of the full bucket is bound to one core by the GIL. A test
+    double standing in for ``session`` has no botocore session and is left alone.
+    """
+    core = getattr(session, "_session", None)
+    if core is not None:
+        core.get_component("response_parser_factory").set_parser_defaults(
+            timestamp_parser=lambda value: value)
 
 
 def _list_folder(
@@ -661,7 +732,8 @@ def _parallel_listing(
 
 
 def upload_all(
-    session, bucket: str, uploads: list[Upload], endpoint_url: str | None = None
+    session, bucket: str, uploads: list[Upload], endpoint_url: str | None = None,
+    workers: int = MAX_UPLOAD_WORKERS,
 ) -> list[str]:
     """Upload every object on a bounded pool. Returns the keys that failed.
 
@@ -670,7 +742,8 @@ def upload_all(
 
     A botocore client is safe to *call* from many threads, but the Session is
     not safe to create clients from concurrently. So each worker thread builds
-    its own client once, and a lock covers only that creation. ``endpoint_url``
+    its own client once, and a lock covers only that creation. ``workers`` is the pool
+    size (``upload_workers`` in the publish config). ``endpoint_url``
     is optional so a caller (and a test double standing in for ``session``)
     that never sets it sees no change in behavior.
     """
@@ -696,7 +769,7 @@ def upload_all(
     failures: list[str] = []
     done = 0
     total = len(uploads)
-    with ThreadPoolExecutor(max_workers=MAX_UPLOAD_WORKERS) as pool:
+    with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(put, u): u for u in uploads}
         for future in as_completed(futures):
             upload = futures[future]
@@ -748,10 +821,11 @@ def pending_data(
             key = f"{prefix}/{rel}" if prefix else rel
             if key not in index:
                 pending[dataset_id] = 1
-    for upload in collect_data_uploads(config, root, only=ids):
-        if not is_unchanged(upload, index):
-            dataset_id = upload.local.relative_to(data_root(config, root)).parts[0]
-            pending[dataset_id] = pending.get(dataset_id, 0) + 1
+    staged = collect_data_uploads(config, root, only=ids)
+    workers = worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS)
+    for upload in changed_uploads(staged, index, workers):
+        dataset_id = upload.local.relative_to(data_root(config, root)).parts[0]
+        pending[dataset_id] = pending.get(dataset_id, 0) + 1
     return pending
 
 
@@ -823,70 +897,34 @@ def data_root(config: dict[str, str], root: Path = ROOT) -> Path:
     return upload_data_root(config, root)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Sync the published directory to object storage, 1:1.",
-        epilog="Dry run by default. Never deletes.",
-    )
-    parser.add_argument(
-        "--confirm", action="store_true", help="actually upload"
-    )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="re-upload everything; skip the remote listing",
-    )
-    parser.add_argument(
-        "--only",
-        action="append",
-        metavar="DATASET",
-        help="publish only this dataset's folder and its source group's files, listing only "
-             "them (repeatable; root files only when the group is new); 'chips' publishes the "
-             "all-chips collection's folder",
-    )
-    args = parser.parse_args()
-    only = set(args.only) if args.only else None
+def check_data(
+    uploads: list[Upload],
+    index: dict[str, tuple[int, str]],
+    config: dict[str, str],
+    only: set[str] | None,
+    force: bool,
+    root: Path = ROOT,
+    *,
+    dry_run: bool = False,
+) -> int:
+    """The checks that decide whether a publish may go ahead; 0 when it may, else 1.
 
-    config = load_config()
-
-    bucket, prefix = split_s3_uri(config["write_prefix"])
-    uploads = collect_uploads(config, only=only)
-    if not uploads:
-        print(f"nothing under {config['publish_dir']}/ to publish",
-              file=sys.stderr)
-        return 1
-
-    index = {} if args.force else remote_index(bucket, prefix, config, only=only)
-    uploads, why = plan_root_files(uploads, only, index, config)
-    if why:
-        print(why)
-    changed = [u for u in uploads if args.force or not is_unchanged(u, index)]
-
-    print(f"publish_dir: {config['publish_dir']}/")
-    print(f"target:      s3://{bucket}/{prefix}")
-    print(f"aws profile: {config.get('profile') or '(default session)'}")
-    print(f"{len(uploads)} file(s) published, {len(changed)} to upload")
-    print("this never deletes; removing a file here does not unpublish it")
-
-    if not args.confirm:
-        for upload in changed[:20]:
-            print(f"  would upload  {upload.key}")
-        if len(changed) > 20:
-            print(f"  ... and {len(changed) - 20} more")
-        print("\ndry run. re-run with --confirm to upload.")
-        return 0
-
-    if not changed:
-        print("nothing to upload")
-        return 0
-
+    A publish that links data the bucket lacks puts broken links live, so this runs on a
+    dry run too: it reports the same refusals ``--confirm`` would. ``index`` is the
+    listing, and ``force`` (which skipped it) lists the bucket again here. A dry run that
+    cannot list the bucket says so and goes on, as it always has.
+    """
     # The data check needs the listing even when --force skipped it for the diff.
-    listing = remote_index(bucket, prefix, config, only=only) if args.force else index
+    bucket, prefix = split_s3_uri(config["write_prefix"])
+    listing = remote_index(bucket, prefix, config, only=only, root=root) if force else index
+    if not listing and dry_run:
+        print("\nthe bucket could not be listed, so the data checks were skipped")
+        return 0
     if not listing:
         print("cannot list the bucket, so cannot confirm the data is uploaded; not publishing",
               file=sys.stderr)
         return 1
-    missing = missing_data(uploads, listing, config)
+    missing = missing_data(uploads, listing, config, root)
     if missing:
         print("\nnot publishing: these collections (or the root) link data that is neither "
               "staged nor at its new bucket key; copy or upload the data first:", file=sys.stderr)
@@ -894,7 +932,7 @@ def main() -> int:
             shown = ", ".join(hrefs[:5]) + (f" and {len(hrefs) - 5} more" if len(hrefs) > 5 else "")
             print(f"  {dataset_id}: {shown}", file=sys.stderr)
         return 1
-    stale = stale_chips_sizes(listing, config)
+    stale = stale_chips_sizes(listing, config, root)
     if stale:
         print("\nnot publishing: catalog/chips/collection.json describes other files than the "
               "bucket's; stage the published table and tiles in staging/chips/ and run "
@@ -902,8 +940,8 @@ def main() -> int:
         for line in stale:
             print(f"  {line}", file=sys.stderr)
         return 1
-    pending, unchanged_pending = split_pending(uploads, listing, config, only=only)
-    if pending and collections_to_check(uploads, listing, config) is None:
+    pending, unchanged_pending = split_pending(uploads, listing, config, root, only=only)
+    if pending and collections_to_check(uploads, listing, config, root) is None:
         print("\na root file changed, and the root README tables are measured from staging, so every "
               "collection's data is checked", file=sys.stderr)
     if unchanged_pending:
@@ -918,6 +956,78 @@ def main() -> int:
             print(f"  {dataset_id}: {count} file(s)  ({pending_advice(dataset_id)})",
                   file=sys.stderr)
         return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Sync the published directory to object storage, 1:1.",
+        epilog="Dry run by default (it runs the checks --confirm would, and exits 1 when they refuse). Never deletes.",
+    )
+    parser.add_argument(
+        "--confirm", action="store_true", help="actually upload"
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="re-upload everything; skip the remote listing for the diff (the data checks still list it)",
+    )
+    parser.add_argument(
+        "--only",
+        action="append",
+        metavar="DATASET",
+        help="publish only this dataset's folder and its source group's files, listing only "
+             "them (repeatable; root files only when the group is new); 'chips' publishes the "
+             "all-chips collection's folder",
+    )
+    args = parser.parse_args()
+    only = set(args.only) if args.only else None
+
+    with compared():
+        return run(args, only)
+
+
+def run(args: argparse.Namespace, only: set[str] | None, root: Path = ROOT) -> int:
+    config = load_config()
+    hash_workers = worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS)
+    upload_workers = worker_count(config, "upload_workers", MAX_UPLOAD_WORKERS)
+
+    bucket, prefix = split_s3_uri(config["write_prefix"])
+    uploads = collect_uploads(config, root, only=only)
+    if not uploads:
+        print(f"nothing under {config['publish_dir']}/ to publish",
+              file=sys.stderr)
+        return 1
+
+    index = {} if args.force else remote_index(bucket, prefix, config, only=only, root=root)
+    uploads, why = plan_root_files(uploads, only, index, config, root)
+    if why:
+        print(why)
+    changed = uploads if args.force else changed_uploads(uploads, index, hash_workers)
+
+    print(f"publish_dir: {config['publish_dir']}/")
+    print(f"target:      s3://{bucket}/{prefix}")
+    print(f"aws profile: {config.get('profile') or '(default session)'}")
+    print(f"{len(uploads)} file(s) published, {len(changed)} to upload")
+    print("this never deletes; removing a file here does not unpublish it")
+
+    if not args.confirm:
+        for upload in changed[:20]:
+            print(f"  would upload  {upload.key}")
+        if len(changed) > 20:
+            print(f"  ... and {len(changed) - 20} more")
+        if changed and check_data(uploads, index, config, only, args.force, root, dry_run=True):
+            print("\ndry run. --confirm would not publish.", file=sys.stderr)
+            return 1
+        print("\ndry run. re-run with --confirm to upload.")
+        return 0
+
+    if not changed:
+        print("nothing to upload")
+        return 0
+
+    if check_data(uploads, index, config, only, args.force, root):
+        return 1
 
     # A dry run tolerates a broken session, but an upload cannot. Report the
     # reason here instead of raising a traceback out of the pool.
@@ -928,7 +1038,7 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001 - stop before any upload
         sys.exit(f"cannot build an AWS session: {exc}")
 
-    failed = upload_all(session, bucket, changed, config.get("endpoint_url"))
+    failed = upload_all(session, bucket, changed, config.get("endpoint_url"), upload_workers)
     if failed:
         print(f"\n{len(failed)} of {len(changed)} file(s) failed:",
               file=sys.stderr)

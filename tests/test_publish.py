@@ -10,6 +10,7 @@ No network, no AWS, no credentials.
 
 Run: python3 tests/test_publish.py
 """
+import argparse
 import hashlib
 import importlib.util
 import io
@@ -789,6 +790,191 @@ try:
         check(_publish.remote_index("b", "bd", _cfg, root=_listing_root) == {}, "an empty bucket lists as empty")
 finally:
     _publish.aws_session, _publish.s3_client, _publish.LIST_RETRY_SECONDS = _saved
+
+# --- parallel hashing, worker settings, the dry run's data check, fast listing ---
+import threading  # noqa: E402
+
+import publish as _pub  # noqa: E402
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    files = [Upload(write(root / f"f{i}.json", f"body {i}"), f"p/f{i}.json", "application/json")
+             for i in range(40)]
+    remote = {u.key: (u.local.stat().st_size, _pub.md5(u.local)) for u in files}
+    remote["p/f3.json"] = (remote["p/f3.json"][0], "0" * 32)  # differs
+    del remote["p/f9.json"]  # absent
+    expect = ["p/f3.json", "p/f9.json"]
+
+    check([u.key for u in _pub.changed_uploads(files, remote, 8)] == expect,
+          "changed_uploads finds the differing and the absent file, in order")
+    check([u.key for u in _pub.changed_uploads(files, remote, 1)] == expect,
+          "one worker gives the same answer")
+    check(_pub.changed_uploads([], remote, 8) == [], "no uploads, nothing changed")
+
+    seen = set()
+    real_etag = _pub.etag_matches
+
+    def spy(path, size, etag):
+        seen.add(threading.get_ident())
+        return real_etag(path, size, etag)
+
+    try:
+        calls = []
+        _pub.etag_matches = lambda *a: (calls.append(a), spy(*a))[1]
+        with _pub.compared():
+            _pub.changed_uploads(files, remote, 8)
+            first = len(calls)
+            _pub.changed_uploads(files, remote, 8)
+            [_pub.is_unchanged(u, remote) for u in files]
+            check(len(calls) == first == 39, f"a file is hashed once per run, got {first} then {len(calls)}")
+            # A changed file under the same key is hashed again.
+            files[0].local.write_text("changed body")
+            check(_pub.is_unchanged(files[0], remote) is False, "an edited file is compared again")
+        calls.clear()
+        _pub.changed_uploads(files[:5], remote, 1)
+        _pub.changed_uploads(files[:5], remote, 1)
+        check(len(calls) == 10, "outside compared() nothing is remembered")
+    finally:
+        _pub.etag_matches = real_etag
+
+    # Hashing runs on several threads.
+    seen.clear()
+    big = [Upload(write(root / f"g{i}.bin", "y" * 1000), f"g/{i}", "x") for i in range(30)]
+    big_remote = {u.key: (1000, _pub.md5(u.local)) for u in big}
+    _pub.etag_matches = lambda path, size, etag: (spy(path, size, etag), __import__("time").sleep(0.01))[0]
+    try:
+        _pub.changed_uploads(big, big_remote, 8)
+    finally:
+        _pub.etag_matches = real_etag
+    check(len(seen) > 1, "files are hashed on more than one thread")
+
+# worker settings
+check(_pub.worker_count({}, "upload_workers", 16) == 16, "no setting: the default")
+check(_pub.worker_count({"upload_workers": ""}, "upload_workers", 16) == 16, "empty setting: the default")
+check(_pub.worker_count({"upload_workers": "4"}, "upload_workers", 16) == 4, "a set value is used")
+for bad in ("0", "-2", "many"):
+    try:
+        _pub.worker_count({"hash_workers": bad}, "hash_workers", 16)
+        check(False, f"hash_workers {bad!r} is refused")
+    except SystemExit as exc:
+        check("hash_workers" in str(exc.code), f"the refusal names the setting for {bad!r}")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    batch = [Upload(write(root / f"w{i}"), f"p/w{i}", "x") for i in range(12)]
+    peak = {"now": 0, "max": 0}
+    lock = threading.Lock()
+
+    class SlowClient:
+        def upload_file(self, *a, **k):
+            with lock:
+                peak["now"] += 1
+                peak["max"] = max(peak["max"], peak["now"])
+            __import__("time").sleep(0.05)
+            with lock:
+                peak["now"] -= 1
+
+    class SlowSession:
+        def client(self, name, **kw):
+            return SlowClient()
+
+    with redirect_stdout(io.StringIO()):
+        failed = upload_all(SlowSession(), "b", batch, None, 2)
+    check(failed == [] and peak["max"] == 2, f"upload_all honours workers=2, peak {peak['max']}")
+
+# the dry run runs the same data check as --confirm
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    cat = root / "catalog"
+    write(cat / "catalog.json")
+    write(cat / "aa/catalog.json")
+    write(cat / "aa/aa_2024/collection.json", json.dumps(
+        {"assets": {"items": {"href": "./items.parquet"}}, "links": []}))
+    cfg = {"write_prefix": "s3://b/bd", "public_base": "https://x", "publish_dir": "catalog",
+           "data_dir": "staging"}
+    ups = collect_uploads(cfg, root)
+    # The bucket has the catalog files but not the data the collection links.
+    listing = {"bd/catalog.json": (1, "0" * 32)}
+
+    def run_main(argv, index, cfg=cfg):
+        real = (_pub.load_config, _pub.remote_index)
+        _pub.load_config = lambda: cfg
+        _pub.remote_index = lambda *a, **k: index
+        args = argparse.Namespace(confirm="--confirm" in argv, force=False, only=None)
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with redirect_stdout(out), redirect_stderr(err):
+                code = _pub.run(args, None, root)
+        finally:
+            _pub.load_config, _pub.remote_index = real
+        return code, out.getvalue(), err.getvalue()
+    code, out, err = run_main([], listing)
+    check(code == 1 and "link data that is neither staged nor at its new bucket key" in err
+          and "aa_2024: items.parquet" in err,
+          f"a dry run reports collections whose data is not in the bucket, got {code} {err!r}")
+    check("--confirm would not publish" in err and "re-run with --confirm" not in out,
+          "the dry run says --confirm would refuse")
+
+    write(root / "staging/aa_2024/items.parquet", "data")
+    code, out, err = run_main([], listing)
+    check(code == 1 and "data is not all uploaded yet" in err,
+          f"a dry run reports staged data not uploaded yet, got {code} {err!r}")
+
+    # Bucket not listable: a dry run still works offline, --confirm still refuses.
+    code, out, err = run_main([], {})
+    check(code == 0 and "data checks were skipped" in out, f"a dry run without a listing goes on, got {code}")
+    code, out, err = run_main(["--confirm"], {})
+    check(code == 1 and "cannot list the bucket" in err, "--confirm without a listing is refused")
+
+    # Everything in the bucket: the dry run is clean.
+    full = {u.key: (u.local.stat().st_size, _pub.md5(u.local)) for u in ups}
+    full["bd/aa/aa_2024/items.parquet"] = (4, _pub.md5(root / "staging/aa_2024/items.parquet"))
+    full["bd/catalog.json"] = (0, "1" * 32)  # one changed file, so there is something to check
+    code, out, err = run_main([], full)
+    check(code == 0 and "re-run with --confirm to upload" in out, f"a clean dry run succeeds, got {code} {err!r}")
+
+# a listing leaves timestamps unparsed
+class _Core:
+    def __init__(self):
+        self.defaults = None
+
+    def get_component(self, name):
+        core = self
+
+        class Factory:
+            def set_parser_defaults(self, **kw):
+                core.defaults = kw
+        return Factory()
+
+
+class _Session:
+    _session = _Core()
+
+
+_pub._skip_timestamps(_Session())
+check(_Session._session.defaults["timestamp_parser"]("2026-01-01T00:00:00Z") == "2026-01-01T00:00:00Z",
+      "listing clients keep LastModified as the raw string")
+_pub._skip_timestamps(None)  # a test double without a botocore session is left alone
+
+try:
+    import boto3  # noqa: E402
+
+    _sess = boto3.Session(aws_access_key_id="x", aws_secret_access_key="y", region_name="us-west-2")
+    _pub._skip_timestamps(_sess)
+    _model = _sess._session.get_service_model("s3").operation_model("ListObjectsV2")
+    _body = (b'<?xml version="1.0"?><ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">'
+             b'<IsTruncated>false</IsTruncated><Contents><Key>a/b</Key>'
+             b'<LastModified>2026-11-01T10:00:00.000Z</LastModified><ETag>&quot;abc&quot;</ETag>'
+             b'<Size>7</Size></Contents></ListBucketResult>')
+    _factory = _sess._session.get_component("response_parser_factory")
+    _parsed = _factory.create_parser("rest-xml").parse(
+        {"status_code": 200, "headers": {}, "body": _body}, _model.output_shape)
+    _item = _parsed["Contents"][0]
+    check((_item["Key"], _item["Size"], _item["ETag"]) == ("a/b", 7, '"abc"'),
+          f"a listing page still parses key, size and ETag, got {_item}")
+    check(isinstance(_item["LastModified"], str), "and LastModified stays a string")
+except ImportError:
+    pass
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))

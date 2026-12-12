@@ -44,11 +44,14 @@ from publish import (  # noqa: E402
     aws_session,
     content_type_for,
     is_publishable,
-    is_unchanged,
+    DEFAULT_HASH_WORKERS,
+    MAX_UPLOAD_WORKERS,
+    changed_uploads,
     load_config,
     remote_index,
     split_s3_uri,
     upload_all,
+    worker_count,
 )
 from common import ALL_CHIPS, dataset_relpath  # noqa: E402
 
@@ -266,7 +269,8 @@ def main() -> int:
         return 1
 
     index = {} if args.force else remote_index(bucket, prefix, config, only=only)
-    changed = [u for u in uploads if args.force or not is_unchanged(u, index)]
+    changed = uploads if args.force else changed_uploads(
+        uploads, index, worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS))
 
     print(f"data_dir:    {base}/")
     print(f"target:      s3://{bucket}/{prefix}")
@@ -296,7 +300,8 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001 - stop before any upload
         sys.exit(f"cannot build an AWS session: {exc}")
 
-    failed = upload_all(session, bucket, changed, config.get("endpoint_url"))
+    failed = upload_all(session, bucket, changed, config.get("endpoint_url"),
+                        worker_count(config, "upload_workers", MAX_UPLOAD_WORKERS))
     if failed:
         print(f"\n{len(failed)} of {len(changed)} file(s) failed:",
               file=sys.stderr)
