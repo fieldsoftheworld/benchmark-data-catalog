@@ -10,9 +10,9 @@
   ],
   "id": "chips",
   "title": "All chips: every benchmark chip across the collections",
-  "description": "Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license.",
+  "description": "Every chip of every Fields of the World benchmark collection in one table, one row per collection and chip, with one column per split scheme: split_hash_v1 and split_admin2_v1 give a location the same split in every collection, so collections can be pooled without a location on both sides. The tiles map every chip location by its admin2 split. Each row has its collection's license; background chips (grid cells without fields) have background = true.",
   "version": "2.0.0-alpha.1",
-  "updated": "2026-12-08T18:50:33Z",
+  "updated": "2026-12-12T02:53:22Z",
   "license": "other",
   "keywords": [
     "field-boundaries",
@@ -42,8 +42,8 @@
         [
           -102.40393494344272,
           -38.92610613948676,
-          145.76582297795917,
-          67.89456754183267
+          154.0051637925185,
+          70.07176102029827
         ]
       ]
     },
@@ -113,8 +113,8 @@
         "data"
       ],
       "description": "One row per chip of every published collection, with its splits under each scheme, its admin units and its collection's license.",
-      "file:size": 219149996,
-      "file:checksum": "12202eb4f28066b1e5349ece2bd9525e4976b61a16f27730f69d093626247a7286aa",
+      "file:size": 241332307,
+      "file:checksum": "1220247fd13005696baba718e1454f208a0bc526424cbcc25226307d2cb862dc1f46",
       "table:columns": [
         {
           "name": "dataset",
@@ -124,7 +124,7 @@
         {
           "name": "group",
           "type": "varchar",
-          "description": "The source group the collection is published under: the harmonized source collection it was cut from."
+          "description": "The group folder the collection is published under: the harmonized source collection it was cut from, or background for a background collection."
         },
         {
           "name": "id",
@@ -177,6 +177,11 @@
           "description": "The collection's ftw:presence_only: its labels mark fields that exist, not where fields are absent."
         },
         {
+          "name": "background",
+          "type": "boolean",
+          "description": "The collection's ftw:background: a background chip, a grid cell with no field of its source after the class filter, whose masks are all 0."
+        },
+        {
           "name": "split_legacy",
           "type": "varchar",
           "description": "What the collection published before this table (a seeded block3x3 or predefined split). Frozen, so chips added later are null."
@@ -212,7 +217,7 @@
           "description": "The footprint's bounding box."
         }
       ],
-      "table:row_count": 3232321
+      "table:row_count": 3411720
     },
     "chips_tiles": {
       "href": "./chips.pmtiles",
@@ -222,8 +227,8 @@
         "visual"
       ],
       "description": "Every chip location at every zoom: one polygon per location from zoom 7, each split's chip centres clustered below it.",
-      "file:size": 133156048,
-      "file:checksum": "1220209be6ab0eb98545aa9c536eae69848dc984675d43716e24e7dea463552c09f0"
+      "file:size": 175146088,
+      "file:checksum": "1220ae6e6debc083661fff8580ae1e2dffb39544681c619cb5dcc5d860ab106318c5"
     },
     "style-split-admin2": {
       "href": "./styles/split-admin2.json",
@@ -245,8 +250,8 @@
       ],
       "title": "Chip locations of every collection, by admin2 split",
       "description": "Preview image of the collection rendered with its default map style.",
-      "file:size": 27546,
-      "file:checksum": "12207a5773ed515aaa519cbe938be0bd4360d197843939379f52680671928f1772a7"
+      "file:size": 28992,
+      "file:checksum": "12205d2ade7af5893ad3b43a7af2aa146ba9a95340d58dbe49f9088a64af726ef954"
     }
   }
 }

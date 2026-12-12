@@ -65,8 +65,8 @@ MARKDOWN = "text/markdown"
 # ftwd's stages.chips.admin_names (FAO GAUL 2024), presence-only from ftwd's docs.
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
-    "group": "The source group the collection is published under: the harmonized "
-             "source collection it was cut from.",
+    "group": "The group folder the collection is published under: the harmonized "
+             "source collection it was cut from, or background for a background collection.",
     "id": "The chip's cell id on the FTW grid: the same id is the same square of ground "
           "in every collection.",
     "block": "The chip's 3x3 block of grid cells, the unit split_hash_v1 is drawn for.",
@@ -82,6 +82,8 @@ COLUMNS = {
                         "judged yet.",
     "presence_only": "The collection's ftw:presence_only: its labels mark fields that "
                      "exist, not where fields are absent.",
+    "background": "The collection's ftw:background: a background chip, a grid cell with no "
+                  "field of its source after the class filter, whose masks are all 0.",
     "split_legacy": "What the collection published before this table (a seeded block3x3 or "
                     "predefined split). Frozen, so chips added later are null.",
     "split_predefined": "The source's own split, for collections whose source defines one.",
@@ -291,7 +293,8 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "row per collection and chip, with one column per split scheme: split_hash_v1 and "
             "split_admin2_v1 give a location the same split in every collection, so collections "
             "can be pooled without a location on both sides. The tiles map every chip location "
-            "by its admin2 split. Each row has its collection's license."
+            "by its admin2 split. Each row has its collection's license; background chips "
+            "(grid cells without fields) have background = true."
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,
