@@ -552,7 +552,7 @@
       "roles": [
         "data"
       ],
-      "description": "One row per chip: its grid location, how much of it is mapped field, its dominant crop and administrative unit. Its benchmark splits are in the chips table of the all-chips collection."
+      "description": "One row per chip: its grid location, whether it lies on land, at the coast or at sea (`background_class`), its administrative unit and the field collection it was selected for. Its benchmark splits are in the chips table of the all-chips collection."
     },
     "items": {
       "href": "./items.parquet",
