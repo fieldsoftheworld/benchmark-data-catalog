@@ -16,7 +16,7 @@ import io
 import json
 import sys
 import tempfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 import pyarrow as pa
@@ -502,6 +502,86 @@ got = prune_case({**PARTIAL, **chip_files("D", "c7_2023")}, ids=("c1", "c3"), ca
                  partial=True)
 check(refused(got, "chip directory c7_2023 is not in the chips parquet"),
       f"--partial refuses a staged chip the chips parquet does not list, got {got}")
+
+# --- main(): datasets are listed in parallel, each result is printed as it is ready ---
+import threading  # noqa: E402
+import time  # noqa: E402
+
+
+def run_main(argv, stale_for, *, refuse=None):
+    """Run prune_bucket.main with a fake bucket; returns (exit code or message, stdout, deleted keys)."""
+    deleted, active = [], {"now": 0, "max": 0}
+    lock = threading.Lock()
+
+    class Client:
+        def delete_object(self, Bucket, Key):
+            deleted.append(Key)
+
+    def fake_remote(bucket, prefix, config, only=None, **kw):
+        with lock:
+            active["now"] += 1
+            active["max"] = max(active["max"], active["now"])
+        time.sleep(0.1)
+        with lock:
+            active["now"] -= 1
+        return {f"{prefix}/{next(iter(only))}/x": (1, "0" * 32)}
+
+    def fake_stale(dataset_id, config, remote, **kw):
+        if dataset_id == refuse:
+            raise SystemExit(f"{dataset_id}: staging is not a full build; refusing to prune")
+        return stale_for.get(dataset_id, [])
+
+    saved = (prune_bucket.load_config, prune_bucket.aws_session, prune_bucket.s3_client,
+             prune_bucket.remote_index, prune_bucket.stale_keys, sys.argv)
+    prune_bucket.load_config = lambda: {"write_prefix": "s3://b/p"}
+    prune_bucket.aws_session = lambda config: None
+    prune_bucket.s3_client = lambda session, endpoint=None, **kw: Client()
+    prune_bucket.remote_index = fake_remote
+    prune_bucket.stale_keys = fake_stale
+    sys.argv = ["prune_bucket.py", *argv]
+    out = io.StringIO()
+    try:
+        with redirect_stdout(out):
+            code = prune_bucket.main()
+    except SystemExit as exc:
+        code = str(exc.code)
+    finally:
+        (prune_bucket.load_config, prune_bucket.aws_session, prune_bucket.s3_client,
+         prune_bucket.remote_index, prune_bucket.stale_keys, sys.argv) = saved
+    return code, out.getvalue(), sorted(deleted), active["max"]
+
+
+_stale = {"a": ["p/a/old1", "p/a/old2"], "c": ["p/c/old"]}
+code, out, deleted, peak = run_main(["a", "b", "c"], _stale)
+check(code == 0 and deleted == [], f"a dry run deletes nothing, got {code} {deleted}")
+check(peak >= 2, f"datasets are listed in parallel by default, peak {peak}")
+check(all(f"/3] {d}:" in out for d in "abc") and "[3/3]" in out,
+      f"each dataset prints a progress line as it finishes, got {out!r}")
+check("a: 1 object(s) in the bucket, 2 stale" in out and "dry run" in out, f"counts are reported, got {out!r}")
+
+code, out, deleted, peak = run_main(["a", "b", "c", "--confirm"], _stale)
+check(deleted == ["p/a/old1", "p/a/old2", "p/c/old"] and code == 0,
+      f"--confirm deletes each dataset's stale keys, got {deleted}")
+
+code, out, deleted, peak = run_main(["a", "b", "c", "--parallel", "1"], _stale)
+check(peak == 1, f"--parallel 1 lists one dataset at a time, peak {peak}")
+
+code, out, deleted, peak = run_main(["a", "a", "--confirm"], _stale)
+check(deleted == ["p/a/old1", "p/a/old2"], f"a dataset named twice is pruned once, got {deleted}")
+
+code, out, deleted, peak = run_main(["a", "b", "--confirm", "--parallel", "1"], _stale, refuse="b")
+check("refusing to prune" in str(code) and deleted == ["p/a/old1", "p/a/old2"],
+      f"a refusal stops the run with its message; earlier datasets stay pruned, got {code} {deleted}")
+code, out, deleted, peak = run_main(["a", "b", "--confirm", "--parallel", "2"], {"a": ["p/a/old1"]}, refuse="b")
+check("refusing to prune" in str(code), f"a refusal under --parallel stops the run too, got {code}")
+
+try:
+    sys.argv = ["prune_bucket.py", "a", "--parallel", "0"]
+    with redirect_stderr(io.StringIO()):
+        prune_bucket.main()
+    check(False, "--parallel 0 is refused")
+except SystemExit as exc:
+    check(exc.code == 2, "--parallel 0 is a usage error")
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))

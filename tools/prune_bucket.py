@@ -36,7 +36,7 @@ import argparse
 import json
 import posixpath
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
@@ -49,8 +49,9 @@ from common import dataset_relpath  # noqa: E402
 from publish import (  # noqa: E402
     ROOT,
     aws_session,
+    changed_uploads,
     collect_uploads,
-    is_unchanged,
+    compared,
     load_config,
     remote_index,
     s3_client,
@@ -175,10 +176,12 @@ def data_unuploaded(under: str, remote: dict, uploads: list, *, every: bool = Fa
     ``every`` compares the chip files too (a partial update stages only the added chips,
     so all of them must be live before the dropped ones go).
     """
-    for upload in uploads:
-        rel = upload.key[len(under):] if upload.key.startswith(under) else None
-        if rel and (every or "/" not in rel) and not is_unchanged(upload, remote):
-            return f"the bucket's {rel} is not the staged one"
+    compare = [
+        u for u in uploads
+        if u.key.startswith(under) and u.key[len(under):] and (every or "/" not in u.key[len(under):])
+    ]
+    for upload in changed_uploads(compare, remote):
+        return f"the bucket's {upload.key[len(under):]} is not the staged one"
     return None
 
 
@@ -190,9 +193,8 @@ def catalog_unpublished(published: Path, under: str, remote: dict, uploads: list
     disk when the bucket has it: prune keeps what catalog/ references, so a missing or
     unpublished local file would let it delete published chips.
     """
-    for upload in uploads:
-        if upload.key.startswith(under) and not is_unchanged(upload, remote):
-            return f"catalog/{rel}/{upload.key[len(under):]} differs from the bucket's copy"
+    for upload in changed_uploads([u for u in uploads if u.key.startswith(under)], remote):
+        return f"catalog/{rel}/{upload.key[len(under):]} differs from the bucket's copy"
     for href in sorted(_link_hrefs(published / "collection.json", ".", rels={"child"})):
         if f"{under}{href}" in remote and not (published / href).is_file():
             return f"catalog/{rel}/{href} is linked and published but missing locally"
@@ -485,6 +487,19 @@ def _hrefs(path: Path, key: str) -> set[str]:
     return out
 
 
+def plan_dataset(
+    dataset_id: str, bucket: str, prefix: str, config: dict[str, str], args: argparse.Namespace
+) -> tuple[int, list[str]]:
+    """List one dataset's bucket folder and return (objects listed, stale keys).
+
+    The listing is dropped on return, so datasets listed in parallel hold only their
+    stale keys. Raises SystemExit when the dataset must not be pruned.
+    """
+    remote = remote_index(bucket, prefix, config, only={dataset_id})
+    stale = stale_keys(dataset_id, config, remote, partial=args.partial, chips_table=args.chips_table)
+    return len(remote), stale
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dataset_ids", nargs="+")
@@ -494,39 +509,56 @@ def main() -> int:
     parser.add_argument("--chips-table", default=None,
                         help="with --partial: the published all-chips table, which must no longer list "
                              "the dropped chips (default: its public URL; for tests only otherwise)")
+    parser.add_argument("--parallel", type=int, default=4, metavar="N",
+                        help="datasets listed at once (default 4); each result is printed as it is ready")
     args = parser.parse_args()
+    if args.parallel < 1:
+        parser.error("--parallel must be at least 1")
 
     config = load_config()
     bucket, prefix = split_s3_uri(config["write_prefix"])
     client = s3_client(aws_session(config), config.get("endpoint_url"))
     status = 0
-    for dataset_id in args.dataset_ids:
-        remote = remote_index(bucket, prefix, config, only={dataset_id})
-        stale = stale_keys(dataset_id, config, remote, partial=args.partial, chips_table=args.chips_table)
-        print(
-            f"{dataset_id}: {len(remote)} object(s) in the bucket, {len(stale)} stale"
-        )
-        for key in stale[:5]:
-            print(f"  {key}")
-        if not args.confirm or not stale:
-            continue
-
-        def delete(key: str) -> str | None:
-            try:
-                client.delete_object(Bucket=bucket, Key=key)
-            except Exception as err:  # report and carry on
-                return f"{key}: {err}"
-            return None
-
-        with ThreadPoolExecutor(32) as pool:
-            errors = [e for e in pool.map(delete, stale) if e]
-        print(f"  deleted {len(stale) - len(errors)}, {len(errors)} error(s)")
-        for e in errors[:5]:
-            print(f"  {e}")
-        status |= bool(errors)
+    ids = list(dict.fromkeys(args.dataset_ids))
+    with compared(), ThreadPoolExecutor(min(args.parallel, len(ids))) as lister:
+        futures = {lister.submit(plan_dataset, d, bucket, prefix, config, args): d for d in ids}
+        done = 0
+        try:
+            for future in as_completed(futures):
+                dataset_id = futures[future]
+                count, stale = future.result()
+                done += 1
+                print(f"[{done}/{len(ids)}] {dataset_id}: {count} object(s) in the bucket, "
+                      f"{len(stale)} stale", flush=True)
+                for key in stale[:5]:
+                    print(f"  {key}")
+                if args.confirm and stale:
+                    status |= delete_keys(client, bucket, stale)
+        except BaseException:
+            for future in futures:
+                future.cancel()
+            raise
     if not args.confirm:
         print("\ndry run. re-run with --confirm to delete.")
     return status
+
+
+def delete_keys(client, bucket: str, stale: list[str]) -> int:
+    """Delete ``stale`` one object at a time (the proxy has no DeleteObjects); 1 on any error."""
+
+    def delete(key: str) -> str | None:
+        try:
+            client.delete_object(Bucket=bucket, Key=key)
+        except Exception as err:  # report and carry on
+            return f"{key}: {err}"
+        return None
+
+    with ThreadPoolExecutor(32) as pool:
+        errors = [e for e in pool.map(delete, stale) if e]
+    print(f"  deleted {len(stale) - len(errors)}, {len(errors)} error(s)")
+    for e in errors[:5]:
+        print(f"  {e}")
+    return int(bool(errors))
 
 
 if __name__ == "__main__":
