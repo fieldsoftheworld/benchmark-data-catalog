@@ -175,7 +175,11 @@ check((CATALOG / "chips" / "README.md").read_text() == chips_collection.readme(c
       and (CATALOG / "chips" / "AGENTS.md").read_text() == chips_collection.agents(committed, MANIFEST),
       "catalog/chips/README.md and AGENTS.md are what the tool writes")
 names = [c["name"] for c in committed["assets"]["chips"].get("table:columns", [])]
-check(names and set(names) == set(chips_collection.COLUMNS),
+# The land cover columns are described before the republished table has them.
+from ftw_dataset_tools.api import land_cover_table as _lc  # noqa: E402
+
+described = set(chips_collection.COLUMNS)
+check(names and set(names) in (described, described - set(_lc.VALUE_COLUMNS)),
       f"every column of the published table is described, and nothing else: {names}")
 committed_style = read_json(CATALOG / "chips" / chips_collection.STYLE)
 check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chips/chips.pmtiles",
