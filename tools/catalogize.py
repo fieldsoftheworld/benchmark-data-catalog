@@ -1194,9 +1194,11 @@ _ASSET_DESCRIPTIONS = {
 # A background collection's chips are cells without fields, so no row has a field share or crop.
 _CHIPS_BACKGROUND = (
     "One row per chip: its grid location, whether it lies on land, at the coast or at sea "
-    "(`background_class`), its administrative unit and the field collection it was selected for. Its benchmark splits are in the chips table of the "
-    "all-chips collection."
+    "(`background_class`), its administrative unit and the field collection it was "
+    "selected for."
 )
+_SPLITS_ELSEWHERE = " Its benchmark splits are in the chips table of the all-chips collection."
+
 
 # A chips file built with ftwd's splits stage off has no ``split`` column: the chips
 # table of the all-chips collection (``chips/chips.parquet``) holds its splits.
@@ -1324,10 +1326,10 @@ def fill_asset_descriptions(doc: dict) -> int:
             continue
         description = _ASSET_DESCRIPTIONS.get(key)
         columns = {c.get("name") for c in asset.get("table:columns") or []}
-        if key == "chips" and columns and "split" not in columns:
-            description = _CHIPS_WITHOUT_SPLIT
         if key == "chips" and is_background(str(doc.get("id", ""))):
-            description = _CHIPS_BACKGROUND
+            description = _CHIPS_BACKGROUND + (_SPLITS_ELSEWHERE if "split" not in columns else "")
+        elif key == "chips" and columns and "split" not in columns:
+            description = _CHIPS_WITHOUT_SPLIT
         if description is None:
             print(f"warning  no description source for asset {key!r}; left undocumented")
             continue

@@ -508,8 +508,15 @@ with tempfile.TemporaryDirectory() as tmp_name:
           "catalogize keeps the grid's description")
     chips_asset = {"id": "t_2022_background", "assets": {"chips": {"table:columns": [{"name": "id"}]}}}
     catalogize.fill_asset_descriptions(chips_asset)
-    check("mapped field" not in chips_asset["assets"]["chips"]["description"],
+    check(chips_asset["assets"]["chips"]["description"] == catalogize._CHIPS_BACKGROUND + catalogize._SPLITS_ELSEWHERE,
           "a background collection's chips asset doesn't describe field coverage")
+    for doc_id, cols, want in (
+        ("t_2022_background", ["id", "split"], catalogize._CHIPS_BACKGROUND),
+        ("t_2022", ["id"], catalogize._CHIPS_WITHOUT_SPLIT),
+    ):
+        other = {"id": doc_id, "assets": {"chips": {"table:columns": [{"name": c} for c in cols]}}}
+        catalogize.fill_asset_descriptions(other)
+        check(other["assets"]["chips"]["description"] == want, f"chips description for {doc_id} {cols}")
 
 # the second review's share, from its committed record and exclusions
 reviewed, found = catalogize.second_review()
