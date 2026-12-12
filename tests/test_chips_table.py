@@ -126,9 +126,10 @@ with tempfile.TemporaryDirectory() as tmp:
         seen["resolve"] = (catalog_json, data_base_url, list(local_dirs), dict(groups))
         return ["x"]
 
-    def fake_build(inputs, out, previous, drop, workers, drop_chips=None):
+    def fake_build(inputs, out, previous, drop, workers, drop_chips=None, land_cover=None):
         seen["build"] = (inputs, out, previous, list(drop), workers)
         seen["drop_chips"] = drop_chips
+        seen["land_cover"] = land_cover
         return 7
 
     real = chips_table.resolve_inputs, chips_table.build_chips_table
@@ -157,6 +158,10 @@ with tempfile.TemporaryDirectory() as tmp:
             chips_table.main(["--drop-chips", str(dropped)])
         check(seen["drop_chips"] == {"be_wal_2022": frozenset({"ftw-31UFS0002"})},
               f"--drop-chips reads the CSV and passes it on: {seen['drop_chips']}")
+        check(seen["land_cover"] is None, "no --land-cover, nothing but the carried columns")
+        with contextlib.redirect_stdout(io.StringIO()):
+            chips_table.main(["--land-cover", "lc.parquet"])
+        check(seen["land_cover"] == Path("lc.parquet"), f"--land-cover passes on: {seen['land_cover']}")
 
         def refuse(*args, **kwargs):
             raise ftwd_table.ChipsTableError("aa_2021 would lose frozen splits")
