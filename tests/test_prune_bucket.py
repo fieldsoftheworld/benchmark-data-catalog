@@ -504,7 +504,6 @@ check(refused(got, "chip directory c7_2023 is not in the chips parquet"),
       f"--partial refuses a staged chip the chips parquet does not list, got {got}")
 
 # --- main(): datasets are listed in parallel, each result is printed as it is ready ---
-import argparse  # noqa: E402
 import threading  # noqa: E402
 import time  # noqa: E402
 
