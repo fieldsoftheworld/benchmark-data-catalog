@@ -144,6 +144,9 @@ def _unique_edges(con, previous, field_stats, pcols) -> str | None:
             f"the histogram edges of the field statistics ({new}) differ from those of the "
             f"previous table ({old}): rebuild them with chips-field-stats, without --known"
         )
+    if HIST_COLUMN in pcols and old is None:
+        raise ColumnsError(f"the previous table {previous} has {HIST_COLUMN} but no {HIST_KEY} "
+                           "metadata, so its bins are unknown: rebuild it with chips-field-stats")
     edges = new or old
     if field_stats and not new:
         raise ColumnsError(f"the field statistics file {field_stats} has no {HIST_KEY} metadata")
@@ -200,10 +203,16 @@ def add_chip_columns(
             pcols = _columns(con, previous)
         except duckdb.Error as err:
             raise ColumnsError(f"can't read the previous table {previous}: {err}") from err
-        edges = _unique_edges(con, previous, field_stats, pcols)
         old_climate = _previous(con, previous, ("id",), CLIMATE_COLUMNS, "prev_climate", pcols)
         old_fields = _previous(con, previous, ("dataset", "id"), FIELD_STAT_COLUMNS,
                                "prev_fields", pcols)
+        for view, cols, probe in ((old_climate, "prev_climate", "climate_zone_code"),
+                                  (old_fields, "prev_fields", "field_count")):
+            if cols and probe in view and not con.execute(
+                    f"SELECT count({probe}) FROM {cols}").fetchone()[0]:
+                raise ColumnsError(f"the previous table {previous} has no {probe} values: it was "
+                                   "built with --allow-missing, so it can't be carried forward")
+        edges = _unique_edges(con, previous, field_stats, pcols)
         con.execute(f"""
             CREATE TABLE sidecars AS
             SELECT c.dataset, c.id, c.split_admin2_v1, c.license_category, c.admin0_iso3,
@@ -235,7 +244,8 @@ def add_chip_columns(
             con.execute("CREATE TABLE subsets AS SELECT * FROM chip_subsets")
         new = ", ".join(f"n.{c}" for c in (*CLIMATE_COLUMNS, *FIELD_STAT_COLUMNS))
         subset = ", ".join(f"u.{c}" for c in SUBSET_COLUMNS)
-        meta = f", KV_METADATA {{'{HIST_KEY}': '{edges}'}}" if edges else ""
+        quoted = edges.replace("'", "''") if edges else ""
+        meta = f", KV_METADATA {{'{HIST_KEY}': '{quoted}'}}" if edges else ""
         joined = out.with_name(out.name + ".joined")
         tmp = out.with_name(out.name + ".tmp")
         con.execute(f"""COPY (

@@ -216,6 +216,14 @@ with tempfile.TemporaryDirectory() as tmp:
     refused(lambda: chips_columns.add_chip_columns(built, previous, out, climate=climate,
                                                    field_stats=tmp / "f5.parquet"),
             "has no ftw:field_area_hist_edges_ha metadata", "field statistics without edges")
+    nulls = tmp / "nulls.parquet"
+    chips_columns.add_chip_columns(built, previous, nulls, allow_missing=True)
+    refused(lambda: chips_columns.add_chip_columns(built, nulls, out),
+            "built with --allow-missing", "a previous table written with --allow-missing")
+    noedges = tmp / "noedges.parquet"
+    con.execute(f"COPY (SELECT * FROM read_parquet('{carried_fields}')) TO '{noedges}' (FORMAT parquet)")
+    refused(lambda: chips_columns.add_chip_columns(built, noedges, out),
+            "bins are unknown", "carried histograms without edges")
     refused(lambda: chips_columns.add_chip_columns(carried_fields, previous, out),
             "already has", "a table that has the columns")
     refused(lambda: chips_columns.add_chip_columns(built, tmp / "none.parquet", out),
