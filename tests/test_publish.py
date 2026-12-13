@@ -897,16 +897,16 @@ with tempfile.TemporaryDirectory() as tmp:
     listing = {"bd/catalog.json": (1, "0" * 32)}
 
     def run_main(argv, index, cfg=cfg):
-        real = (_pub.load_config, _pub.remote_index)
+        real = (_pub.load_config, _pub.head_index)
         _pub.load_config = lambda: cfg
-        _pub.remote_index = lambda *a, **k: index
+        _pub.head_index = lambda *a, **k: index
         args = argparse.Namespace(confirm="--confirm" in argv, force=False, only=None)
         out, err = io.StringIO(), io.StringIO()
         try:
             with redirect_stdout(out), redirect_stderr(err):
                 code = _pub.run(args, None, root)
         finally:
-            _pub.load_config, _pub.remote_index = real
+            _pub.load_config, _pub.head_index = real
         return code, out.getvalue(), err.getvalue()
     code, out, err = run_main([], listing)
     check(code == 1 and "link data that is neither staged nor at its new bucket key" in err
@@ -924,7 +924,7 @@ with tempfile.TemporaryDirectory() as tmp:
     code, out, err = run_main([], {})
     check(code == 0 and "data checks were skipped" in out, f"a dry run without a listing goes on, got {code}")
     code, out, err = run_main(["--confirm"], {})
-    check(code == 1 and "cannot list the bucket" in err, "--confirm without a listing is refused")
+    check(code == 1 and "cannot read the bucket" in err, "--confirm without an index is refused")
 
     # Everything in the bucket: the dry run is clean.
     full = {u.key: (u.local.stat().st_size, _pub.md5(u.local)) for u in ups}
@@ -975,6 +975,169 @@ try:
     check(isinstance(_item["LastModified"], str), "and LastModified stays a string")
 except ImportError:
     pass
+
+# --- HEAD instead of a listing: mocks only, no network, no credentials ---
+import publish as _hp  # noqa: E402
+
+
+class _HeadError(Exception):
+    def __init__(self, status):
+        self.response = {"ResponseMetadata": {"HTTPStatusCode": status}, "Error": {"Code": str(status)}}
+
+
+class FakeHeads:
+    """An S3 client that answers head_object from a dict and fails on a listing."""
+
+    def __init__(self, objects, errors=None):
+        self.objects, self.errors, self.heads = objects, dict(errors or {}), []
+
+    def head_object(self, Bucket, Key):
+        self.heads.append(Key)
+        status = self.errors.get(Key)
+        if status is not None:
+            if isinstance(status, list):  # a run of statuses, then the object answers
+                if status:
+                    raise _HeadError(status.pop(0))
+            else:
+                raise _HeadError(status)
+        if Key not in self.objects:
+            raise _HeadError(404)
+        size, etag = self.objects[Key]
+        return {"ContentLength": size, "ETag": etag}
+
+    def list_objects_v2(self, **kw):
+        raise AssertionError("the bucket must never be listed")
+
+    def get_paginator(self, name):
+        raise AssertionError("the bucket must never be listed")
+
+
+_hp_saved = (_hp.aws_session, _hp.s3_client, _hp.HEAD_RETRY_SECONDS, _hp.MULTIPART_CHUNK_BYTES)
+_hp.HEAD_RETRY_SECONDS = 0
+_hp.aws_session = lambda config: None
+try:
+    with tempfile.TemporaryDirectory() as tmp:
+        hroot = Path(tmp)
+        same = write(hroot / "catalog/aa/aa_2024/same.json", "same")
+        other = write(hroot / "catalog/aa/aa_2024/other.json", "other")
+        short = write(hroot / "catalog/aa/aa_2024/short.json", "short")
+        gone = write(hroot / "catalog/aa/aa_2024/gone.json", "gone")
+        multi = write(hroot / "catalog/aa/aa_2024/multi.bin", "0123456789ab")  # 12 bytes
+        _hp.MULTIPART_CHUNK_BYTES = 5  # three parts of 5, 5 and 2 bytes
+        multi_etag = f'"{multipart_etag(multi, 5)}"'
+        ups = [Upload(p, f"bd/aa/aa_2024/{p.name}", "x") for p in (same, other, short, gone, multi)]
+        objects = {
+            "bd/aa/aa_2024/same.json": (4, f'"{hashlib.md5(b"same").hexdigest()}"'),
+            "bd/aa/aa_2024/other.json": (5, f'"{hashlib.md5(b"OTHER").hexdigest()}"'),  # same size, other bytes
+            "bd/aa/aa_2024/short.json": (99, f'"{hashlib.md5(b"short").hexdigest()}"'),  # size differs
+            "bd/aa/aa_2024/multi.bin": (12, multi_etag),
+        }
+        client = FakeHeads(objects)
+        _hp.s3_client = lambda session, endpoint_url=None, **kw: client
+        cfg_h = {"write_prefix": "s3://b/bd", "publish_dir": "catalog", "head_workers": "4"}
+        out = io.StringIO()
+        with redirect_stdout(out):
+            idx = _hp.head_index("b", cfg_h, [u.key for u in ups])
+        changed_h = [u.local.name for u in _hp.changed_uploads(ups, idx)]
+        check(changed_h == ["other.json", "short.json", "gone.json"],
+              f"HEAD: same bytes and a multipart ETag are skipped; other bytes, a size mismatch and a 404 upload, got {changed_h}")
+        check(sorted(client.heads) == sorted(u.key for u in ups) and len(client.heads) == len(ups),
+              f"each key is asked about once and nothing is listed, got {client.heads}")
+        check(idx.get("bd/aa/aa_2024/gone.json") is None and "bd/aa/aa_2024/gone.json" not in idx,
+              "a 404 reads as an absent object")
+        check(idx["bd/aa/aa_2024/same.json"][0] == 4, "a found object reads as (size, ETag)")
+        check(len(client.heads) == len(ups), "answers are kept: reading the index again sends no request")
+
+        # 403 and other errors: the bucket is unreadable, so every file is changed, never skipped.
+        for status, tries in ((403, 1), (500, _hp.HEAD_ATTEMPTS)):
+            client = FakeHeads(objects, {"bd/aa/aa_2024/same.json": status})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                idx = _hp.head_index("b", cfg_h, [u.key for u in ups])
+            check(idx == {} and "could not read" in out.getvalue(),
+                  f"HEAD {status} makes the bucket unreadable and says so, got {idx!r}")
+            check(client.heads.count("bd/aa/aa_2024/same.json") == tries,
+                  f"HEAD {status} is tried {tries} time(s), got {client.heads.count('bd/aa/aa_2024/same.json')}")
+            check(len(_hp.changed_uploads(ups, idx)) == len(ups), f"after a {status} every file is changed")
+        client = FakeHeads(objects, {"bd/aa/aa_2024/same.json": [500, 503]})
+        with redirect_stdout(io.StringIO()):
+            idx = _hp.head_index("b", cfg_h, [u.key for u in ups])
+        check(idx != {} and "bd/aa/aa_2024/same.json" in idx, "a 5xx that clears is retried and answered")
+        _hp.s3_client = lambda *a, **k: (_ for _ in ()).throw(ImportError("boto3"))
+        with redirect_stdout(io.StringIO()):
+            check(_hp.head_index("b", cfg_h, ["k"]) == {}, "without boto3 the index is unknown")
+
+        # A lookup that fails later (a key not prefetched) raises, and check_data refuses on it.
+        client = FakeHeads(objects, {"bd/aa/aa_2024/items.parquet": 403})
+        _hp.s3_client = lambda session, endpoint_url=None, **kw: client
+        write(hroot / "catalog/catalog.json")
+        write(hroot / "catalog/aa/aa_2024/collection.json", json.dumps(
+            {"assets": {"items": {"href": "./items.parquet"}}, "links": []}))
+        cfg_c = dict(cfg_h, data_dir="staging")
+        ups_c = collect_uploads(cfg_c, hroot)
+        with redirect_stdout(io.StringIO()):
+            idx_c = _hp.head_index("b", cfg_c, [u.key for u in ups_c])
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = _hp.check_data(ups_c, idx_c, cfg_c, None, False, hroot)
+        check(code == 1 and "cannot read the bucket" in err.getvalue(),
+              f"a 403 on a data check refuses the publish, got {code} {err.getvalue()!r}")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = _hp.check_data(ups_c, idx_c, cfg_c, None, False, hroot, dry_run=True)
+        check(code == 0 and "data checks were skipped" in out.getvalue(), "a dry run says so and goes on")
+
+        # The data checks read single keys: missing data is a 404, present data is found.
+        client = FakeHeads({k: v for k, v in objects.items()})
+        _hp.s3_client = lambda session, endpoint_url=None, **kw: client
+        with redirect_stdout(io.StringIO()):
+            idx_c = _hp.head_index("b", cfg_c, [u.key for u in ups_c])
+        check(_hp.missing_data(ups_c, idx_c, cfg_c, hroot) == {"aa_2024": ["items.parquet"]},
+              "missing data is found by HEAD")
+        client.objects["bd/aa/aa_2024/items.parquet"] = (1, '"x"')
+        with redirect_stdout(io.StringIO()):
+            idx_c = _hp.head_index("b", cfg_c, [u.key for u in ups_c])
+        check(_hp.missing_data(ups_c, idx_c, cfg_c, hroot) == {}, "data in the bucket is found by HEAD")
+
+        # Stale chips sizes, read with one HEAD per asset.
+        write(hroot / "catalog/chips/collection.json", json.dumps({"assets": {
+            "chips": {"href": "./chips.parquet", "file:size": 10},
+            "chips_tiles": {"href": "./chips.pmtiles", "file:size": 20}}}))
+        client = FakeHeads({"bd/chips/chips.parquet": (11, '"x"'), "bd/chips/chips.pmtiles": (20, '"y"')})
+        _hp.s3_client = lambda session, endpoint_url=None, **kw: client
+        with redirect_stdout(io.StringIO()):
+            idx_s = _hp.head_index("b", cfg_c, [])
+        stale_h = _hp.stale_chips_sizes(idx_s, cfg_c, hroot)
+        check(len(stale_h) == 1 and stale_h[0].startswith("chips.parquet: bucket has 11"),
+              f"a stale chips size is found by HEAD, got {stale_h}")
+        check(sorted(client.heads) == ["bd/chips/chips.parquet", "bd/chips/chips.pmtiles"],
+              "only the two chips files are asked about")
+
+        # The worker pool size is honoured and bounded by the work.
+        peak = {"now": 0, "max": 0}
+        lock = threading.Lock()
+
+        class SlowHeads(FakeHeads):
+            def head_object(self, Bucket, Key):
+                with lock:
+                    peak["now"] += 1
+                    peak["max"] = max(peak["max"], peak["now"])
+                import time as _t
+                _t.sleep(0.02)
+                with lock:
+                    peak["now"] -= 1
+                return {"ContentLength": 1, "ETag": '"x"'}
+
+        _hp.BucketHeads(SlowHeads({}), "b", 3).prefetch([f"k{i}" for i in range(12)])
+        check(1 < peak["max"] <= 3, f"head_workers bounds the parallel HEADs, peak {peak['max']}")
+        try:
+            _hp.worker_count({"head_workers": "0"}, "head_workers", 64)
+            check(False, "head_workers: 0 is refused")
+        except SystemExit:
+            pass
+finally:
+    _hp.aws_session, _hp.s3_client, _hp.HEAD_RETRY_SECONDS, _hp.MULTIPART_CHUNK_BYTES = _hp_saved
+
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))

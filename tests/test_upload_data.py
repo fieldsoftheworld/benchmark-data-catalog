@@ -366,15 +366,15 @@ with tempfile.TemporaryDirectory() as tmp:
     def dry_run() -> str:
         argv = sys.argv
         sys.argv = ["upload_data.py"]
-        real_load, real_index = upload_data.load_config, upload_data.remote_index
+        real_load, real_index = upload_data.load_config, upload_data.head_index
         upload_data.load_config = lambda *a, **k: config
-        upload_data.remote_index = lambda *a, **k: {key: (size, f'"{published_etag}"')}
+        upload_data.head_index = lambda *a, **k: {key: (size, f'"{published_etag}"')}
         out = io.StringIO()
         try:
             with redirect_stdout(out):
                 upload_data.main()
         finally:
-            upload_data.load_config, upload_data.remote_index = real_load, real_index
+            upload_data.load_config, upload_data.head_index = real_load, real_index
             sys.argv = argv
         return out.getvalue()
 
