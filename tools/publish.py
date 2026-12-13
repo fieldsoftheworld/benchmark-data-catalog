@@ -13,20 +13,23 @@ argument, or config key that widens the walk. Config lives in
 
 Change detection compares local size and MD5 against the object's size and
 ETag, so a normal publish uploads only what changed. Three caveats, all
-inherited from what a bucket listing can tell you:
+inherited from what a HEAD request can tell you:
 
-- A listing carries no Content-Type, so a file whose bytes are unchanged but
+- A HEAD answer carries no Content-Type here, so a file whose bytes are unchanged but
   whose content-type mapping changed is skipped. Run ``--force`` after editing
   CONTENT_TYPES.
 - Multipart-uploaded objects have a compound ETag that is not an MD5. Those are
   compared by recomputing that ETag from the file in this script's part size
   (or boto3's default). One whose part count neither gives is uploaded again.
-- ``--force`` skips the listing entirely.
+- ``--force`` skips the comparison for the diff (the data checks still read the bucket).
 
 **It never deletes.** Removing a file from the published directory does not
 unpublish it. Delete the object yourself if that is what you meant.
 
-If boto3 is missing or the listing fails, every file is treated as changed and
+The bucket is never listed: each local file is compared with its own object by a HEAD
+request, ``head_workers`` at a time (default DEFAULT_HEAD_WORKERS). A 404 means the object
+is missing; any other failure (403 included) means the bucket is unreadable. If boto3 is
+missing or a HEAD fails, every file is treated as changed and
 a dry run still works offline. It never silently skips. A dry run also runs the
 checks that refuse a publish (data the collections link but the bucket lacks).
 
@@ -301,6 +304,13 @@ def missing_data(
         and u.local.relative_to(base).parts[0] != ALL_CHIPS
     }
     missing: dict[str, list[str]] = {}
+    wanted = []
+    for group, dataset_id in sorted(changed):
+        coll = base / group / dataset_id / "collection.json"
+        if coll.is_file():
+            wanted += [f"{head}{group}/{dataset_id}/{h.removeprefix('./')}"
+                       for h in _data_hrefs(json.loads(coll.read_text()))]
+    _prefetch(listing, wanted)
     for group, dataset_id in sorted(changed):
         collection = base / group / dataset_id / "collection.json"
         if not collection.is_file():
@@ -731,6 +741,117 @@ def _parallel_listing(
     return index
 
 
+# The bucket holds about 33M objects, nearly all of them chips; the files a publish
+# compares are some tens of thousands. Listing the bucket to find them took 2 hours, so
+# the publish asks about each file instead: one HEAD request per key, HEAD_WORKERS at a
+# time. A key a few hundred requests long costs the same however large the bucket is.
+DEFAULT_HEAD_WORKERS = 64
+HEAD_ATTEMPTS = 5
+HEAD_RETRY_SECONDS = 1.0
+
+
+class BucketUnreadable(Exception):
+    """A HEAD request failed for a reason other than "no such object"."""
+
+
+class BucketHeads:
+    """Size and ETag of bucket objects, looked up by key with HEAD requests.
+
+    Reads like the dict ``remote_index`` returns (``get``, ``in``, ``[]``), but only the
+    keys asked about are looked up, once each. ``prefetch`` asks for many at a time. A
+    missing object (404) is answered as absent. Any other failure, 403 included, is
+    retried and then raised as ``BucketUnreadable``: an object that could not be read
+    must not look missing, because the publish would then upload it over what is there.
+    """
+
+    def __init__(self, client, bucket: str, workers: int = DEFAULT_HEAD_WORKERS):
+        self.client = client
+        self.bucket = bucket
+        self.workers = workers
+        self._found: dict[str, tuple[int, str] | None] = {}
+
+    def _head(self, key: str) -> tuple[int, str] | None:
+        for attempt in range(HEAD_ATTEMPTS):
+            try:
+                head = self.client.head_object(Bucket=self.bucket, Key=key)
+                return head["ContentLength"], head["ETag"]
+            except Exception as exc:  # noqa: BLE001 - classified below
+                status = _http_status(exc)
+                if status == 404:
+                    return None
+                if status == 403 or attempt == HEAD_ATTEMPTS - 1:
+                    raise BucketUnreadable(f"HEAD s3://{self.bucket}/{key}: {exc}") from exc
+                time.sleep(HEAD_RETRY_SECONDS * 2**attempt)
+        raise AssertionError("unreachable")
+
+    def prefetch(self, keys) -> None:
+        """Look up every key not seen yet, ``workers`` at a time; raises BucketUnreadable."""
+        todo = sorted({k for k in keys if k not in self._found})
+        if not todo:
+            return
+        with ThreadPoolExecutor(max_workers=min(self.workers, len(todo))) as pool:
+            try:
+                for key, found in zip(todo, pool.map(self._head, todo)):
+                    self._found[key] = found
+            except BaseException:
+                pool.shutdown(wait=False, cancel_futures=True)
+                raise
+
+    def get(self, key: str, default=None):
+        if key not in self._found:
+            self._found[key] = self._head(key)
+        found = self._found[key]
+        return default if found is None else found
+
+    def __contains__(self, key: str) -> bool:
+        return self.get(key) is not None
+
+    def __getitem__(self, key: str) -> tuple[int, str]:
+        found = self.get(key)
+        if found is None:
+            raise KeyError(key)
+        return found
+
+
+def _http_status(exc: Exception) -> int | None:
+    """The HTTP status of a botocore ClientError, or None for any other exception."""
+    response = getattr(exc, "response", None) or {}
+    status = (response.get("ResponseMetadata") or {}).get("HTTPStatusCode")
+    if status is None and (response.get("Error") or {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+        return 404
+    return status
+
+
+def head_index(bucket: str, config: dict[str, str], keys=()):
+    """A ``BucketHeads`` for the bucket with ``keys`` already looked up; {} when unreadable.
+
+    The replacement for ``remote_index`` where the keys are known up front (every local
+    file to publish). Like it, an unreadable bucket answers {} after saying so, and the
+    callers treat every file as changed.
+    """
+    try:
+        session = aws_session(config)
+        workers = worker_count(config, "head_workers", DEFAULT_HEAD_WORKERS)
+        client = s3_client(session, config.get("endpoint_url"), pool_size=workers)
+        heads = BucketHeads(client, bucket, workers)
+        heads.prefetch(keys)
+        return heads
+    except ImportError:
+        print("note: boto3 is not installed; treating every file as changed")
+        return {}
+    except Exception as exc:  # noqa: BLE001 - any failure means "unknown"
+        print(f"note: could not read s3://{bucket} ({exc});")
+        print("      treating every file as changed")
+        return {}
+
+
+def _prefetch(index, keys) -> None:
+    """Look up ``keys`` in parallel when ``index`` is a ``BucketHeads``; a dict has them all."""
+    prefetch = getattr(index, "prefetch", None)
+    if prefetch is not None:
+        prefetch(keys)
+
+
 def upload_all(
     session, bucket: str, uploads: list[Upload], endpoint_url: str | None = None,
     workers: int = MAX_UPLOAD_WORKERS,
@@ -814,6 +935,10 @@ def pending_data(
         return {}
     pending: dict[str, int] = {}
     _, prefix = split_s3_uri(config["write_prefix"])
+    _prefetch(index, (
+        f"{prefix}/{published[d].parent.parent.name}/{d}/items.parquet" if prefix
+        else f"{published[d].parent.parent.name}/{d}/items.parquet"
+        for d in ids - {ALL_CHIPS} if not (data_root(config, root) / d).is_dir()))
     for dataset_id in sorted(ids - {ALL_CHIPS}):
         # Staging pruned after upload, or never here: the bucket must hold its mirror.
         if not (data_root(config, root) / dataset_id).is_dir():
@@ -822,6 +947,7 @@ def pending_data(
             if key not in index:
                 pending[dataset_id] = 1
     staged = collect_data_uploads(config, root, only=ids)
+    _prefetch(index, (u.key for u in staged))
     workers = worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS)
     for upload in changed_uploads(staged, index, workers):
         dataset_id = upload.local.relative_to(data_root(config, root)).parts[0]
@@ -911,19 +1037,38 @@ def check_data(
 
     A publish that links data the bucket lacks puts broken links live, so this runs on a
     dry run too: it reports the same refusals ``--confirm`` would. ``index`` is the
-    listing, and ``force`` (which skipped it) lists the bucket again here. A dry run that
-    cannot list the bucket says so and goes on, as it always has.
+    bucket index, and ``force`` (which skipped it) reads the bucket here. A dry run that
+    cannot read the bucket says so and goes on, as it always has.
     """
-    # The data check needs the listing even when --force skipped it for the diff.
-    bucket, prefix = split_s3_uri(config["write_prefix"])
-    listing = remote_index(bucket, prefix, config, only=only, root=root) if force else index
+    # The data check needs the bucket's answers even when --force skipped them for the diff.
+    bucket, _ = split_s3_uri(config["write_prefix"])
+    listing = head_index(bucket, config, [u.key for u in uploads]) if force else index
     if not listing and dry_run:
-        print("\nthe bucket could not be listed, so the data checks were skipped")
+        print("\nthe bucket could not be read, so the data checks were skipped")
         return 0
     if not listing:
-        print("cannot list the bucket, so cannot confirm the data is uploaded; not publishing",
+        print("cannot read the bucket, so cannot confirm the data is uploaded; not publishing",
               file=sys.stderr)
         return 1
+    try:
+        return _data_checks(uploads, listing, config, only, root)
+    except BucketUnreadable as exc:
+        if dry_run:
+            print(f"\nthe bucket could not be read ({exc}), so the data checks were skipped")
+            return 0
+        print(f"cannot read the bucket ({exc}), so cannot confirm the data is uploaded; "
+              "not publishing", file=sys.stderr)
+        return 1
+
+
+def _data_checks(
+    uploads: list[Upload],
+    listing,
+    config: dict[str, str],
+    only: set[str] | None,
+    root: Path,
+) -> int:
+    """The checks of ``check_data`` once the bucket is readable."""
     missing = missing_data(uploads, listing, config, root)
     if missing:
         print("\nnot publishing: these collections (or the root) link data that is neither "
@@ -970,13 +1115,13 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="re-upload everything; skip the remote listing for the diff (the data checks still list it)",
+        help="re-upload everything; skip the comparison with the bucket for the diff (the data checks still read it)",
     )
     parser.add_argument(
         "--only",
         action="append",
         metavar="DATASET",
-        help="publish only this dataset's folder and its source group's files, listing only "
+        help="publish only this dataset's folder and its source group's files, reading only "
              "them (repeatable; root files only when the group is new); 'chips' publishes the "
              "all-chips collection's folder",
     )
@@ -999,11 +1144,16 @@ def run(args: argparse.Namespace, only: set[str] | None, root: Path = ROOT) -> i
               file=sys.stderr)
         return 1
 
-    index = {} if args.force else remote_index(bucket, prefix, config, only=only, root=root)
-    uploads, why = plan_root_files(uploads, only, index, config, root)
-    if why:
-        print(why)
-    changed = uploads if args.force else changed_uploads(uploads, index, hash_workers)
+    index = {} if args.force else head_index(bucket, config, [u.key for u in uploads])
+    try:
+        uploads, why = plan_root_files(uploads, only, index, config, root)
+        if why:
+            print(why)
+        changed = uploads if args.force else changed_uploads(uploads, index, hash_workers)
+    except BucketUnreadable as exc:
+        print(f"note: could not read s3://{bucket} ({exc});")
+        print("      treating every file as changed")
+        index, changed = {}, uploads
 
     print(f"publish_dir: {config['publish_dir']}/")
     print(f"target:      s3://{bucket}/{prefix}")

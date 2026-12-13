@@ -28,7 +28,7 @@ never deletes.
 ``is_unchanged`` compares a multipart object by recomputing its compound ETag
 from the local file, so a staged file of the same size but other bytes is
 uploaded. That reads every same-size file once. Use ``--force`` to re-upload
-everything without reading the listing.
+everything without asking the bucket.
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ from publish import (  # noqa: E402
     MAX_UPLOAD_WORKERS,
     changed_uploads,
     load_config,
-    remote_index,
+    head_index,
     split_s3_uri,
     upload_all,
     worker_count,
@@ -244,7 +244,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="re-upload everything; skip the remote listing",
+        help="re-upload everything; skip the comparison with the bucket",
     )
     parser.add_argument(
         "--only",
@@ -268,7 +268,11 @@ def main() -> int:
         print(f"nothing under {base}/ to upload", file=sys.stderr)
         return 1
 
-    index = {} if args.force else remote_index(bucket, prefix, config, only=only)
+    index = {} if args.force else head_index(bucket, config, [u.key for u in uploads])
+    if not args.force and not index and args.confirm:
+        print("cannot read the bucket, so cannot tell what is uploaded; not uploading",
+              file=sys.stderr)
+        return 1
     changed = uploads if args.force else changed_uploads(
         uploads, index, worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS))
 

@@ -19,7 +19,9 @@ publish_dir: catalog
 # Ignored by git. Only the allow-listed suffixes upload.
 data_dir: staging
 
-# Threads for the upload (upload_workers) and for hashing local files against the
-# bucket's ETags (hash_workers). Optional; the defaults are 16 and 16.
+# Threads for the upload (upload_workers), for hashing local files against the
+# bucket's ETags (hash_workers) and for the HEAD requests that read those ETags
+# (head_workers). Optional; the defaults are 16, 16 and 64.
 # upload_workers: 16
 # hash_workers: 16
+# head_workers: 64
