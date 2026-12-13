@@ -85,8 +85,8 @@ COLUMNS = {
                         "judged yet.",
     "presence_only": "The collection's ftw:presence_only: its labels mark fields that "
                      "exist, not where fields are absent.",
-    "background": "The collection's ftw:background: a background chip, a grid cell with no "
-                  "field of its source after the class filter, whose masks are all 0.",
+    "background": "The collection's ftw:background: a background chip, a grid cell where "
+                  "no register of the source has a field, after its class filter; its masks are all 0.",
     "split_legacy": "What the collection published before this table (a seeded block3x3 or "
                     "predefined split). Frozen, so chips added later are null.",
     "split_predefined": "The source's own split, for collections whose source defines one.",
@@ -314,7 +314,8 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "split_admin2_v1 give a location the same split in every collection, so collections "
             "can be pooled without a location on both sides. The tiles map every chip location "
             "by its admin2 split. Each row has its collection's license; background chips "
-            "(grid cells without fields) have background = true. The landcover_* columns give "
+            "(grid cells where no register of the source has a field) have background = true. "
+            "The landcover_* columns give "
             "each chip's land cover from Impact Observatory and Esri's 10m Annual Land Use "
             "Land Cover V2 (CC-BY-4.0, credit Impact Observatory): context for error "
             "analysis, not labels."
