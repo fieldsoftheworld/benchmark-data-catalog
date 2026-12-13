@@ -1191,7 +1191,7 @@ _ASSET_DESCRIPTIONS = {
     "thumbnail": "Preview image of the collection rendered with its default map style.",
 }
 
-# A background collection's chips are cells without fields, so no row has a field share or crop.
+# A background collection's chips are cells where no register of the source has a field, so no row has a field share or crop.
 _CHIPS_BACKGROUND = (
     "One row per chip: its grid location, whether it lies on land, at the coast or at sea "
     "(`background_class`), its administrative unit and the field collection it was "
@@ -2888,7 +2888,8 @@ def _background_line(count: int, manifest: dict) -> str:
     what = "background collection is" if count == 1 else "background collections are"
     return (
         f"\n{count:,} {what} in the [background group]({human_url(manifest, BACKGROUND_GROUP)}) "
-        "(grid cells where no register of the source has a field, with all-zero masks) and not counted above.\n"
+        "(grid cells where no register of the source has a field, with all-zero masks) "
+        "and not counted above.\n"
     )
 
 
