@@ -267,6 +267,54 @@ publishes it, and `upload_data.py` uploads `staging/chips/` only when `--only ch
 `--force` matters: the table is a multipart upload, compared by size alone, and a
 changed table can keep its size.
 
+### Subsets
+
+Each chip has a rank for six nested training subsets. A subset of `n` chips of a split is
+the rows of that split with `rank < n`, so the 10k subset is part of the 30k one. Ranks are
+0-based within each `split_admin2_v1` split and null outside the variant's pool. 11% of every
+subset are background chips. A location (`id`) has a chip in a subset before any location has
+a second year.
+
+| Column | Pool | Balanced by |
+|---|---|---|
+| `subset_random_rank` | open | nothing: random order |
+| `subset_country_open_rank` | open | country (`admin0_iso3`) |
+| `subset_country_all_rank` | all | country |
+| `subset_climate_open_rank` | open | Koppen-Geiger climate zone (`climate_zone`) |
+| `subset_climate_all_rank` | all | climate zone |
+| `subset_landcover_open_rank` | open | share of crops (`landcover_crops_pct` in 0-25, 25-50, 50-75, 75-100) |
+
+Open is `public-domain` or `attribution` in `license_category`; all is every license. The
+documented sizes are 10k, 30k, 100k, 300k, 1M and the full split for `train`, and 10k for `val`
+and `test`.
+
+    duckdb -c "SELECT * FROM 'https://data.source.coop/ftw/benchmark-data/chips/chips.parquet'
+               WHERE split_admin2_v1 = 'train' AND subset_country_open_rank < 100000"
+
+The same table has `climate_zone`, `climate_zone_code`, `climate_zone_name`, `continent` and
+the field statistics (`field_count`, `field_coverage_pct`, `field_area_*_m2`,
+`field_area_hist_ha`, whose bin edges in hectares are in the file metadata
+`ftw:field_area_hist_edges_ha`). Climate zones are from the present-day map of Beck et al.
+2023, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); continents are UN M49
+regions.
+
+`tools/chips_table.py` adds these columns to ftwd's table (`tools/chips_columns.py`): climate
+and field statistics from `ftwd chips-climate` and `ftwd chips-field-stats` files, carried from
+`--previous` for chips without a sidecar row (a sidecar row wins), then `continent` and the
+ranks computed by ftwd's `chip_subsets` on the joined table, so they are never carried. A chip
+without climate or field statistics is an error, unless `--allow-missing` writes it as null
+(and leaves the ranks null) for the table the sidecars are computed from:
+
+    uv run python tools/chips_table.py --staged <id> --allow-missing
+    uv run ftwd chips-climate work/chips.parquet work/climate.parquet --known work/chips.parquet
+    uv run ftwd chips-field-stats work/chips.parquet work/field_stats.parquet \
+        --fields-dir <fields> --known work/chips.parquet
+    uv run python tools/chips_table.py --staged <id> --climate work/climate.parquet \
+        --field-stats work/field_stats.parquet
+
+Rerun `chips-field-stats` without `--known` for a dataset whose fields changed. The ranks
+change whenever chips are added, so a published table needs a rebuild after every dataset.
+
 ## Thumbnails
 
 `tools/thumbnail.py` renders a built collection's manifest-chosen style into

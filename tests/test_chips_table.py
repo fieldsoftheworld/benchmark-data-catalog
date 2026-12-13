@@ -132,8 +132,13 @@ with tempfile.TemporaryDirectory() as tmp:
         seen["land_cover"] = land_cover
         return 7
 
-    real = chips_table.resolve_inputs, chips_table.build_chips_table
+    def fake_add(out, previous, climate=None, field_stats=None, allow_missing=False):
+        seen["add"] = (out, previous, climate, field_stats, allow_missing)
+        return {"no_climate": 0, "no_field_stats": 0}
+
+    real = chips_table.resolve_inputs, chips_table.build_chips_table, chips_table.add_chip_columns
     chips_table.resolve_inputs, chips_table.build_chips_table = fake_resolve, fake_build
+    chips_table.add_chip_columns = fake_add
     try:
         published_id = chips_table.published_datasets(CATALOG / "catalog.json")[0].rpartition("/")[2]
         with contextlib.redirect_stdout(io.StringIO()):
@@ -163,6 +168,16 @@ with tempfile.TemporaryDirectory() as tmp:
             chips_table.main(["--land-cover", "lc.parquet"])
         check(seen["land_cover"] == Path("lc.parquet"), f"--land-cover passes on: {seen['land_cover']}")
 
+        check(seen["add"] == (ROOT / "work" / "chips.parquet", f"{PUBLIC_BASE}/chips/chips.parquet", None, None,
+                           False),
+              f"the new columns are added to the built table: {seen['add']}")
+        with contextlib.redirect_stdout(io.StringIO()):
+            chips_table.main(["--climate", "c.parquet", "--field-stats", "f.parquet",
+                              "--allow-missing", "--out", "o.parquet", "--previous", "q.parquet"])
+        check(seen["add"] == (Path("o.parquet"), "q.parquet", Path("c.parquet"),
+                              Path("f.parquet"), True),
+              f"--climate, --field-stats and --allow-missing pass on: {seen['add']}")
+
         def refuse(*args, **kwargs):
             raise ftwd_table.ChipsTableError("aa_2021 would lose frozen splits")
 
@@ -174,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
             check(str(err.code) == "chips table: aa_2021 would lose frozen splits",
                   f"an ftwd refusal exits with one line: {err.code}")
     finally:
-        chips_table.resolve_inputs, chips_table.build_chips_table = real
+        chips_table.resolve_inputs, chips_table.build_chips_table, chips_table.add_chip_columns = real
 
 if errors:
     for e in errors:
