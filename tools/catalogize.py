@@ -2430,8 +2430,9 @@ def _background_group_catalog(
         "id": BACKGROUND_GROUP,
         "title": BACKGROUND_TITLE,
         "description": (
-            "Fields of the World background chips: grid cells where the source has no field, "
-            "with quarterly mosaics and all-zero label masks, as hard negatives for field "
+            "Fields of the World background chips: grid cells where no register of the source "
+            "has a field, after its class filter, with quarterly mosaics and all-zero label "
+            "masks, as hard negatives for field "
             "boundary models. One collection per field dataset (source and year). Train, validation "
             "and test splits for every chip are in the chips table of the all-chips "
             f"collection ({ALL_CHIPS}/chips.parquet)."
@@ -2458,8 +2459,8 @@ def _background_readme(
     counts = background_source_counts(members, root=root)
     return (
         f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
-        "Fields of the World background chips: grid cells where the source has no field, as "
-        "hard negatives for field boundary models, which otherwise see few places without "
+        "Fields of the World background chips: grid cells where no register of the source has "
+        "a field, after its class filter, as hard negatives for field boundary models, which otherwise see few places without "
         f"fields ([#62]({BACKGROUND_ISSUE})). There is one collection per field dataset "
         "(source and year), `<dataset>_background`, with the license, source and year of the "
         "field collection it comes from. Each collection has its own README. Open this group in the "
@@ -2506,8 +2507,8 @@ def _background_agents(members: list[tuple[str, dict]], *, manifest: dict) -> st
     return (
         f"# {BACKGROUND_TITLE}: benchmark collections\n\n"
         "## Overview\n\n"
-        "This group holds the Fields of the World background chips: grid cells where the "
-        "source has no field after its class filter, in any of its years, with quarterly "
+        "This group holds the Fields of the World background chips: grid cells where no "
+        "register of the source has a field, after its class filter, in any year, with quarterly "
         "mosaics and all-zero label masks. There is one collection per field dataset "
         f"(source and year, `<dataset>_background`). The [group README]({human_url(manifest, group)}) "
         "gives the rule, the review and the counts per source.\n\n"
@@ -2887,7 +2888,7 @@ def _background_line(count: int, manifest: dict) -> str:
     what = "background collection is" if count == 1 else "background collections are"
     return (
         f"\n{count:,} {what} in the [background group]({human_url(manifest, BACKGROUND_GROUP)}) "
-        "(grid cells without fields, with all-zero masks) and not counted above.\n"
+        "(grid cells where no register of the source has a field, with all-zero masks) and not counted above.\n"
     )
 
 

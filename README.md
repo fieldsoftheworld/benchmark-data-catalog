@@ -399,8 +399,8 @@ keeping its disk (`staging/`); `builder.sh start` brings it back.
 
 ## Background chips
 
-Background chips are grid cells with no field after the class filter, so their masks
-are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
+Background chips are grid cells where no register of the source has a field, after its
+class filter, so their masks are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
 source its region as GAUL 2024 units (a country's ISO3 code, or `gaul1:`/`gaul2:`
 codes), the units it leaves out (islands or regions its register does not cover) and
 its datasets; label-extent and presence-only datasets are listed as not eligible, and so are

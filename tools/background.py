@@ -12,8 +12,8 @@
     uv run python tools/background.py finalize at           # drop what staging must not upload
     uv run python tools/background.py verify at             # staged chips == selection, masks 0
 
-A background chip is a grid cell of a source's region with no field after the class
-filter (fieldsoftheworld/benchmark-data-catalog#62). ``datasets/background/regions.yaml``
+A background chip is a grid cell of a source's region where no register of the source has a
+field, after its class filter (fieldsoftheworld/benchmark-data-catalog#62). ``datasets/background/regions.yaml``
 declares each wall-to-wall source's region as GAUL 2024 units, the units it leaves out,
 and its datasets; this tool works from it:
 
