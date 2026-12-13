@@ -244,7 +244,7 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="re-upload everything; skip the remote listing",
+        help="re-upload everything; skip the comparison with the bucket",
     )
     parser.add_argument(
         "--only",
@@ -269,6 +269,10 @@ def main() -> int:
         return 1
 
     index = {} if args.force else head_index(bucket, config, [u.key for u in uploads])
+    if not args.force and not index and args.confirm:
+        print("cannot read the bucket, so cannot tell what is uploaded; not uploading",
+              file=sys.stderr)
+        return 1
     changed = uploads if args.force else changed_uploads(
         uploads, index, worker_count(config, "hash_workers", DEFAULT_HASH_WORKERS))
 

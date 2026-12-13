@@ -304,6 +304,13 @@ def missing_data(
         and u.local.relative_to(base).parts[0] != ALL_CHIPS
     }
     missing: dict[str, list[str]] = {}
+    wanted = []
+    for group, dataset_id in sorted(changed):
+        coll = base / group / dataset_id / "collection.json"
+        if coll.is_file():
+            wanted += [f"{head}{group}/{dataset_id}/{h.removeprefix('./')}"
+                       for h in _data_hrefs(json.loads(coll.read_text()))]
+    _prefetch(listing, wanted)
     for group, dataset_id in sorted(changed):
         collection = base / group / dataset_id / "collection.json"
         if not collection.is_file():
@@ -928,6 +935,10 @@ def pending_data(
         return {}
     pending: dict[str, int] = {}
     _, prefix = split_s3_uri(config["write_prefix"])
+    _prefetch(index, (
+        f"{prefix}/{published[d].parent.parent.name}/{d}/items.parquet" if prefix
+        else f"{published[d].parent.parent.name}/{d}/items.parquet"
+        for d in ids - {ALL_CHIPS} if not (data_root(config, root) / d).is_dir()))
     for dataset_id in sorted(ids - {ALL_CHIPS}):
         # Staging pruned after upload, or never here: the bucket must hold its mirror.
         if not (data_root(config, root) / dataset_id).is_dir():
@@ -1110,7 +1121,7 @@ def main() -> int:
         "--only",
         action="append",
         metavar="DATASET",
-        help="publish only this dataset's folder and its source group's files, listing only "
+        help="publish only this dataset's folder and its source group's files, reading only "
              "them (repeatable; root files only when the group is new); 'chips' publishes the "
              "all-chips collection's folder",
     )
@@ -1134,10 +1145,15 @@ def run(args: argparse.Namespace, only: set[str] | None, root: Path = ROOT) -> i
         return 1
 
     index = {} if args.force else head_index(bucket, config, [u.key for u in uploads])
-    uploads, why = plan_root_files(uploads, only, index, config, root)
-    if why:
-        print(why)
-    changed = uploads if args.force else changed_uploads(uploads, index, hash_workers)
+    try:
+        uploads, why = plan_root_files(uploads, only, index, config, root)
+        if why:
+            print(why)
+        changed = uploads if args.force else changed_uploads(uploads, index, hash_workers)
+    except BucketUnreadable as exc:
+        print(f"note: could not read s3://{bucket} ({exc});")
+        print("      treating every file as changed")
+        index, changed = {}, uploads
 
     print(f"publish_dir: {config['publish_dir']}/")
     print(f"target:      s3://{bucket}/{prefix}")

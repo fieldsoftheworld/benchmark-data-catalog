@@ -392,6 +392,25 @@ with tempfile.TemporaryDirectory() as tmp:
     check("1 file(s) staged, 1 to upload" in report and f"would upload  {key}" in report,
           f"same size, other bytes is uploaded:\n{report}")
 
+    # An unreadable bucket (head_index answers {}) must never become "upload everything".
+    def run_unreadable(*argv: str):
+        saved = (sys.argv, upload_data.load_config, upload_data.head_index)
+        sys.argv = ["upload_data.py", *argv]
+        upload_data.load_config = lambda *a, **k: config
+        upload_data.head_index = lambda *a, **k: {}
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with redirect_stdout(out), redirect_stderr(err):
+                code = upload_data.main()
+        finally:
+            sys.argv, upload_data.load_config, upload_data.head_index = saved
+        return code, out.getvalue(), err.getvalue()
+    code, out, err = run_unreadable("--confirm")
+    check(code == 1 and "cannot read the bucket" in err and "uploaded" not in out,
+          f"--confirm refuses when the bucket is unreadable, got {code} {err!r}")
+    code, out, err = run_unreadable()
+    check(code == 0 and "1 to upload" in out, "a dry run with an unreadable bucket still reports")
+
 # --- a config with no data_dir exits cleanly ----------------------------
 # main() must report the missing key via data_root's message instead of
 # falling through to remote_index and a live S3 listing. This does not read
