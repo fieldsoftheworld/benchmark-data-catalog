@@ -12,6 +12,10 @@ not published yet goes in the group its recipe's ``source_via`` names. ftwd take
 the collections in the root's groups as datasets, so the all-chips collection
 (``catalog/chips/``, which holds this table and which the root links directly) is not one.
 
+ftwd's table has the land cover. The climate, field-statistic and subset columns are added
+to its output by ``tools/chips_columns.py`` (``--climate``, ``--field-stats``, carried from
+``--previous`` where a chip has no sidecar row; README, "Subsets").
+
 Writes ``work/chips.parquet`` (``--out`` to change), so a dataset's upload never publishes
 it; the previous table is read from the all-chips collection. Copy it to ``staging/chips/``
 and upload it on its own (README, "Chips collection").
@@ -27,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from catalog_stats import published_datasets  # noqa: E402
+from chips_columns import ColumnsError, add_chip_columns  # noqa: E402
 from common import (  # noqa: E402
     ALL_CHIPS,
     CATALOG,
@@ -86,6 +91,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--land-cover", type=Path, default=None,
                         help="output of ftwd chips-land-cover: its landcover_* columns win over "
                              "those carried from --previous (README, \"Land cover\")")
+    parser.add_argument("--climate", type=Path, default=None,
+                        help="output of ftwd chips-climate, joined on id; its rows win over those "
+                             "carried from --previous (README, \"Subsets\")")
+    parser.add_argument("--field-stats", type=Path, default=None,
+                        help="output of ftwd chips-field-stats, joined on (dataset, id); its rows "
+                             "win over those carried from --previous")
+    parser.add_argument("--allow-missing", action="store_true",
+                        help="write null climate and field statistics, and no subset ranks, for "
+                             "chips that have neither a sidecar row nor a carried value (the "
+                             "table the sidecars are computed from); otherwise they are an error")
     parser.add_argument("--out", type=Path, default=ROOT / "work" / TABLE_NAME)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
@@ -96,9 +111,15 @@ def main(argv: list[str] | None = None) -> int:
         rows = build_chips_table(inputs, args.out, args.previous, drop=args.drop,
                                  workers=args.workers, drop_chips=drop_chips,
                                  land_cover=args.land_cover)
-    except (ChipsTableError, LayoutError, OSError, duckdb.Error) as err:
+        missing = add_chip_columns(args.out, args.previous, climate=args.climate,
+                                   field_stats=args.field_stats, allow_missing=args.allow_missing)
+    except (ChipsTableError, ColumnsError, LayoutError, OSError, duckdb.Error) as err:
         sys.exit(f"chips table: {with_seed_hint(err, args.previous)}")
     print(f"wrote {args.out}: {rows:,} chips from {len(inputs)} datasets")
+    if missing["no_climate"] or missing["no_field_stats"]:
+        print(f"warning: {missing['no_climate']:,} chips have no climate zone and "
+              f"{missing['no_field_stats']:,} no field statistics, so the subset columns are null: "
+              "compute the sidecars from this table and build again (README, \"Subsets\")")
     return 0
 
 

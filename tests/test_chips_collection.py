@@ -175,12 +175,17 @@ check((CATALOG / "chips" / "README.md").read_text() == chips_collection.readme(c
       and (CATALOG / "chips" / "AGENTS.md").read_text() == chips_collection.agents(committed, MANIFEST),
       "catalog/chips/README.md and AGENTS.md are what the tool writes")
 names = [c["name"] for c in committed["assets"]["chips"].get("table:columns", [])]
-# The land cover columns are described before the republished table has them.
+# The land cover, climate, field statistics and subset columns are described before the
+# republished table has them.
 from ftw_dataset_tools.api import land_cover_table as _lc  # noqa: E402
+from chips_columns import NEW_COLUMNS as _new  # noqa: E402
 
 described = set(chips_collection.COLUMNS)
-check(names and set(names) in (described, described - set(_lc.VALUE_COLUMNS)),
+check(names and set(names) <= described and described - set(names) <= {*_lc.VALUE_COLUMNS, *_new}
+      and (set(names) >= described - set(_lc.VALUE_COLUMNS) - set(_new)),
       f"every column of the published table is described, and nothing else: {names}")
+missing_new = [c for c in _new if c not in chips_collection.COLUMNS]
+check(not missing_new, f"every new chips-table column has a description in COLUMNS: {missing_new}")
 committed_style = read_json(CATALOG / "chips" / chips_collection.STYLE)
 check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chips/chips.pmtiles",
       f"the style draws from the published chips/chips.pmtiles: {committed_style['sources']}")
