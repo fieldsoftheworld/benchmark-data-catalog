@@ -74,6 +74,7 @@ FIELDS_NOTE = (" Counted over the fields the masks were burned from (after the c
                "unlabeled fields are not counted. 0 or null for background chips and chips without fields.")
 AREA_NOTE = (" Area of the whole field, not clipped to the chip, one value per field, in square metres "
              "(equal-area projection, whole m2)." + FIELDS_NOTE)
+SEE_RANKS = " See the collection description for how ranks work."
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
     "group": "The group folder the collection is published under: the harmonized "
@@ -140,19 +141,18 @@ COLUMNS = {
                           "(ftw:field_area_hist_edges_ha)." + AREA_NOTE,
     "continent": "UN M49 region of admin0_iso3: Africa, Americas, Asia, Europe or Oceania (Antarctica for "
                  "ATA). Null without a known country.",
-    "subset_random_rank": "Rank for a random training subset. Null for chips that are not openly licensed. "
-                          "Ranks are explained in the collection description.",
+    "subset_random_rank": "Rank for a random training subset. Null for chips that are not openly licensed." + SEE_RANKS,
     "subset_country_open_rank": "Rank for a training subset balanced by country (admin0_iso3). Null for "
-                                "chips that are not openly licensed.",
+                                "chips that are not openly licensed." + SEE_RANKS,
     "subset_country_all_rank": "Rank for a training subset balanced by country (admin0_iso3), for chips of "
-                               "every license.",
+                               "every license." + SEE_RANKS,
     "subset_climate_open_rank": "Rank for a training subset balanced by climate_zone. Null for chips that "
-                                "are not openly licensed.",
+                                "are not openly licensed." + SEE_RANKS,
     "subset_climate_all_rank": "Rank for a training subset balanced by climate_zone, for chips of every "
-                               "license.",
+                               "license." + SEE_RANKS,
     "subset_landcover_open_rank": "Rank for a training subset balanced by the share of crops, in four bins "
                                   "of landcover_crops_pct: 0-25, 25-50, 50-75 and 75-100. Null for chips "
-                                  "that are not openly licensed.",
+                                  "that are not openly licensed." + SEE_RANKS,
     "geometry": "The chip's footprint (OGC:CRS84).",
     "bbox": "The footprint's bounding box.",
 }
@@ -365,8 +365,8 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "public-domain and attribution chips only and are null for the other licenses; the "
             "*_all_* ranks cover every chip. The balanced ranks take equal numbers of chips per "
             "country, climate zone or crops bin until one runs out; chips with a null country, "
-            "climate zone or crops share are not a group of their own and come after the "
-            "balanced ones."
+            "climate zone or crops share are not a group of their own: within each round they "
+            "come after the chips that have one."
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,

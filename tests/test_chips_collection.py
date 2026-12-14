@@ -190,7 +190,7 @@ long_ranks = [c for c in chips_collection.COLUMNS
               if c.startswith("subset_") and len(chips_collection.COLUMNS[c]) > 300]
 check(not long_ranks, f"a rank column repeats the shared text instead of the collection's: {long_ranks}")
 check("rank < n" in committed["description"] and "null country" in committed["description"]
-      and "come after the balanced ones" in committed["description"],
+      and "within each round they come after" in committed["description"],
       "the collection description explains the ranks once, nulls included")
 committed_style = read_json(CATALOG / "chips" / chips_collection.STYLE)
 check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chips/chips.pmtiles",
