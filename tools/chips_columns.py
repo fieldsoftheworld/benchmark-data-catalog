@@ -7,12 +7,18 @@ later are joined here, on its output (``tools/chips_table.py`` calls ``add_chip_
 - ``chips-field-stats`` file, by (``dataset``, ``id``): the ``field_count`` and ``field_area_*``
   columns, with the histogram's bin edges in the file metadata (``ftw:field_area_hist_edges_ha``,
   kept on the output);
-- ``continent`` and the six ``subset_*_rank`` columns, computed here on the joined table by
-  ftwd's ``chip_subsets`` (they depend on the whole table, so they are never carried).
+- ``chips-clusters`` file, by (``dataset``, ``id``): ``aef_cluster``, one row per embedded
+  round-1 location. The other rows of a location (its repeat years, in the same split) get its
+  cluster here, so every chip of a location has the same one;
+- ``continent`` and the seven ``subset_*_rank`` columns (the last is the diversity rank,
+  ``subset_diversity_open_rank``), computed here on the joined table by ftwd's ``chip_subsets``
+  (they depend on the whole table, so they are never carried).
 
 A row of a sidecar wins over the value carried from the previous table. A chip with neither
 is an error (``allow_missing`` writes null and skips the ranks, for the table the sidecars are
-computed from). Nothing here reads the network except a ``previous`` URL.
+computed from). Clusters are the exception: a chip may have none (no AlphaEarth tile, or a
+chip added since the clusters were made), and a table without any gets null ``aef_cluster``
+and diversity rank. Nothing here reads the network except a ``previous`` URL.
 """
 from __future__ import annotations
 
@@ -22,7 +28,10 @@ from pathlib import Path
 import duckdb
 import geoparquet_io as gpio
 from ftw_dataset_tools.api.chip_subsets import (
+    CLUSTER_COLUMN,
     CONTINENT_COLUMN,
+    DIVERSITY_COLUMN,
+    OPEN_LICENSES,
     RANK_COLUMNS,
     ChipSubsetsError,
     chip_subsets,
@@ -45,8 +54,8 @@ __all__ = [
 
 HIST_KEY = HIST_METADATA_KEY.decode()
 HIST_COLUMN = "field_area_hist_ha"
-SUBSET_COLUMNS = (CONTINENT_COLUMN, *RANK_COLUMNS)
-NEW_COLUMNS = (*CLIMATE_COLUMNS, *FIELD_STAT_COLUMNS, *SUBSET_COLUMNS)
+SUBSET_COLUMNS = (CONTINENT_COLUMN, *RANK_COLUMNS, DIVERSITY_COLUMN)
+NEW_COLUMNS = (*CLIMATE_COLUMNS, *FIELD_STAT_COLUMNS, CLUSTER_COLUMN, *SUBSET_COLUMNS)
 # DuckDB types, matching the sidecars' (ftwd's schemas) and the ranks' INTEGER.
 TYPES = {
     "climate_zone": "VARCHAR",
@@ -59,8 +68,9 @@ TYPES = {
     "field_area_median_m2": "INTEGER",
     "field_area_p75_m2": "INTEGER",
     HIST_COLUMN: "INTEGER[]",
+    CLUSTER_COLUMN: "INTEGER",
     CONTINENT_COLUMN: "VARCHAR",
-    **dict.fromkeys(RANK_COLUMNS, "INTEGER"),
+    **dict.fromkeys((*RANK_COLUMNS, DIVERSITY_COLUMN), "INTEGER"),
 }
 
 
@@ -153,6 +163,41 @@ def _unique_edges(con, previous, field_stats, pcols) -> str | None:
     return edges
 
 
+def _cluster_views(con, clusters, previous, pcols) -> tuple[str, ...]:
+    """Views ``side_clusters`` (the file, or empty) and ``prev_clusters`` (see ``_previous``)."""
+    keys, values = ("dataset", "id"), (CLUSTER_COLUMN,)
+    if clusters:
+        _sidecar(con, clusters, "clusters", "side_clusters", keys, values)
+    else:
+        con.execute(_empty("side_clusters", keys, values))
+    return _previous(con, previous, keys, values, "prev_clusters", pcols)
+
+
+def _rank(con, allow_missing: bool) -> int:
+    """Create ``subsets`` from ``sidecars``; returns the chips with a cluster.
+
+    The diversity rank needs clusters: with none, it is null (and ``chip_subsets`` is given the
+    table without the column, so it does not rank by hash alone under that name).
+    """
+    with_clusters = con.execute(f"SELECT count({CLUSTER_COLUMN}) FROM sidecars").fetchone()[0]
+    if allow_missing:
+        ranks = ", ".join(f"NULL::{TYPES[c]} AS {c}" for c in SUBSET_COLUMNS)
+        con.execute(f"CREATE TABLE subsets AS SELECT dataset, id, {ranks} FROM sidecars")
+        return with_clusters
+    source = "sidecars"
+    if not with_clusters:
+        con.execute(f"CREATE VIEW sidecars_unclustered AS SELECT * EXCLUDE ({CLUSTER_COLUMN}) "
+                    "FROM sidecars")
+        source = "sidecars_unclustered"
+    try:
+        chip_subsets(con, source)
+    except ChipSubsetsError as err:
+        raise ColumnsError(str(err)) from err
+    null_div = "" if with_clusters else f", NULL::INTEGER AS {DIVERSITY_COLUMN}"
+    con.execute(f"CREATE TABLE subsets AS SELECT *{null_div} FROM chip_subsets")
+    return with_clusters
+
+
 def _check_found(con, table: str, flag: str, what: str, hint: str, allow: bool) -> int:
     row = con.execute(f"SELECT count(*), min(dataset || '/' || id) FROM {table} WHERE NOT {flag}").fetchone()
     missing, first = row
@@ -168,14 +213,18 @@ def add_chip_columns(
     *,
     climate: Path | str | None = None,
     field_stats: Path | str | None = None,
+    clusters: Path | str | None = None,
     allow_missing: bool = False,
 ) -> dict[str, int]:
     """Add ``NEW_COLUMNS`` to the chips table ``table`` and write it to ``out`` (default:
-    over ``table``). Returns the number of chips without climate, without field statistics.
+    over ``table``). Returns the number of chips without climate, without field statistics,
+    with a cluster, and openly licensed without one (when any has).
 
-    The climate and field-statistic values come from the ``climate`` and ``field_stats``
-    sidecars, else from ``previous`` (a path or URL; columns it lacks are not carried). The
-    subset columns are always computed, on the joined table. A chip without climate or field
+    The climate, field-statistic and cluster values come from the ``climate``, ``field_stats``
+    and ``clusters`` sidecars, else from ``previous`` (a path or URL; columns it lacks are not
+    carried); a location has one cluster: its sidecar row's, else the carried one, on all its rows
+    (repeat years in the same split). The subset columns
+    are always computed, on the joined table. A chip without climate or field
     statistics raises ``ColumnsError``; with ``allow_missing`` its values are null and the
     subset columns are null for every chip.
     """
@@ -212,20 +261,29 @@ def add_chip_columns(
                     f"SELECT count({probe}) FROM {cols}").fetchone()[0]:
                 raise ColumnsError(f"the previous table {previous} has no {probe} values: it was "
                                    "built with --allow-missing, so it can't be carried forward")
+        old_clusters = _cluster_views(con, clusters, previous, pcols)
         edges = _unique_edges(con, previous, field_stats, pcols)
         con.execute(f"""
             CREATE TABLE sidecars AS
-            SELECT c.dataset, c.id, c.split_admin2_v1, c.license_category, c.admin0_iso3,
+            WITH j AS (SELECT c.dataset, c.id, c.split_admin2_v1, c.license_category, c.admin0_iso3,
                    c.background, c.landcover_crops_pct,
                    (sc.id IS NOT NULL OR pc.id IS NOT NULL) AS has_climate,
                    (sf.id IS NOT NULL OR pf.id IS NOT NULL) AS has_fields,
                    {_values(CLIMATE_COLUMNS, old_climate, 'sc', 'pc')},
-                   {_values(FIELD_STAT_COLUMNS, old_fields, 'sf', 'pf')}
+                   {_values(FIELD_STAT_COLUMNS, old_fields, 'sf', 'pf')},
+                   sk.{CLUSTER_COLUMN} AS side_cluster, sk.id IS NOT NULL AS has_side,
+                   {'pk.' + CLUSTER_COLUMN if old_clusters else 'NULL'} AS prev_cluster
             FROM chips c
             LEFT JOIN side_climate sc ON sc.id = c.id
             LEFT JOIN prev_climate pc ON pc.id = c.id
             LEFT JOIN side_fields sf ON sf.dataset = c.dataset AND sf.id = c.id
             LEFT JOIN prev_fields pf ON pf.dataset = c.dataset AND pf.id = c.id
+            LEFT JOIN side_clusters sk ON sk.dataset = c.dataset AND sk.id = c.id
+            LEFT JOIN prev_clusters pk ON pk.dataset = c.dataset AND pk.id = c.id)
+            SELECT * EXCLUDE (side_cluster, has_side, prev_cluster), CASE
+                WHEN bool_or(has_side) OVER w THEN min(side_cluster) OVER w
+                ELSE min(prev_cluster) OVER w END::INTEGER AS {CLUSTER_COLUMN}
+            FROM j WINDOW w AS (PARTITION BY split_admin2_v1, id)
         """)
         no_climate = _check_found(
             con, "sidecars", "has_climate", "climate zone row",
@@ -233,16 +291,12 @@ def add_chip_columns(
         no_fields = _check_found(
             con, "sidecars", "has_fields", "field statistics row",
             "run ftwd chips-field-stats on this table and pass the file as --field-stats", allow_missing)
-        if no_climate or no_fields:
-            ranks = ", ".join(f"NULL::{TYPES[c]} AS {c}" for c in SUBSET_COLUMNS)
-            con.execute(f"CREATE TABLE subsets AS SELECT dataset, id, {ranks} FROM sidecars")
-        else:
-            try:
-                chip_subsets(con, "sidecars")
-            except ChipSubsetsError as err:
-                raise ColumnsError(str(err)) from err
-            con.execute("CREATE TABLE subsets AS SELECT * FROM chip_subsets")
-        new = ", ".join(f"n.{c}" for c in (*CLIMATE_COLUMNS, *FIELD_STAT_COLUMNS))
+        with_clusters = _rank(con, bool(no_climate or no_fields))
+        open_list = ", ".join(f"'{lic}'" for lic in OPEN_LICENSES)
+        open_no_cluster = con.execute(
+            f"SELECT count(*) FROM sidecars WHERE {CLUSTER_COLUMN} IS NULL "
+            f"AND license_category IN ({open_list})").fetchone()[0] if with_clusters else 0
+        new = ", ".join(f"n.{c}" for c in (*CLIMATE_COLUMNS, *FIELD_STAT_COLUMNS, CLUSTER_COLUMN))
         subset = ", ".join(f"u.{c}" for c in SUBSET_COLUMNS)
         quoted = edges.replace("'", "''") if edges else ""
         meta = f", KV_METADATA {{'{HIST_KEY}': '{quoted}'}}" if edges else ""
@@ -265,4 +319,5 @@ def add_chip_columns(
         raise ColumnsError(f"can't add the columns to {table}: {err}") from err
     finally:
         con.close()
-    return {"no_climate": no_climate, "no_field_stats": no_fields}
+    return {"no_climate": no_climate, "no_field_stats": no_fields, "with_clusters": with_clusters,
+            "open_no_cluster": open_no_cluster}

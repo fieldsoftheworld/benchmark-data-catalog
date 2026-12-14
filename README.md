@@ -211,6 +211,9 @@ admin names, `geometry` and `bbox`. Rows are sorted by group, dataset and id, so
     git commit -am "Render the chips thumbnail"
     uv run python tools/publish.py --only chips --confirm
 
+`staging/chips/chips_aef.parquet` (README, "Subsets") is uploaded with them and registered as the
+`chips_aef` asset once it is staged; `chips_collection.py` leaves the asset out until then.
+
 Only `chips_collection.py` measures `staging/chips/`; `catalogize.py --root` carries the
 committed measurements, so a table left in staging from an earlier build changes nothing.
 When `publish.py` reports staged all-chips data that differs from the bucket, upload it
@@ -269,7 +272,7 @@ changed table can keep its size.
 
 ### Subsets
 
-Each chip has a rank for six nested training subsets. A subset of `n` chips of a split is
+Each chip has a rank for seven nested training subsets. A subset of `n` chips of a split is
 the rows of that split with `rank < n`, so the 10k subset is part of the 30k one. Ranks are
 0-based within each `split_admin2_v1` split and null outside the variant's pool. 11% of every
 subset are background chips. A location (`id`) has a chip in a subset before any location has
@@ -286,6 +289,22 @@ every chip that has one, ordered by hash.
 | `subset_climate_open_rank` | open | Koppen-Geiger climate zone (`climate_zone`) |
 | `subset_climate_all_rank` | all | climate zone |
 | `subset_landcover_open_rank` | open | share of crops (`landcover_crops_pct` in 0-25, 25-50, 50-75, 75-100) |
+| `subset_diversity_open_rank` | open | AlphaEarth embedding cluster (`aef_cluster`, 10,000 clusters) |
+
+The diversity strategy follows Vo et al. 2024, "Automatic data curation for self-supervised
+learning": k-means (K = 10,000, FAISS, seed 1234) on the AlphaEarth chip embeddings, then equal
+numbers of chips per cluster. A chip's embedding is the mean of the 64-dimensional
+[AlphaEarth Foundations](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_SATELLITE_EMBEDDING_V1_ANNUAL)
+annual embedding of its year over its 10 m pixels, scaled to unit length; the centroids are
+trained on the round-1 chips of the open train pool (one chip per location, background chips
+included), and every embedded chip takes its nearest centroid, so `aef_cluster` is also there
+for val and test. A repeat year of a location takes its location's cluster, and a chip with no
+cluster (no AlphaEarth tile, or a location without an embedding) is ranked after the others of
+its round, as for a null country. The mean and std of the embedding of every openly licensed location are in the
+sidecar `chips/chips_aef.parquet` (`dataset`, `id`, `aef_year`, `aef_pixels`, `aef_mean`,
+`aef_std`): one row per location and split, the round-1 row only, so look a repeat year up by
+its split and `id`; a few chips (6 in the first build) have no AlphaEarth tile and null vectors. AlphaEarth Foundations
+Satellite Embedding dataset by Google and Google DeepMind, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Open is `public-domain` or `attribution` in `license_category`; all is every license. The
 documented sizes are 10k, 30k, 100k, 300k, 1M and the full split for `train`, and 10k for `val`
@@ -301,19 +320,24 @@ the field statistics (`field_count`, `field_coverage_pct`, `field_area_*_m2`,
 2023, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/); continents are UN M49
 regions.
 
-`tools/chips_table.py` adds these columns to ftwd's table (`tools/chips_columns.py`): climate
-and field statistics from `ftwd chips-climate` and `ftwd chips-field-stats` files, carried from
-`--previous` for chips without a sidecar row (a sidecar row wins), then `continent` and the
-ranks computed by ftwd's `chip_subsets` on the joined table, so they are never carried. A chip
+`tools/chips_table.py` adds these columns to ftwd's table (`tools/chips_columns.py`): climate,
+field statistics and `aef_cluster` from `ftwd chips-climate`, `ftwd chips-field-stats` and
+`ftwd chips-clusters` files, carried from `--previous` for chips without a sidecar row (a
+sidecar row wins), then `continent` and the ranks computed by ftwd's `chip_subsets` on the joined table, so they are never carried. A chip
 without climate or field statistics is an error, unless `--allow-missing` writes it as null
-(and leaves the ranks null) for the table the sidecars are computed from:
+(and leaves the ranks null) for the table the sidecars are computed from. A table without any
+cluster has null `aef_cluster` and diversity rank (the build warns), since the clusters are
+not computed from it:
 
     uv run python tools/chips_table.py --staged <id> --allow-missing
     uv run ftwd chips-climate work/chips.parquet work/climate.parquet --known work/chips.parquet
     uv run ftwd chips-field-stats work/chips.parquet work/field_stats.parquet \
         --fields-dir <fields> --known work/chips.parquet
+    uv run ftwd chips-embeddings work/chips.parquet work/chips_aef.parquet --workers 64
+    uv run ftwd chips-clusters work/chips_aef.parquet work/chips.parquet work/clusters.parquet
     uv run python tools/chips_table.py --staged <id> --climate work/climate.parquet \
-        --field-stats work/field_stats.parquet
+        --field-stats work/field_stats.parquet --clusters work/clusters.parquet
+    cp work/chips_aef.parquet staging/chips/    # uploaded with the table (README, "Chips collection")
 
 Rerun `chips-field-stats` without `--known` for a dataset whose fields changed. The ranks
 change whenever chips are added, so a published table needs a rebuild after every dataset.

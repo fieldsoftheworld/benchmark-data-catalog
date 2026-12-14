@@ -1112,6 +1112,16 @@ try:
               f"a stale chips size is found by HEAD, got {stale_h}")
         check(sorted(client.heads) == ["bd/chips/chips.parquet", "bd/chips/chips.pmtiles"],
               "only the two chips files are asked about")
+        write(hroot / "catalog/chips/collection.json", json.dumps({"assets": {
+            "chips": {"href": "./chips.parquet", "file:size": 11},
+            "chips_aef": {"href": "./chips_aef.parquet", "file:size": 5}}}))
+        client = FakeHeads({"bd/chips/chips.parquet": (11, '"x"'), "bd/chips/chips_aef.parquet": (6, '"z"')})
+        _hp.s3_client = lambda session, endpoint_url=None, **kw: client
+        with redirect_stdout(io.StringIO()):
+            idx_s = _hp.head_index("b", cfg_c, [])
+        stale_h = _hp.stale_chips_sizes(idx_s, cfg_c, hroot)
+        check(len(stale_h) == 1 and stale_h[0].startswith("chips_aef.parquet: bucket has 6"),
+              f"a stale AlphaEarth sidecar size is found too, got {stale_h}")
 
         # The worker pool size is honoured and bounded by the work.
         peak = {"now": 0, "max": 0}
