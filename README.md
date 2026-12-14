@@ -273,7 +273,10 @@ Each chip has a rank for six nested training subsets. A subset of `n` chips of a
 the rows of that split with `rank < n`, so the 10k subset is part of the 30k one. Ranks are
 0-based within each `split_admin2_v1` split and null outside the variant's pool. 11% of every
 subset are background chips. A location (`id`) has a chip in a subset before any location has
-a second year.
+a second year. The balanced ranks take equal numbers of chips per stratum until a stratum runs
+out. A chip whose country, climate zone or crops share is null (coastal, water and open-sea
+chips) is not a stratum: within its round and its kind (field or background) it comes after
+every chip that has one, ordered by hash.
 
 | Column | Pool | Balanced by |
 |---|---|---|
