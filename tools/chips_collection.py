@@ -68,16 +68,12 @@ LANDCOVER_NOTE = (" Context for error analysis, not a label; Impact Observatory 
                   "the class percentages are shares of them.")
 CLIMATE_NOTE = (" Koppen-Geiger climate zone of the chip's location from the present-day (1991-2020) 1 km map of "
                 "Beck et al. 2023, CC-BY-4.0: the majority class of the land pixels the chip touches, "
-                "or the nearest land pixel within 2 pixels. Null for a chip too far out at sea.")
+                "or the nearest land pixel within 10 pixels (about 10 km). Null for a chip farther out at sea.")
 FIELDS_NOTE = (" Counted over the fields the masks were burned from (after the class filter), those overlapping "
                "the chip by at least 1 m2. For presence-only collections the values are lower bounds: "
                "unlabeled fields are not counted. 0 or null for background chips and chips without fields.")
 AREA_NOTE = (" Area of the whole field, not clipped to the chip, one value per field, in square metres "
              "(equal-area projection, whole m2)." + FIELDS_NOTE)
-RANK_NOTE = (" A rank is 0-based within the chip's split_admin2_v1 split, so a subset of n chips of a split "
-             "is the rows of that split with rank < n, and subsets are nested: the 10k subset is part of "
-             "the 30k one. 11% of every subset are background chips. Each location (id) gets a chip in the "
-             "subset before any location gets a second year. {pool} {balance}")
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
     "group": "The group folder the collection is published under: the harmonized "
@@ -144,37 +140,19 @@ COLUMNS = {
                           "(ftw:field_area_hist_edges_ha)." + AREA_NOTE,
     "continent": "UN M49 region of admin0_iso3: Africa, Americas, Asia, Europe or Oceania (Antarctica for "
                  "ATA). Null without a known country.",
-    "subset_random_rank": "Rank for a random training subset of the openly licensed chips."
-                          + RANK_NOTE.format(pool="Null outside the pool: only public-domain and attribution "
-                                                  "chips are ranked.",
-                                             balance="Not balanced: the order is random."),
-    "subset_country_open_rank": "Rank for a training subset balanced by country, openly licensed chips only."
-                                + RANK_NOTE.format(pool="Null outside the pool: only public-domain and "
-                                                        "attribution chips are ranked.",
-                                                   balance="Equal numbers of chips come from each country (admin0_iso3), "
-                                                           "until a country runs out."),
-    "subset_country_all_rank": "Rank for a training subset balanced by country, chips of every license."
-                               + RANK_NOTE.format(pool="Every chip is ranked, whatever its license.",
-                                                  balance="Equal numbers of chips come from each country (admin0_iso3), "
-                                                          "until a country runs out."),
-    "subset_climate_open_rank": "Rank for a training subset balanced by Koppen-Geiger climate zone, openly "
-                                "licensed chips only."
-                                + RANK_NOTE.format(pool="Null outside the pool: only public-domain and "
-                                                        "attribution chips are ranked.",
-                                                   balance="Equal numbers of chips come from each climate_zone, until a zone "
-                                                           "runs out."),
-    "subset_climate_all_rank": "Rank for a training subset balanced by Koppen-Geiger climate zone, chips of "
-                               "every license."
-                               + RANK_NOTE.format(pool="Every chip is ranked, whatever its license.",
-                                                  balance="Equal numbers of chips come from each climate_zone, until a zone "
-                                                           "runs out."),
-    "subset_landcover_open_rank": "Rank for a training subset balanced by the share of crops, openly licensed "
-                                  "chips only."
-                                  + RANK_NOTE.format(pool="Null outside the pool: only public-domain and "
-                                                          "attribution chips are ranked.",
-                                                     balance="Equal numbers of chips come from each of four bins of "
-                                                             "landcover_crops_pct: 0-25, 25-50, 50-75 and "
-                                                             "75-100, until a bin runs out."),
+    "subset_random_rank": "Rank for a random training subset. Null for chips that are not openly licensed. "
+                          "Ranks are explained in the collection description.",
+    "subset_country_open_rank": "Rank for a training subset balanced by country (admin0_iso3). Null for "
+                                "chips that are not openly licensed.",
+    "subset_country_all_rank": "Rank for a training subset balanced by country (admin0_iso3), for chips of "
+                               "every license.",
+    "subset_climate_open_rank": "Rank for a training subset balanced by climate_zone. Null for chips that "
+                                "are not openly licensed.",
+    "subset_climate_all_rank": "Rank for a training subset balanced by climate_zone, for chips of every "
+                               "license.",
+    "subset_landcover_open_rank": "Rank for a training subset balanced by the share of crops, in four bins "
+                                  "of landcover_crops_pct: 0-25, 25-50, 50-75 and 75-100. Null for chips "
+                                  "that are not openly licensed.",
     "geometry": "The chip's footprint (OGC:CRS84).",
     "bbox": "The footprint's bounding box.",
 }
@@ -379,7 +357,16 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "The landcover_* columns give "
             "each chip's land cover from Impact Observatory and Esri's 10m Annual Land Use "
             "Land Cover V2 (CC-BY-4.0, credit Impact Observatory): context for error "
-            "analysis, not labels."
+            "analysis, not labels. The subset_*_rank columns rank chips for nested training "
+            "subsets: a rank is 0-based within the chip's split_admin2_v1 split, a subset of n "
+            "chips of a split is the rows of that split with rank < n (the 10k subset is part of "
+            "the 30k one), 11% of every subset are background chips, and a location (id) has a "
+            "chip in a subset before any location has a second year. The *_open_* ranks cover "
+            "public-domain and attribution chips only and are null for the other licenses; the "
+            "*_all_* ranks cover every chip. The balanced ranks take equal numbers of chips per "
+            "country, climate zone or crops bin until one runs out; chips with a null country, "
+            "climate zone or crops share are not a group of their own and come after the "
+            "balanced ones."
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,

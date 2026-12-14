@@ -186,6 +186,12 @@ check(names and set(names) <= described and described - set(names) <= {*_lc.VALU
       f"every column of the published table is described, and nothing else: {names}")
 missing_new = [c for c in _new if c not in chips_collection.COLUMNS]
 check(not missing_new, f"every new chips-table column has a description in COLUMNS: {missing_new}")
+long_ranks = [c for c in chips_collection.COLUMNS
+              if c.startswith("subset_") and len(chips_collection.COLUMNS[c]) > 300]
+check(not long_ranks, f"a rank column repeats the shared text instead of the collection's: {long_ranks}")
+check("rank < n" in committed["description"] and "null country" in committed["description"]
+      and "come after the balanced ones" in committed["description"],
+      "the collection description explains the ranks once, nulls included")
 committed_style = read_json(CATALOG / "chips" / chips_collection.STYLE)
 check(committed_style["sources"]["data"]["url"] == f"pmtiles://{PUBLIC_BASE}/chips/chips.pmtiles",
       f"the style draws from the published chips/chips.pmtiles: {committed_style['sources']}")
