@@ -10,6 +10,9 @@ Checks, on a small stand-in for ftwd's table:
 - ``--previous`` carries the columns forward, a sidecar row wins over a carried one, and a
   null climate zone that a sidecar computed (ocean) is not a missing row;
 - a chip with no climate or no field statistics is an error, or null with ``allow_missing``;
+- the clusters file joins on (``dataset``, ``id``), a repeat year takes its location's cluster,
+  ``subset_diversity_open_rank`` is ftwd's rank of them, and without any cluster the cluster and
+  the diversity rank are null (and not a rank by hash alone);
 - a sidecar without a column or with a repeated key, edges that differ from the previous
   table's, and a table that already has the columns are refused.
 
@@ -120,7 +123,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # sidecars only
     out = tmp / "out.parquet"
     got = chips_columns.add_chip_columns(built, previous, out, climate=climate, field_stats=fields)
-    check(got == {"no_climate": 0, "no_field_stats": 0}, f"nothing missing: {got}")
+    check(got == {"no_climate": 0, "no_field_stats": 0, "with_clusters": 0, "open_no_cluster": 0}, f"nothing missing: {got}")
     con = con_with_spatial()
     src = f"read_parquet('{out}')"
     check(sql(con, f"SELECT count(*) FROM {src}") == [(8,)], "every chip stays")
@@ -154,6 +157,73 @@ with tempfile.TemporaryDirectory() as tmp:
     check(same == [(0,)], f"continent and ranks are chip_subsets of the table: {same}")
     check(sql(con, f"SELECT count(*) FROM {src} WHERE subset_random_rank IS NULL") == [(2,)],
           "the ranks are null outside the pool (the non-commercial chips)")
+
+    # clusters: one row per round-1 location (aa_2021), in the sidecar's own types
+    # (the round-1 row of each open location, which ftwd picks by hash, is the embedded one)
+    clusters = tmp / "clusters.parquet"
+    con.execute(f"CREATE VIEW chips_in AS SELECT * FROM read_parquet('{out}')")
+    ftwd_subsets.round_one_rows(con, "chips_in").create_view("round_one")
+    con.execute(f"""COPY (SELECT dataset, id, CASE id WHEN 'c1' THEN 7 WHEN 'c4' THEN NULL ELSE 3 END::INTEGER
+        AS aef_cluster FROM round_one) TO '{clusters}' (FORMAT parquet)""")
+    withc = tmp / "withc.parquet"
+    got = chips_columns.add_chip_columns(built, previous, withc, climate=climate, field_stats=fields,
+                                         clusters=clusters)
+    check(got["with_clusters"] == 4, f"four chips have a cluster (c1 and c2 in both years): {got}")
+    check(sql(con, f"""SELECT dataset, id, aef_cluster FROM read_parquet('{withc}')
+                       WHERE id IN ('c1', 'c4') ORDER BY dataset, id""")
+          == [("aa_2021", "c1", 7), ("aa_2021", "c4", None), ("aa_2022", "c1", 7),
+              ("aa_2022", "c4", None)],
+          "a cluster joins on (dataset, id) and the location's other year takes it")
+    check(dict(sql(con, f"SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet('{withc}'))"
+                   ))["aef_cluster"] == "INTEGER", "aef_cluster is an INTEGER")
+    ranks_side = tmp / "ranks_c.parquet"
+    ftwd_subsets.write_chip_subsets(out, ranks_side, clusters_file=clusters)  # out: no clusters
+    same = sql(con, f"""SELECT count(*) FROM (SELECT dataset, id, subset_diversity_open_rank
+        FROM read_parquet('{withc}') EXCEPT SELECT dataset, id, subset_diversity_open_rank
+        FROM read_parquet('{ranks_side}'))""")
+    check(same == [(0,)], f"the diversity rank is chip_subsets' with the clusters file: {same}")
+    check(sql(con, f"""SELECT count(*) FROM read_parquet('{withc}')
+                       WHERE subset_diversity_open_rank IS NOT NULL""") == [(6,)]
+          and sql(con, f"""SELECT count(*) FROM read_parquet('{withc}') WHERE id = 'c3'
+                           AND subset_diversity_open_rank IS NOT NULL""") == [(0,)],
+          "the diversity rank is null outside the open pool, like the other open ranks")
+    check(sql(con, f"SELECT count(*) FROM {src} WHERE aef_cluster IS NOT NULL "
+                   "OR subset_diversity_open_rank IS NOT NULL") == [(0,)]
+          , "without clusters, the cluster and the diversity rank are null")
+    check(chips_columns.add_chip_columns(built, previous, out, climate=climate, field_stats=fields)
+          ["with_clusters"] == 0, "no clusters: none counted")
+    check(sql(con, f"""SELECT count(*) FROM read_parquet('{out}') WHERE subset_diversity_open_rank
+                       IS NOT NULL OR subset_random_rank IS NULL AND license_category != 'non-commercial'""")
+          == [(0,)], "the other ranks are unchanged by the missing clusters")
+    carried_c = tmp / "carried_c.parquet"
+    base2 = tmp / "base2.parquet"
+    write_table(base2)
+    chips_columns.add_chip_columns(base2, withc, carried_c)
+    diff = sql(con, f"""SELECT count(*) FROM (SELECT dataset, id, aef_cluster,
+        subset_diversity_open_rank FROM read_parquet('{withc}') EXCEPT SELECT dataset, id, aef_cluster,
+        subset_diversity_open_rank FROM read_parquet('{carried_c}'))""")
+    check(diff == [(0,)], f"--previous carries the clusters forward: {diff}")
+    check(got["open_no_cluster"] == 2, f"the open chips of c4 have no cluster: {got}")
+    new_k = tmp / "new_k.parquet"
+    con.execute(f"""COPY (SELECT dataset, id, 9::INTEGER AS aef_cluster FROM round_one WHERE id = 'c1')
+        TO '{new_k}' (FORMAT parquet)""")
+    moved = tmp / "moved.parquet"
+    chips_columns.add_chip_columns(base2, withc, moved, clusters=new_k)
+    check(sql(con, f"""SELECT dataset, id, aef_cluster FROM read_parquet('{moved}')
+                       WHERE id IN ('c1', 'c2') ORDER BY id, dataset""")
+          == [("aa_2021", "c1", 9), ("aa_2022", "c1", 9), ("aa_2021", "c2", 3), ("aa_2022", "c2", 3)],
+          "a new sidecar row replaces the location's carried cluster on every year; others stay carried")
+    bad = tmp / "bad_clusters.parquet"
+    con.execute(f"COPY (SELECT 'aa_2021' AS dataset, 'c1' AS id) TO '{bad}' (FORMAT parquet)")
+    refused(lambda: chips_columns.add_chip_columns(built, previous, out, climate=climate,
+                                                   field_stats=fields, clusters=bad),
+            "has no aef_cluster", "a clusters file without aef_cluster")
+    dup = tmp / "dup_clusters.parquet"
+    con.execute(f"""COPY (SELECT * FROM (VALUES ('aa_2021', 'c1', 1), ('aa_2021', 'c1', 2))
+        t(dataset, id, aef_cluster)) TO '{dup}' (FORMAT parquet)""")
+    refused(lambda: chips_columns.add_chip_columns(built, previous, out, climate=climate,
+                                                   field_stats=fields, clusters=dup),
+            "more than one row for aa_2021", "a repeated cluster key")
 
     # carried forward, and a sidecar row wins
     carried = tmp / "carried.parquet"
@@ -191,7 +261,7 @@ with tempfile.TemporaryDirectory() as tmp:
             "8 chips have no climate zone row", "no sidecar and nothing carried")
     got = chips_columns.add_chip_columns(built, previous, out, climate=climate,
                                          field_stats=tmp / "f3.parquet", allow_missing=True)
-    check(got == {"no_climate": 0, "no_field_stats": 1}, f"allow_missing counts them: {got}")
+    check(got == {"no_climate": 0, "no_field_stats": 1, "with_clusters": 0, "open_no_cluster": 0}, f"allow_missing counts them: {got}")
     check(sql(con, f"""SELECT count(*) FROM read_parquet('{out}') WHERE field_count IS NULL
                        AND subset_random_rank IS NULL AND continent IS NULL""") == [(1,)] and
           sql(con, f"SELECT count(*) FROM read_parquet('{out}') WHERE subset_random_rank IS NOT NULL")

@@ -8,6 +8,10 @@ with one column per split scheme, and ``chips.pmtiles`` (``tools/chips_tiles.py`
 them. They are one collection, linked from the root catalog as a child, because the
 Portolan data browser maps collections only: a catalog doesn't have assets (PTL-AST-005).
 
+``chips_aef.parquet`` (``ftwd chips-embeddings``: each location's AlphaEarth mean and std,
+the input of ``aef_cluster``) is an optional third data file: the collection describes it
+once it is staged in ``staging/chips/`` or carried from the committed ``collection.json``.
+
 Writes ``collection.json``, ``README.md`` and ``AGENTS.md``. The style
 (``styles/split-admin2.json``) is written by hand and the thumbnail by
 ``chips_tiles.py --thumbnail``; this registers both as assets. The data files stay in
@@ -57,6 +61,7 @@ TABLE_URI = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
 
 PARQUET = "application/vnd.apache.parquet"
 PMTILES = "application/vnd.pmtiles"
+AEF_NAME = "chips_aef.parquet"
 STYLE_TYPE = "application/vnd.mapbox.style+json"
 MARKDOWN = "text/markdown"
 
@@ -78,6 +83,8 @@ WHOLE_FIELD = " Areas are of the whole field, not clipped to the chip, one value
 AREA_NOTE = WHOLE_FIELD + " Rounded to whole m2." + FIELDS_NOTE + PO_LABELED + " Null for background chips and chips without fields."
 HIST_NOTE = WHOLE_FIELD + FIELDS_NOTE + PO_LABELED + " All counts are 0 for background chips and chips without fields."
 SEE_RANKS = " See the collection description for how ranks work."
+AEF_ATTRIBUTION = ("AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, "
+                   "CC-BY-4.0.")
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
     "group": "The group folder the collection is published under: the harmonized "
@@ -156,8 +163,33 @@ COLUMNS = {
     "subset_landcover_open_rank": "Rank for a training subset balanced by the share of crops, in four bins "
                                   "of landcover_crops_pct: 0-25, 25-50, 50-75 and 75-100. Null for chips "
                                   "that are not openly licensed." + SEE_RANKS,
+    "aef_cluster": "Index (0 to 9999) of the k-means cluster of the chip's AlphaEarth embedding, the stratum of "
+                   "subset_diversity_open_rank. The clusters are k-means (K = 10,000) on the unit-length "
+                   "chip means in chips_aef.parquet, trained on the open train chips; every embedded chip is "
+                   "assigned to its nearest centroid. A location's other years have the cluster of its "
+                   "embedded row. Null for the chips of locations with no openly licensed year (not embedded) and "
+                   "for a chip without an AlphaEarth tile. "
+                   + AEF_ATTRIBUTION,
+    "subset_diversity_open_rank": "Rank for a training subset balanced by AlphaEarth embedding cluster "
+                                  "(aef_cluster), openly licensed chips only. Null for chips that are not "
+                                  "openly licensed." + SEE_RANKS,
     "geometry": "The chip's footprint (OGC:CRS84).",
     "bbox": "The footprint's bounding box.",
+}
+
+# The columns of chips_aef.parquet (ftwd chips-embeddings), one row per location and split.
+AEF_COLUMNS = {
+    "dataset": "The collection of the row embedded for this location: its round-1 row (the one ranked first "
+               "for subset_diversity_open_rank).",
+    "id": "The chip's cell id on the FTW grid, as in the chips table.",
+    "aef_year": "Year of the AlphaEarth annual embedding read for the chip: the collection's year.",
+    "aef_pixels": "Number of valid 10 m AlphaEarth pixels whose centre is inside the chip. 0 for a chip "
+                  "without an AlphaEarth tile, whose vectors are null.",
+    "aef_mean": "Mean of each of the 64 AlphaEarth dimensions over the chip's pixels (float32). Not unit "
+                "length: it is shorter the less the pixels agree; null without pixels. "
+                + AEF_ATTRIBUTION,
+    "aef_std": "Population standard deviation of each of the 64 AlphaEarth dimensions over the chip's "
+               "pixels (float32). Null without pixels. " + AEF_ATTRIBUTION,
 }
 
 DATA_ASSETS = {
@@ -177,7 +209,22 @@ DATA_ASSETS = {
         "description": "Every chip location at every zoom: one polygon per location from "
                        "zoom 7, each split's chip centres clustered below it.",
     },
+    "chips_aef": {
+        "href": f"./{AEF_NAME}",
+        "type": PARQUET,
+        "title": "AlphaEarth embedding of each chip location",
+        "roles": ["data"],
+        "description": "The mean and std of the 64 AlphaEarth Foundations annual embedding dimensions over "
+                       "each chip, one row per location and split_admin2_v1 split: the round-1 row (one "
+                       "(dataset, id) of the chips table) of the openly licensed locations, the chips that "
+                       "aef_cluster and subset_diversity_open_rank are built from. A repeat year of a "
+                       "location has no row of its own: use the row with the same split and id. A few chips "
+                       "(6 in the first build) have no AlphaEarth tile and null vectors. " + AEF_ATTRIBUTION,
+    },
 }
+# Assets published after the table and tiles: described only once their file is staged or
+# carried, so the collection does not link a file that is not uploaded yet.
+OPTIONAL_ASSETS = {"chips_aef": AEF_COLUMNS}
 
 # The measured fields a data asset carries over from the committed collection.json when
 # its file is not staged here.
@@ -193,8 +240,11 @@ def _checksum(path: Path) -> str:
     return "1220" + digest.hexdigest()
 
 
-def table_columns(path: Path) -> tuple[list[dict], int]:
-    """``table:columns`` (name, top-level DuckDB type, description) and the row count."""
+def table_columns(path: Path, descriptions: dict | None = None) -> tuple[list[dict], int]:
+    """``table:columns`` (name, top-level DuckDB type, description) and the row count.
+
+    ``descriptions`` default to the chips table's ``COLUMNS``."""
+    descriptions = COLUMNS if descriptions is None else descriptions
     con = duckdb.connect()
     try:
         source = f"read_parquet('{str(path).replace(chr(39), chr(39) * 2)}')"
@@ -205,10 +255,10 @@ def table_columns(path: Path) -> tuple[list[dict], int]:
     columns = []
     for name, dtype, *_ in rows:
         column = {"name": name, "type": str(dtype).split("(", 1)[0].strip().lower()}
-        if name in COLUMNS:
-            column["description"] = COLUMNS[name]
+        if name in descriptions:
+            column["description"] = descriptions[name]
         else:
-            print(f"warning  {ALL_CHIPS}: column {name} has no description in COLUMNS")
+            print(f"warning  {ALL_CHIPS}: column {name} of {path.name} has no description")
         columns.append(column)
     return columns, int(count)
 
@@ -228,15 +278,15 @@ def table_bbox(path: Path) -> list[float] | None:
     return None if None in row else [float(v) for v in row]
 
 
-def _measure(path: Path, kind: str) -> dict:
+def _measure(path: Path, kind: str, descriptions: dict | None = None) -> dict:
     out: dict = {"file:size": path.stat().st_size, "file:checksum": _checksum(path)}
     if kind == PARQUET:
-        out["table:columns"], out["table:row_count"] = table_columns(path)
+        out["table:columns"], out["table:row_count"] = table_columns(path, descriptions)
     return out
 
 
 def data_assets(staged: Path | None, previous: dict) -> dict:
-    """The table and tiles assets, measured from ``staged`` or carried from ``previous``.
+    """The table, tiles and (once staged or carried) AlphaEarth assets, measured from ``staged`` or carried from ``previous``.
 
     ``staged`` None (``catalogize.py --root``) never measures: a table left in
     ``staging/chips/`` may be older than the published one.
@@ -247,10 +297,12 @@ def data_assets(staged: Path | None, previous: dict) -> dict:
         name = base["href"].removeprefix("./")
         path = staged / name if staged is not None else None
         if path is not None and path.is_file():
-            asset.update(_measure(path, base["type"]))
+            asset.update(_measure(path, base["type"], OPTIONAL_ASSETS.get(key)))
         else:
             old = (previous.get("assets") or {}).get(key) or {}
             asset.update({k: old[k] for k in MEASURED if k in old})
+            if key in OPTIONAL_ASSETS and "file:size" not in asset:
+                continue
             if "file:size" not in asset:
                 print(f"warning  {ALL_CHIPS}: {name} was never measured, so its asset carries "
                       f"no file:size; stage it in staging/{ALL_CHIPS}/ and run "
@@ -407,6 +459,26 @@ def _column_list(doc: dict) -> str:
     return "".join(f"- `{c['name']}`: {c.get('description', '')}\n" for c in columns)
 
 
+def _aef_note(doc: dict) -> str:
+    """A paragraph on the AlphaEarth sidecar, once the collection has its asset."""
+    asset = (doc["assets"] or {}).get("chips_aef")
+    if not asset:
+        return ""
+    url = public_url(f"{ALL_CHIPS}/{AEF_NAME}")
+    return (f"[`{AEF_NAME}`]({url}) holds each chip location's AlphaEarth embedding "
+            f"(`aef_mean`, `aef_std`), the input of `aef_cluster`: {asset['description']} Its columns:\n\n"
+            + "".join(f"- `{c['name']}`: {c.get('description', '')}\n"
+                      for c in asset.get("table:columns", []))
+            + "\n")
+
+
+def _aef_link(doc: dict) -> str:
+    if "chips_aef" not in doc["assets"]:
+        return ""
+    return (f"- [`{AEF_NAME}`]({public_url(f'{ALL_CHIPS}/{AEF_NAME}')}): the AlphaEarth embedding "
+            "of each chip location.\n")
+
+
 def _count_line(doc: dict) -> str:
     rows = doc["assets"]["chips"].get("table:row_count")
     return f"**{rows:,} chips**, measured from the table's row count.\n\n" if rows else ""
@@ -490,6 +562,7 @@ def readme(doc: dict, manifest: dict) -> str:
         "in red where their `split_legacy` values disagree.\n\n"
         "## Columns\n\n"
         f"{_column_list(doc)}\n"
+        f"{_aef_note(doc)}"
         f"{_LICENSE}\n"
         f"{_provenance(manifest)}"
     )
@@ -511,9 +584,11 @@ def agents(doc: dict, manifest: dict) -> str:
         f"- [`{TABLE_NAME}`]({table}): GeoParquet, one row per collection and chip.\n"
         f"- [`{TILES_NAME}`]({public_url(f'{ALL_CHIPS}/{TILES_NAME}')}): vector tiles, layers "
         f"{', '.join(f'`{layer}`' for layer in TILE_LAYERS)}.\n"
-        f"- [MapLibre style]({public_url(f'{ALL_CHIPS}/{STYLE}')}).\n\n"
+        f"- [MapLibre style]({public_url(f'{ALL_CHIPS}/{STYLE}')}).\n"
+        f"{_aef_link(doc)}\n"
         "## Schema & field notes\n\n"
         f"{_column_list(doc)}\n"
+        f"{_aef_note(doc)}"
         "## Data quality & usage notes\n\n"
         f"{_SPLITS}\n"
         "A location in several collections has one row per collection, and the same "

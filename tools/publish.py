@@ -286,9 +286,9 @@ def missing_data(
     is uploaded would put links to missing objects live.
 
     The all-chips collection's data (``catalog/chips/``'s ``chips.parquet`` and
-    ``chips.pmtiles``) is checked when one of its files or the root catalog (which links
-    it) changes, under ``chips``. It must already be in the bucket at
-    ``<prefix>/chips/<href>``: staging it is not enough, because a dataset upload never
+    ``chips.pmtiles``, and ``chips_aef.parquet`` once it has one) is checked when one of its
+    files or the root catalog (which links it) changes, under ``chips``. It must already be
+    in the bucket at ``<prefix>/chips/<href>``: staging it is not enough, because a dataset upload never
     carries it (``upload_data.py --only chips`` does).
     """
     from common import ALL_CHIPS
@@ -352,11 +352,11 @@ def stale_chips_sizes(
     if not collection.is_file():
         return []
     stale = []
-    for key in ("chips", "chips_tiles"):
+    for key in ("chips", "chips_tiles", "chips_aef"):
         asset = (json.loads(collection.read_text()).get("assets") or {}).get(key) or {}
         rel = asset.get("href", "").removeprefix("./")
-        entry = listing.get(f"{head}{ALL_CHIPS}/{rel}")
-        if rel and entry is not None and asset.get("file:size") != entry[0]:
+        entry = listing.get(f"{head}{ALL_CHIPS}/{rel}") if rel else None
+        if entry is not None and asset.get("file:size") != entry[0]:
             stale.append(f"{rel}: bucket has {entry[0]:,} bytes, collection.json says "
                          f"{asset.get('file:size')}")
     return stale

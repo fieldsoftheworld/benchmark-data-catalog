@@ -12,9 +12,10 @@ not published yet goes in the group its recipe's ``source_via`` names. ftwd take
 the collections in the root's groups as datasets, so the all-chips collection
 (``catalog/chips/``, which holds this table and which the root links directly) is not one.
 
-ftwd's table has the land cover. The climate, field-statistic and subset columns are added
-to its output by ``tools/chips_columns.py`` (``--climate``, ``--field-stats``, carried from
-``--previous`` where a chip has no sidecar row; README, "Subsets").
+ftwd's table has the land cover. The climate, field-statistic, cluster and subset columns are
+added to its output by ``tools/chips_columns.py`` (``--climate``, ``--field-stats``,
+``--clusters``, carried from ``--previous`` where a chip has no sidecar row; README,
+"Subsets").
 
 Writes ``work/chips.parquet`` (``--out`` to change), so a dataset's upload never publishes
 it; the previous table is read from the all-chips collection. Copy it to ``staging/chips/``
@@ -97,6 +98,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--field-stats", type=Path, default=None,
                         help="output of ftwd chips-field-stats, joined on (dataset, id); its rows "
                              "win over those carried from --previous")
+    parser.add_argument("--clusters", type=Path, default=None,
+                        help="output of ftwd chips-clusters, joined on (dataset, id): aef_cluster, "
+                             "the strata of subset_diversity_open_rank; its rows win over those "
+                             "carried from --previous")
     parser.add_argument("--allow-missing", action="store_true",
                         help="write null climate and field statistics, and no subset ranks, for "
                              "chips that have neither a sidecar row nor a carried value (the "
@@ -112,7 +117,8 @@ def main(argv: list[str] | None = None) -> int:
                                  workers=args.workers, drop_chips=drop_chips,
                                  land_cover=args.land_cover)
         missing = add_chip_columns(args.out, args.previous, climate=args.climate,
-                                   field_stats=args.field_stats, allow_missing=args.allow_missing)
+                                   field_stats=args.field_stats, clusters=args.clusters,
+                                   allow_missing=args.allow_missing)
     except (ChipsTableError, ColumnsError, LayoutError, OSError, duckdb.Error) as err:
         sys.exit(f"chips table: {with_seed_hint(err, args.previous)}")
     print(f"wrote {args.out}: {rows:,} chips from {len(inputs)} datasets")
@@ -120,6 +126,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"warning: {missing['no_climate']:,} chips have no climate zone and "
               f"{missing['no_field_stats']:,} no field statistics, so the subset columns are null: "
               "compute the sidecars from this table and build again (README, \"Subsets\")")
+    if missing.get("open_no_cluster"):
+        print(f"warning: {missing['open_no_cluster']:,} openly licensed chips have no AlphaEarth "
+              "cluster and are ranked last in subset_diversity_open_rank; chips without an "
+              "AlphaEarth tile are expected, but chips added since the clusters were made are "
+              "not: rerun chips-embeddings and chips-clusters (README, \"Subsets\")")
+    if not missing.get("with_clusters", 1):
+        print("warning: no chip has an AlphaEarth cluster, so aef_cluster and "
+              "subset_diversity_open_rank are null: compute them from this table (ftwd "
+              "chips-embeddings, chips-clusters) and build again with --clusters "
+              "(README, \"Subsets\")")
     return 0
 
 

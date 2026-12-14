@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import chips_collection  # noqa: E402
-from common import CATALOG, PUBLIC_BASE, load_manifest, read_json  # noqa: E402
+from common import CATALOG, PUBLIC_BASE, load_manifest, read_json, write_json  # noqa: E402
 
 errors: list[str] = []
 MANIFEST = load_manifest()
@@ -99,6 +99,8 @@ with tempfile.TemporaryDirectory() as tmp:
           and assets["style-split-admin2"]["href"] == "./styles/split-admin2.json"
           and assets["style-split-admin2"]["file:checksum"].startswith("1220"),
           f"the style is the default style asset: {assets['style-split-admin2']}")
+    check("chips_aef" not in assets and "AlphaEarth" not in (catalog / "chips" / "README.md").read_text(),
+          "without chips_aef.parquet staged or carried, the collection has no AlphaEarth asset")
     check("thumbnail" not in assets, "no thumbnail asset before one is rendered")
     pmtiles = [l for l in doc["links"] if l["rel"] == "pmtiles"]
     check(pmtiles == [{"rel": "pmtiles", "href": "./chips.pmtiles", "type": "application/vnd.pmtiles",
@@ -127,6 +129,45 @@ with tempfile.TemporaryDirectory() as tmp:
           f"every link in the docs is absolute: {relative_links(readme) + relative_links(agents)}")
     check(f"{PUBLIC_BASE}/chips/chips.parquet" in agents and "## Schema & field notes" in agents,
           "the agent guide names the published table and documents the columns")
+
+    # the AlphaEarth sidecar: measured once staged, with its own column descriptions
+    aef = staging / "chips" / chips_collection.AEF_NAME
+    con = duckdb.connect()
+    con.execute(f"COPY (SELECT 'aa_2021' AS dataset, 'c0' AS id, 2021::INTEGER AS aef_year, "
+                f"3::INTEGER AS aef_pixels, list_transform(range(64), x -> 0.1)::FLOAT[64] AS aef_mean, list_transform(range(64), x -> 0.2)::FLOAT[64] AS aef_std, "
+                f"1 AS extra) TO '{aef}' (FORMAT parquet)")
+    con.close()
+    chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=staging, now=now)
+    with_aef = read_json(catalog / "chips" / "collection.json")
+    sidecar = with_aef["assets"]["chips_aef"]
+    aef_cols = {c["name"]: c for c in sidecar["table:columns"]}
+    check(sidecar["href"] == "./chips_aef.parquet" and sidecar["roles"] == ["data"]
+          and sidecar["file:size"] == aef.stat().st_size and sidecar["table:row_count"] == 1,
+          f"a staged chips_aef.parquet is a measured data asset: {sidecar}")
+    check(aef_cols["aef_mean"]["type"].startswith("float[")
+          and aef_cols["aef_mean"]["description"] == chips_collection.AEF_COLUMNS["aef_mean"]
+          and "description" not in aef_cols["extra"]
+          and aef_cols["dataset"]["description"] == chips_collection.AEF_COLUMNS["dataset"],
+          f"its columns are described from AEF_COLUMNS, not the chips table's: {aef_cols}")
+    check("CC-BY-4.0" in sidecar["description"] and "Google DeepMind" in sidecar["description"]
+          and "round-1" in sidecar["description"] and "(6 in the first build) have no AlphaEarth tile" in sidecar["description"]
+          and "CC-BY-4.0" in aef_cols["aef_mean"]["description"],
+          "the asset says which rows it covers, the 6 chips without a tile, and the license")
+    check("chips_aef.parquet" in (catalog / "chips" / "README.md").read_text()
+          and f"{PUBLIC_BASE}/chips/chips_aef.parquet" in (catalog / "chips" / "AGENTS.md").read_text()
+          and not relative_links((catalog / "chips" / "README.md").read_text()),
+          "the docs link the sidecar by absolute URL")
+    chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=tmp / "none", now=now)
+    check(read_json(catalog / "chips" / "collection.json")["assets"]["chips_aef"]["file:size"]
+          == sidecar["file:size"], "with nothing staged, the sidecar's measurements carry over")
+    aef.unlink()
+    chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=staging, now=now)  # carried
+    check("chips_aef" in read_json(catalog / "chips" / "collection.json")["assets"],
+          "a collection that has the asset keeps it when the file is not staged")
+    again_doc = read_json(catalog / "chips" / "collection.json")
+    again_doc["assets"].pop("chips_aef")
+    write_json(catalog / "chips" / "collection.json", again_doc)
+    chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=staging, now=now)
 
     # nothing staged: the measurements carry over; a rendered thumbnail is registered
     (catalog / "chips" / "thumbnail.webp").write_bytes(b"RIFF....WEBP")
@@ -186,6 +227,12 @@ check(names and set(names) <= described and described - set(names) <= {*_lc.VALU
       f"every column of the published table is described, and nothing else: {names}")
 missing_new = [c for c in _new if c not in chips_collection.COLUMNS]
 check(not missing_new, f"every new chips-table column has a description in COLUMNS: {missing_new}")
+check(all(c in chips_collection.COLUMNS for c in ("aef_cluster", "subset_diversity_open_rank"))
+      and "AlphaEarth" in chips_collection.COLUMNS["aef_cluster"]
+      and "CC-BY-4.0" in chips_collection.COLUMNS["aef_cluster"]
+      and "Null for chips that are not openly licensed"
+      in chips_collection.COLUMNS["subset_diversity_open_rank"],
+      "the cluster and the diversity rank are described, with the attribution and the null rule")
 long_ranks = [c for c in chips_collection.COLUMNS
               if c.startswith("subset_") and len(chips_collection.COLUMNS[c]) > 300]
 check(not long_ranks, f"a rank column repeats the shared text instead of the collection's: {long_ranks}")
