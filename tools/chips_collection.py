@@ -67,13 +67,16 @@ LANDCOVER_NOTE = (" Context for error analysis, not a label; Impact Observatory 
                   "Land Cover V2, CC-BY-4.0. Valid pixels are those with an IO class (not nodata); "
                   "the class percentages are shares of them.")
 CLIMATE_NOTE = (" Koppen-Geiger climate zone of the chip's location from the present-day (1991-2020) 1 km map of "
-                "Beck et al. 2023, CC-BY-4.0: the majority class of the land pixels the chip touches, "
+                "Beck et al. 2023, CC-BY-4.0: the majority class of the land pixels in the chip's bounding box, "
                 "or the nearest land pixel within 10 pixels (about 10 km). Null for a chip farther out at sea.")
 FIELDS_NOTE = (" Counted over the fields the masks were burned from (after the class filter), those overlapping "
-               "the chip by at least 1 m2. For presence-only collections the values are lower bounds: "
-               "unlabeled fields are not counted. 0 or null for background chips and chips without fields.")
-AREA_NOTE = (" Area of the whole field, not clipped to the chip, one value per field, in square metres "
-             "(equal-area projection, whole m2)." + FIELDS_NOTE)
+               "the chip by at least 1 m2.")
+PO_BOUND = " For presence-only collections the values are lower bounds: unlabeled fields are not counted."
+PO_LABELED = " For presence-only collections only the labeled fields are included."
+NO_FIELDS_ZERO = " 0 for background chips and chips without fields."
+WHOLE_FIELD = " Areas are of the whole field, not clipped to the chip, one value per field (equal-area projection)."
+AREA_NOTE = WHOLE_FIELD + " Rounded to whole m2." + FIELDS_NOTE + PO_LABELED + " Null for background chips and chips without fields."
+HIST_NOTE = WHOLE_FIELD + FIELDS_NOTE + PO_LABELED + " All counts are 0 for background chips and chips without fields."
 SEE_RANKS = " See the collection description for how ranks work."
 COLUMNS = {
     "dataset": "The collection the chip is in (its id, such as at_2024).",
@@ -127,10 +130,10 @@ COLUMNS = {
     "climate_zone_code": "Class number of climate_zone in the map's legend, 1 (Af) to 30 (EF)." + CLIMATE_NOTE,
     "climate_zone_name": "Description of climate_zone in the map's legend, such as Temperate, no dry "
                          "season, warm summer." + CLIMATE_NOTE,
-    "field_count": "Number of fields in the chip." + FIELDS_NOTE,
+    "field_count": "Number of fields in the chip." + FIELDS_NOTE + PO_BOUND + NO_FIELDS_ZERO,
     "field_coverage_pct": "Share of the chip's area covered by its fields, in percent, rounded to a whole "
                           "number; any coverage above 0 is at least 1, so it is 0 only without fields."
-                          + FIELDS_NOTE,
+                          + FIELDS_NOTE + PO_BOUND + NO_FIELDS_ZERO,
     "field_area_mean_m2": "Mean area of the chip's fields, in square metres." + AREA_NOTE,
     "field_area_p25_m2": "25th percentile of the area of the chip's fields, in square metres." + AREA_NOTE,
     "field_area_median_m2": "Median area of the chip's fields, in square metres." + AREA_NOTE,
@@ -138,7 +141,7 @@ COLUMNS = {
     "field_area_hist_ha": "Histogram of the area of the chip's fields: 10 counts over the bin edges 0.1, 0.5, "
                           "1, 2, 5, 10, 20, 50 and 100, in hectares (below 0.1, then each interval, "
                           "then 100 and above); the edges are in the file metadata "
-                          "(ftw:field_area_hist_edges_ha)." + AREA_NOTE,
+                          "(ftw:field_area_hist_edges_ha)." + HIST_NOTE,
     "continent": "UN M49 region of admin0_iso3: Africa, Americas, Asia, Europe or Oceania (Antarctica for "
                  "ATA). Null without a known country.",
     "subset_random_rank": "Rank for a random training subset. Null for chips that are not openly licensed." + SEE_RANKS,
