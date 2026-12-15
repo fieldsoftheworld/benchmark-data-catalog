@@ -165,8 +165,10 @@ with tempfile.TemporaryDirectory() as tmp:
           == sidecar["file:size"], "with nothing staged, the sidecar's measurements carry over")
     aef.unlink()
     chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=staging, now=now)  # carried
-    check("chips_aef" in read_json(catalog / "chips" / "collection.json")["assets"],
-          "a collection that has the asset keeps it when the file is not staged")
+    carried = read_json(catalog / "chips" / "collection.json")
+    check("chips_aef" in carried["assets"]
+          and carried["description"].endswith(chips_collection.DIVERSITY_NOTE),
+          "a collection that has the asset keeps it, and the diversity note, when the file is not staged")
     again_doc = read_json(catalog / "chips" / "collection.json")
     again_doc["assets"].pop("chips_aef")
     write_json(catalog / "chips" / "collection.json", again_doc)
