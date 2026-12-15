@@ -225,6 +225,11 @@ DATA_ASSETS = {
 # Assets published after the table and tiles: described only once their file is staged or
 # carried, so the collection does not link a file that is not uploaded yet.
 OPTIONAL_ASSETS = {"chips_aef": AEF_COLUMNS}
+# Added to the collection description once chips_aef.parquet is part of the collection.
+DIVERSITY_NOTE = (" subset_diversity_open_rank takes equal numbers of chips per AlphaEarth embedding "
+                  "cluster (aef_cluster, k-means on the chip embeddings in chips_aef.parquet), to spread a "
+                  "subset over the embedding space; chips without a cluster are ranked like the null keys "
+                  "above.")
 
 # The measured fields a data asset carries over from the committed collection.json when
 # its file is not staged here.
@@ -422,6 +427,7 @@ def build_collection(catalog: Path, staging: Path | None, manifest: dict, update
             "country, climate zone or crops bin until one runs out; chips with a null country, "
             "climate zone or crops share are not a group of their own: within each round they "
             "come after the chips that have one."
+            + (DIVERSITY_NOTE if "chips_aef" in assets else "")
         ),
         "version": manifest["catalog"]["version"],
         "updated": updated,

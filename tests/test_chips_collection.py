@@ -140,6 +140,9 @@ with tempfile.TemporaryDirectory() as tmp:
     chips_collection.write_chips_collection(MANIFEST, catalog=catalog, staging=staging, now=now)
     with_aef = read_json(catalog / "chips" / "collection.json")
     sidecar = with_aef["assets"]["chips_aef"]
+    check(with_aef["description"].endswith(chips_collection.DIVERSITY_NOTE)
+          and chips_collection.DIVERSITY_NOTE not in doc["description"],
+          "the description explains the diversity rank only once chips_aef.parquet is in the collection")
     aef_cols = {c["name"]: c for c in sidecar["table:columns"]}
     check(sidecar["href"] == "./chips_aef.parquet" and sidecar["roles"] == ["data"]
           and sidecar["file:size"] == aef.stat().st_size and sidecar["table:row_count"] == 1,
