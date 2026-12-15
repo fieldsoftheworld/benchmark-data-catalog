@@ -171,8 +171,8 @@ check(derived["source_via"] == es_urls["collection"], "a derived dataset still n
 check(derived["stages"]["masks"]["presence_only"] is True, "Presence-only row: presence_only true")
 check(derived["stages"]["chips"]["drop_border_chips"] is False,
       "presence-only keeps border chips: sparse samples would lose every chip")
-check(derived["stages"]["masks"]["mask_types"] == ["semantic_2_class", "semantic_3_class"],
-      f"presence-only builds the semantic masks only: {derived['stages']['masks']['mask_types']}")
+check(derived["stages"]["masks"]["mask_types"] == new_dataset.MASK_TYPES,
+      f"presence-only builds every mask type: {derived['stages']['masks']['mask_types']}")
 
 # A collection labelled only inside its sample areas reads its label extent instead.
 for hid in new_dataset.LABEL_EXTENT_SOURCES:
@@ -186,8 +186,8 @@ for hid in new_dataset.LABEL_EXTENT_SOURCES:
     check(ext_masks["presence_only"] is False, f"{hid}: label_extent, so not presence-only")
     check(ext["stages"]["chips"]["drop_border_chips"] is False,
           f"{hid}: sample areas keep border chips; outside the extent is unknown anyway")
-    check(ext_masks["mask_types"] == new_dataset.PRESENCE_ONLY_MASK_TYPES,
-          f"{hid}: semantic masks only, the ones that mark outside the extent unknown: "
+    check(ext_masks["mask_types"] == new_dataset.MASK_TYPES,
+          f"{hid}: every mask type, all of which mark outside the extent unknown: "
           f"{ext_masks['mask_types']}")
 check("label_extent" not in recipe["stages"]["masks"], "an ordinary dataset has no label extent")
 check("label_extent" not in derived["stages"]["masks"], "nor does a presence-only one")
@@ -198,7 +198,7 @@ lem = yaml.safe_load(new_dataset.recipe_text(
     "br_ba_lem_2020", lem_row, COLLECTION, new_dataset.source_urls(lem_row), "9.9.9"))
 check("label_extent" not in lem["stages"]["masks"] and lem["stages"]["masks"]["presence_only"] is True
       and lem["stages"]["chips"]["drop_border_chips"] is False
-      and lem["stages"]["masks"]["mask_types"] == new_dataset.PRESENCE_ONLY_MASK_TYPES,
+      and lem["stages"]["masks"]["mask_types"] == new_dataset.MASK_TYPES,
       f"br_ba_lem_2020 is a plain presence-only recipe: {lem['stages']}")
 try:
     real_row = tracking.row
@@ -212,7 +212,7 @@ finally:
     tracking.row = real_row
 
 # The real tracking rows of the research sets scaffold the recipes decided for them
-# (2026-11-10): label extents with semantic masks, and LEM plain presence-only.
+# (2026-11-10): label extents, and LEM plain presence-only; all build every mask type.
 from ftw_dataset_tools.api.config import DatasetConfig  # noqa: E402
 
 EXTENT_IDS = ["ai4sf_ml_2021", "glocab_2017", "glocab_2018", "glocab_2019", "glocab_2020",
@@ -224,8 +224,8 @@ for real_id in [*EXTENT_IDS, "br_ba_lem_2020"]:
     text = new_dataset.recipe_text(real_id, real, COLLECTION, new_dataset.source_urls(real), "9.9.9")
     real_recipe = yaml.safe_load(text)
     masks, chips = real_recipe["stages"]["masks"], real_recipe["stages"]["chips"]
-    check(masks["mask_types"] == new_dataset.PRESENCE_ONLY_MASK_TYPES,
-          f"{real_id}: semantic masks only: {masks['mask_types']}")
+    check(masks["mask_types"] == new_dataset.MASK_TYPES,
+          f"{real_id}: every mask type: {masks['mask_types']}")
     check(chips["drop_border_chips"] is False, f"{real_id}: border chips kept")
     check(chips["admin_names"] is True, f"{real_id}: chips get admin names")
     if real_id in EXTENT_IDS:

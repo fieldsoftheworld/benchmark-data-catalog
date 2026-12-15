@@ -42,9 +42,7 @@ from common import (  # noqa: E402
 from new_dataset import (  # noqa: E402
     DERIVED,
     HARMONIZED,
-    LABEL_EXTENT_MASK_TYPES,
     LABEL_EXTENT_SOURCES,
-    PRESENCE_ONLY_MASK_TYPES,
     label_extent_ref,
 )
 
@@ -73,7 +71,7 @@ def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
 
     A collection labelled only inside its sample areas reads the extent
     tools/label_extent.py builds, keeps border chips (outside the extent is unknown
-    anyway) and builds exactly ``LABEL_EXTENT_MASK_TYPES``; ftwd refuses
+    anyway) and builds every mask type; ftwd refuses
     label_extent together with presence_only.
     """
     stages = recipe.get("stages") or {}
@@ -95,8 +93,8 @@ def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
         problems.append(f"{where}: label_extent and presence_only are alternatives")
     if (stages.get("chips") or {}).get("drop_border_chips") is not False:
         problems.append(f"{where}: a label-extent dataset keeps border chips (drop_border_chips: false)")
-    if sorted(masks.get("mask_types") or []) != sorted(LABEL_EXTENT_MASK_TYPES):
-        problems.append(f"{where}: a label-extent dataset builds {LABEL_EXTENT_MASK_TYPES}, "
+    if sorted(masks.get("mask_types") or []) != sorted(REQUIRED_MASK_TYPES):
+        problems.append(f"{where}: a label-extent dataset builds {list(REQUIRED_MASK_TYPES)}, "
                         f"got {masks.get('mask_types')}")
     return problems
 
@@ -107,7 +105,7 @@ _good = {
     "source_via": f"{HARMONIZED}/glocab/collection.json",
     "stages": {"chips": {"drop_border_chips": False},
                "masks": {"label_extent": label_extent_ref("glocab_2020"), "presence_only": False,
-                         "mask_types": list(LABEL_EXTENT_MASK_TYPES)}},
+                         "mask_types": list(REQUIRED_MASK_TYPES)}},
 }
 _cases = {
     "a correct recipe": (_good, []),
@@ -116,8 +114,7 @@ _cases = {
     "border chips dropped": ({**_good, "stages": {**_good["stages"], "chips": {
         "drop_border_chips": True}}}, ["keeps border chips"]),
     "the wrong mask types": ({**_good, "stages": {**_good["stages"], "masks": {
-        **_good["stages"]["masks"], "mask_types": ["semantic_3_class"]
-        if list(LABEL_EXTENT_MASK_TYPES) != ["semantic_3_class"] else ["instance"]}}}, ["builds"]),
+        **_good["stages"]["masks"], "mask_types": ["semantic_3_class"]}}}, ["builds"]),
     "presence_only too": ({**_good, "stages": {**_good["stages"], "masks": {
         **_good["stages"]["masks"], "presence_only": True}}}, ["alternatives"]),
     "an extent on another collection": ({**_good, "source_via": f"{HARMONIZED}/nl/collection.json"},
@@ -287,20 +284,13 @@ for dataset_id in sorted(declared & recipes):
     # Every official collection publishes the same label set, so a model
     # trained on one country finds the same assets on the next. The DECODE
     # pair is part of it: their rasters become item assets like the rest.
-    # Presence-only collections are the exception: only the semantic masks can
-    # mark a pixel unknown, so they publish those and nothing else.
+    # Presence-only and label-extent collections too: since ftwd 5dcdeb0 every mask
+    # type marks unknown pixels, so they publish the same set.
     masks = (recipe.get("stages") or {}).get("masks") or {}
     for problem in label_extent_problems(dataset_id, recipe):
         err(problem)
     mask_types = masks.get("mask_types") or []
     required_types = REQUIRED_MASK_TYPES
-    if masks.get("label_extent"):
-        required_types = tuple(LABEL_EXTENT_MASK_TYPES)
-    if masks.get("presence_only"):
-        required_types = tuple(PRESENCE_ONLY_MASK_TYPES)
-        extra = sorted(set(mask_types) - set(required_types))
-        if extra:
-            err(f"datasets/{dataset_id}.yaml: presence-only, so no {extra} masks (they have no unknown value)")
     for required in required_types:
         if required not in mask_types:
             err(

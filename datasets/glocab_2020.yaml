@@ -40,7 +40,7 @@ stages:
     # Drop fields at least 95% under fields drawn over them: their outlines no longer cross the
     # covering field as boundary, and their visible rest (at most 5%) becomes background or unknown.
     drop_hidden_fields: true
-    mask_types: [semantic_2_class, semantic_3_class]
+    mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
     presence_only: false
