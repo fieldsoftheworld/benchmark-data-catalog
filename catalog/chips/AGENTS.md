@@ -9,6 +9,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 - [`chips.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips.parquet): GeoParquet, one row per collection and chip.
 - [`chips.pmtiles`](https://data.source.coop/ftw/benchmark-data/chips/chips.pmtiles): vector tiles, layers `overview_train`, `overview_val`, `overview_test`, `chips`.
 - [MapLibre style](https://data.source.coop/ftw/benchmark-data/chips/styles/split-admin2.json).
+- [`chips_aef.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips_aef.parquet): the AlphaEarth embedding of each chip location.
 
 ## Schema & field notes
 
@@ -55,6 +56,7 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 - `field_area_median_m2`: Median area of the chip's fields, in square metres. Areas are of the whole field, not clipped to the chip, one value per field (equal-area projection). Rounded to whole m2. Counted over the fields the masks were burned from (after the class filter), those overlapping the chip by at least 1 m2. For presence-only collections only the labeled fields are included. Null for background chips and chips without fields.
 - `field_area_p75_m2`: 75th percentile of the area of the chip's fields, in square metres. Areas are of the whole field, not clipped to the chip, one value per field (equal-area projection). Rounded to whole m2. Counted over the fields the masks were burned from (after the class filter), those overlapping the chip by at least 1 m2. For presence-only collections only the labeled fields are included. Null for background chips and chips without fields.
 - `field_area_hist_ha`: Histogram of the area of the chip's fields: 10 counts over the bin edges 0.1, 0.5, 1, 2, 5, 10, 20, 50 and 100, in hectares (below 0.1, then each interval, then 100 and above); the edges are in the file metadata (ftw:field_area_hist_edges_ha). Areas are of the whole field, not clipped to the chip, one value per field (equal-area projection). Counted over the fields the masks were burned from (after the class filter), those overlapping the chip by at least 1 m2. For presence-only collections only the labeled fields are included. All counts are 0 for background chips and chips without fields.
+- `aef_cluster`: Index (0 to 9999) of the k-means cluster of the chip's AlphaEarth embedding, the stratum of subset_diversity_open_rank. The clusters are k-means (K = 10,000) on the unit-length chip means in chips_aef.parquet, trained on the open train chips; every embedded chip is assigned to its nearest centroid. A location's other years have the cluster of its embedded row. Null for the chips of locations with no openly licensed year (not embedded) and for a chip without an AlphaEarth tile. AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, CC-BY-4.0.
 - `continent`: UN M49 region of admin0_iso3: Africa, Americas, Asia, Europe or Oceania (Antarctica for ATA). Null without a known country.
 - `subset_random_rank`: Rank for a random training subset. Null for chips that are not openly licensed. See the collection description for how ranks work.
 - `subset_country_open_rank`: Rank for a training subset balanced by country (admin0_iso3). Null for chips that are not openly licensed. See the collection description for how ranks work.
@@ -62,6 +64,16 @@ Every chip of every Fields of the World benchmark collection in one table, one r
 - `subset_climate_open_rank`: Rank for a training subset balanced by climate_zone. Null for chips that are not openly licensed. See the collection description for how ranks work.
 - `subset_climate_all_rank`: Rank for a training subset balanced by climate_zone, for chips of every license. See the collection description for how ranks work.
 - `subset_landcover_open_rank`: Rank for a training subset balanced by the share of crops, in four bins of landcover_crops_pct: 0-25, 25-50, 50-75 and 75-100. Null for chips that are not openly licensed. See the collection description for how ranks work.
+- `subset_diversity_open_rank`: Rank for a training subset balanced by AlphaEarth embedding cluster (aef_cluster), openly licensed chips only. Null for chips that are not openly licensed. See the collection description for how ranks work.
+
+[`chips_aef.parquet`](https://data.source.coop/ftw/benchmark-data/chips/chips_aef.parquet) holds each chip location's AlphaEarth embedding (`aef_mean`, `aef_std`), the input of `aef_cluster`: The mean and std of the 64 AlphaEarth Foundations annual embedding dimensions over each chip, one row per location and split_admin2_v1 split: the round-1 row (one (dataset, id) of the chips table) of the openly licensed locations, the chips that aef_cluster and subset_diversity_open_rank are built from. A repeat year of a location has no row of its own: use the row with the same split and id. A few chips (6 in the first build) have no AlphaEarth tile and null vectors. AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, CC-BY-4.0. Its columns:
+
+- `dataset`: The collection of the row embedded for this location: its round-1 row (the one ranked first for subset_diversity_open_rank).
+- `id`: The chip's cell id on the FTW grid, as in the chips table.
+- `aef_year`: Year of the AlphaEarth annual embedding read for the chip: the collection's year.
+- `aef_pixels`: Number of valid 10 m AlphaEarth pixels whose centre is inside the chip. 0 for a chip without an AlphaEarth tile, whose vectors are null.
+- `aef_mean`: Mean of each of the 64 AlphaEarth dimensions over the chip's pixels (float32). Not unit length: it is shorter the less the pixels agree; null without pixels. AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, CC-BY-4.0.
+- `aef_std`: Population standard deviation of each of the 64 AlphaEarth dimensions over the chip's pixels (float32). Null without pixels. AlphaEarth Foundations Satellite Embedding dataset by Google and Google DeepMind, CC-BY-4.0.
 
 ## Data quality & usage notes
 
