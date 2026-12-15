@@ -37,7 +37,7 @@ stages:
     field_embeddings: true
   masks:
     class_filter: filters/br_ba_lem_filter.yaml
-    mask_types: [semantic_2_class, semantic_3_class]
+    mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
     presence_only: true

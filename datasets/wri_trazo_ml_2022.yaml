@@ -44,7 +44,7 @@ stages:
     split_type: predefined
     random_seed: 42
   masks:
-    mask_types: [semantic_2_class, semantic_3_class]
+    mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
     presence_only: false

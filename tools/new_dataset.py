@@ -32,15 +32,14 @@ Two exceptions, both explicit:
   ``license_url: TODO(attest)``, which the manifest gate refuses until someone
   attests the combined terms.
 - A row whose ``wall_to_wall`` is ``Presence-only`` gets ``presence_only: true``:
-  semantic masks mark unlabelled pixels unknown (3) instead of background, and only
-  the semantic masks are built: instance and DECODE masks have no unknown value, so
-  they would label unlabelled fields as not-field.
+  every mask type marks unlabelled pixels unknown instead of background (semantic 3,
+  instance 4294967295, DECODE boundary 3, DECODE distance NaN; ftwd 5dcdeb0).
 - A row whose harmonized collection is in ``LABEL_EXTENT_SOURCES`` is labelled
   completely only inside its sample areas. Its recipe sets
   ``stages.masks.label_extent`` to ``work/extents/<id>.parquet``, which
   ``tools/label_extent.py`` builds (``run_batch.py`` runs it when the file is
-  missing): unlabelled pixels inside are background, outside unknown (3). Its mask
-  types are ``LABEL_EXTENT_MASK_TYPES``.
+  missing): unlabelled pixels inside are background, outside unknown, in every mask
+  type. Its mask types are ``MASK_TYPES``, like every other dataset's.
 """
 from __future__ import annotations
 
@@ -78,23 +77,11 @@ PRESENCE_ONLY = "Presence-only"
 # br_ba_lem is not one: its fields are a sample, so it is presence-only (2026-11-10).
 LABEL_EXTENT_SOURCES = ("ai4sf_ml", "glocab", "rw_rwanda_ml", "wri_trazo_ml")
 MASK_TYPES = ["instance", "semantic_2_class", "semantic_3_class", "decode_boundary", "decode_distance"]
-# Only these can mark a pixel unknown; the others would call unlabelled fields not-field.
-PRESENCE_ONLY_MASK_TYPES = ["semantic_2_class", "semantic_3_class"]
-# The masks a label-extent dataset builds. ftwd's instance and DECODE masks fill 0
-# outside the extent (only the semantic masks get unknown, 3), so a chip straddling the
-# extent would call unlabelled fields there not-field. The maintainer's call
-# (2026-11-10): semantic masks only, like presence-only, until ftwd marks those too.
-# The manifest gate follows this constant.
-LABEL_EXTENT_MASK_TYPES = PRESENCE_ONLY_MASK_TYPES
 
 
-def mask_types(presence_only: bool, extent: bool = False) -> str:
-    """The recipe's ``mask_types`` list, as YAML flow text."""
-    if presence_only:
-        types = PRESENCE_ONLY_MASK_TYPES
-    else:
-        types = LABEL_EXTENT_MASK_TYPES if extent else MASK_TYPES
-    return "[" + ", ".join(types) + "]"
+def mask_types() -> str:
+    """The recipe's ``mask_types`` list, as YAML flow text: every dataset builds all of them."""
+    return "[" + ", ".join(MASK_TYPES) + "]"
 
 
 def fields_file(dataset_id: str, urls: dict[str, str]) -> str:
@@ -363,7 +350,7 @@ stages:
   # No splits stage: the all-chips table holds the splits. A source with its own split
   # adds splits: {{split_type: predefined}} by hand (see wri_trazo_ml_*).
   masks:
-    mask_types: {mask_types(presence_only, extent)}
+    mask_types: {mask_types()}
     resolution: 2.5
     workers: null
     presence_only: {"true" if presence_only else "false"}

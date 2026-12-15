@@ -436,9 +436,10 @@ fields; override in `datasets.yaml` only after looking at the render.
 Research sets labelled completely only inside their own sample tiles, chips or
 mapped regions (`LABEL_EXTENT_SOURCES` in `new_dataset.py`: GloCAB,
 AI4SmallFarms, Rwanda, Trazo) get `stages.masks.label_extent`: unlabelled
-pixels inside the extent are background, outside unknown. They build the
-semantic masks only, as presence-only sets do: ftwd's instance and DECODE masks
-cannot mark outside the extent unknown. The extent is a
+pixels inside the extent are background, outside unknown. Like presence-only
+sets, they build every mask type: since ftwd 5dcdeb0 the instance mask marks
+unknown pixels 4294967295 (0 stays not-a-field), the DECODE boundary 3 and the DECODE
+distance NaN (its nodata), wherever the 2-class mask is unknown. The extent is a
 derived input, `work/extents/<id>.parquet`, built from public sources by
 `uv run python tools/label_extent.py <id>` (the repo's own environment: the
 locked DuckDB version is part of the file's bytes) and never committed; `run_batch.py` builds a
