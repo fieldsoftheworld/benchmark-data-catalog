@@ -22,11 +22,6 @@ The collection ships these files alongside `collection.json`:
 | `wri_trazo_ml_2022_chips.parquet` | Chip definitions with field coverage |
 | `wri_trazo_ml_2022_field_embeddings.parquet` | Per-field embedding statistics (AlphaEarth Foundations, OlmoEarth v1.3) |
 | `items.parquet` | STAC items in GeoParquet format (collection mirror) |
-| `chips.pmtiles` | Chips (PMTiles) |
-| `fields.pmtiles` | Field boundaries (PMTiles) |
-| `styles/split.json` | Chips by split |
-| `styles/field-coverage.json` | Field coverage |
-| `styles/outline.json` | Field outlines |
 
 Query them with DuckDB from inside the collection directory, so the relative paths below resolve:
 
@@ -84,14 +79,16 @@ FTW properties on each STAC item:
 - `ftw:winter_harvest_day`: WorldCereal crop calendar: winter crops' end of season, day of year
 - `ftw:winter_planting_day`: WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)
 
-Label rasters available as item assets: `semantic_2class_mask`, `semantic_3class_mask`.
+Label rasters available as item assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
 About the masks and the files beside them:
 
 - Masks are 2.5 m per pixel, with field boundary lines burned into every pixel they touch (one to two pixels wide).
-- In the semantic masks, value 3 (`unknown`) marks pixels outside the label extent that are not a labelled field or boundary line: they may or may not be fields. Inside the extent, such pixels are background (0). Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background.
+- In the semantic masks, value 3 (`unknown`) marks pixels outside the label extent that are not a labelled field or boundary line: they may or may not be fields. Inside the extent, such pixels are background (0). Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background. The instance mask marks the same pixels 4294967295 (0 stays "not a field"), the DECODE boundary marks them 3 and the DECODE distance NaN.
+- The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
 - `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
-- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
+- `instance_labels` (`<chip>_instance_labels.json`): maps each instance mask value (`instance_value`) to its field's id (`field_id`), and to its crop (`crop_value`) when the masks were built with a crop column. With a crop column every chip has one. Without, only chips whose field ids could not be the mask values (repeated or unusable ids, or a field in separate pieces) have one, and their values are numbered from 1.
+- Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids, but not in `<chip>_instance_labels.json`.
 
 ## Data quality & usage notes
 
