@@ -5563,6 +5563,13 @@
     "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
   ],
   "item_assets": {
+    "instance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Instance segmentation mask"
+    },
     "semantic_2class_mask": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
@@ -5620,6 +5627,41 @@
         }
       ]
     },
+    "decode_boundary_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        },
+        {
+          "value": 3,
+          "name": "unknown",
+          "title": "Unknown",
+          "description": "Unknown: unknown in the 2-class mask (outside the label extent, or unlabelled in presence-only labels)"
+        }
+      ]
+    },
+    "decode_distance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE normalized distance-to-boundary map"
+    },
     "q1_image": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
@@ -5670,22 +5712,111 @@
       "assets": [
         "semantic_2class_mask"
       ],
-      "nodata": 3
+      "colormap": {
+        "0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          0,
+          158,
+          115,
+          255
+        ],
+        "3": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
     },
     "semantic_3class_mask": {
       "title": "Fields and boundaries (3-class mask)",
       "assets": [
         "semantic_3class_mask"
       ],
-      "nodata": 3
+      "colormap": {
+        "1": [
+          0,
+          158,
+          115,
+          255
+        ],
+        "2": [
+          213,
+          94,
+          0,
+          255
+        ],
+        "3": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "decode_boundary_mask": {
+      "title": "DECODE field boundaries",
+      "assets": [
+        "decode_boundary_mask"
+      ],
+      "colormap": {
+        "0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          213,
+          94,
+          0,
+          255
+        ],
+        "3": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "decode_distance_mask": {
+      "title": "DECODE distance to boundary",
+      "assets": [
+        "decode_distance_mask"
+      ],
+      "rescale": [
+        [
+          0,
+          1
+        ]
+      ],
+      "nodata": "nan",
+      "colormap_name": "viridis"
+    },
+    "instance_mask": {
+      "title": "Field instances",
+      "assets": [
+        "instance_mask"
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-08T10:34:38Z",
+  "updated": "2026-12-16T09:32:03Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
+    "instance",
     "semantic_2_class",
-    "semantic_3_class"
+    "semantic_3_class",
+    "decode_boundary",
+    "decode_distance"
   ],
   "ftw:mask_resolution_m": 2.5,
   "ftw:presence_only": true,
@@ -5693,9 +5824,9 @@
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "b3f6006e4594891849cb63508e6b2ede9c84f621",
+    "ftwd_git_commit": "5dcdeb0d7002d8d40502d835f997a675a9486284",
     "config_schema_version": 1,
-    "generated_at": "2026-12-07T09:44:05.006024+00:00",
+    "generated_at": "2026-12-16T09:28:25.745576+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/lacuna/year=2017/lacuna-2017.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/lacuna/collection.json",
@@ -5732,8 +5863,11 @@
         },
         "masks": {
           "mask_types": [
+            "instance",
             "semantic_2_class",
-            "semantic_3_class"
+            "semantic_3_class",
+            "decode_boundary",
+            "decode_distance"
           ],
           "resolution": 2.5,
           "workers": 16,
@@ -6250,7 +6384,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 8486058,
+      "file:size": 9273147,
       "table:columns": [
         {
           "name": "type",
@@ -6273,14 +6407,14 @@
           "description": "chip identifier; matches the STAC item id (with the year suffix stripped)"
         },
         {
-          "name": "ftw:imagery_modes",
-          "type": "varchar[]",
-          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+          "name": "ftw:mosaic_year",
+          "type": "bigint",
+          "description": "mosaic year used"
         },
         {
-          "name": "ftw:winter_harvest_day",
+          "name": "ftw:mosaic_requested_year",
           "type": "bigint",
-          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+          "description": "mosaic year the selection asked for"
         },
         {
           "name": "links",
@@ -6311,16 +6445,6 @@
           "name": "end_datetime",
           "type": "timestamp with time zone",
           "description": "End of the item's temporal extent, for an item spanning a range rather than an instant."
-        },
-        {
-          "name": "ftw:mosaic_year",
-          "type": "bigint",
-          "description": "mosaic year used"
-        },
-        {
-          "name": "ftw:mosaic_requested_year",
-          "type": "bigint",
-          "description": "mosaic year the selection asked for"
         },
         {
           "name": "ftw:calendar_year",
@@ -6398,19 +6522,19 @@
           "description": "WorldCereal crop calendar: winter crops' start of season, day of year (usually in the autumn before harvest)"
         },
         {
+          "name": "ftw:winter_harvest_day",
+          "type": "bigint",
+          "description": "WorldCereal crop calendar: winter crops' end of season, day of year"
+        },
+        {
+          "name": "ftw:imagery_modes",
+          "type": "varchar[]",
+          "description": "imagery the chip holds: scenes (planting/harvest), mosaics (quarterly, Q1-Q4), or both"
+        },
+        {
           "name": "bbox",
           "type": "struct",
           "description": "bounding box of the chip footprint"
-        },
-        {
-          "name": "ftw:imagery_year",
-          "type": "bigint",
-          "description": "mosaic year used"
-        },
-        {
-          "name": "ftw:source",
-          "type": "varchar",
-          "description": "satellite mission the imagery came from"
         },
         {
           "name": "ftw:nodata_pct",
@@ -6426,6 +6550,16 @@
           "name": "ftw:season",
           "type": "varchar",
           "description": "which crop-calendar window (or mosaic quarter) a child imagery item covers"
+        },
+        {
+          "name": "ftw:source",
+          "type": "varchar",
+          "description": "satellite mission the imagery came from"
+        },
+        {
+          "name": "ftw:imagery_year",
+          "type": "bigint",
+          "description": "mosaic year used"
         },
         {
           "name": "ftw:mosaic_tiles",
@@ -6451,7 +6585,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 3170078,
+      "file:size": 3170085,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {
@@ -6461,7 +6595,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 11746858,
+      "file:size": 11746863,
       "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
     },
     "style-field-coverage": {

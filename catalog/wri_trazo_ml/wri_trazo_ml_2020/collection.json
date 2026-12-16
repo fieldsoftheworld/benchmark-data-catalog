@@ -1136,6 +1136,13 @@
     "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
   ],
   "item_assets": {
+    "instance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "Instance segmentation mask"
+    },
     "semantic_2class_mask": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
@@ -1201,6 +1208,42 @@
         }
       ]
     },
+    "decode_boundary_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE field boundary mask",
+      "classification:classes": [
+        {
+          "value": 0,
+          "name": "background",
+          "title": "Background",
+          "description": "Not a field boundary"
+        },
+        {
+          "value": 1,
+          "name": "boundary",
+          "title": "Field boundary",
+          "description": "DECODE field boundary ring (inner one-pixel ring of each field)",
+          "color_hint": "D55E00"
+        },
+        {
+          "value": 3,
+          "name": "unknown",
+          "title": "Unknown",
+          "description": "Unknown: unknown in the 2-class mask (outside the label extent, or unlabelled in presence-only labels)",
+          "color_hint": "999999"
+        }
+      ]
+    },
+    "decode_distance_mask": {
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "labels"
+      ],
+      "title": "DECODE normalized distance-to-boundary map"
+    },
     "q1_image": {
       "type": "image/tiff; application=geotiff; profile=cloud-optimized",
       "roles": [
@@ -1251,24 +1294,119 @@
       "assets": [
         "semantic_2class_mask"
       ],
-      "nodata": 0
+      "colormap": {
+        "0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          0,
+          158,
+          115,
+          255
+        ],
+        "3": [
+          153,
+          153,
+          153,
+          255
+        ]
+      }
     },
     "semantic_3class_mask": {
       "title": "Fields and boundaries (3-class mask)",
       "assets": [
         "semantic_3class_mask"
       ],
-      "nodata": 0
+      "colormap": {
+        "0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          0,
+          158,
+          115,
+          255
+        ],
+        "2": [
+          213,
+          94,
+          0,
+          255
+        ],
+        "3": [
+          153,
+          153,
+          153,
+          255
+        ]
+      }
+    },
+    "decode_boundary_mask": {
+      "title": "DECODE field boundaries",
+      "assets": [
+        "decode_boundary_mask"
+      ],
+      "colormap": {
+        "0": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          213,
+          94,
+          0,
+          255
+        ],
+        "3": [
+          153,
+          153,
+          153,
+          255
+        ]
+      }
+    },
+    "decode_distance_mask": {
+      "title": "DECODE distance to boundary",
+      "assets": [
+        "decode_distance_mask"
+      ],
+      "rescale": [
+        [
+          0,
+          1
+        ]
+      ],
+      "nodata": "nan",
+      "colormap_name": "viridis"
+    },
+    "instance_mask": {
+      "title": "Field instances",
+      "assets": [
+        "instance_mask"
+      ],
+      "nodata": 0,
+      "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-01T10:21:14Z",
+  "updated": "2026-12-16T08:53:28Z",
   "version": "2.0.0-alpha.1",
   "ftw:split_type": "predefined",
   "ftw:split_seed": 42,
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
+    "instance",
     "semantic_2_class",
-    "semantic_3_class"
+    "semantic_3_class",
+    "decode_boundary",
+    "decode_distance"
   ],
   "ftw:mask_resolution_m": 2.5,
   "ftw:presence_only": false,
@@ -1277,9 +1415,9 @@
   "ftw:nodata_max": 100.0,
   "ftw:config": {
     "ftwd_version": "0.1.0",
-    "ftwd_git_commit": "3022fe2939f0afe39eb2944e0a3c9856e2da5d16",
+    "ftwd_git_commit": "5dcdeb0d7002d8d40502d835f997a675a9486284",
     "config_schema_version": 1,
-    "generated_at": "2026-12-01T10:17:38.125339+00:00",
+    "generated_at": "2026-12-16T08:51:29.679749+00:00",
     "source": {
       "href": "https://data.source.coop/ftw/harmonized-field-data/wri_trazo_ml/year=2020/wri_trazo_ml-2020.parquet",
       "via": "https://data.source.coop/ftw/harmonized-field-data/wri_trazo_ml/collection.json",
@@ -1320,8 +1458,11 @@
         },
         "masks": {
           "mask_types": [
+            "instance",
             "semantic_2_class",
-            "semantic_3_class"
+            "semantic_3_class",
+            "decode_boundary",
+            "decode_distance"
           ],
           "resolution": 2.5,
           "workers": 16,
@@ -1708,7 +1849,7 @@
       "href": "./items.parquet",
       "type": "application/vnd.apache.parquet",
       "title": "STAC items in GeoParquet format (collection mirror)",
-      "file:size": 4311229,
+      "file:size": 4710266,
       "table:columns": [
         {
           "name": "type",
@@ -1919,7 +2060,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 1254744,
+      "file:size": 1254740,
       "description": "The chip grid as PMTiles vector tiles, for fast map rendering of the chip boundaries."
     },
     "fields_tiles": {
@@ -1929,7 +2070,7 @@
       "roles": [
         "visual"
       ],
-      "file:size": 7707481,
+      "file:size": 7707477,
       "description": "The field boundary polygons as PMTiles vector tiles, for fast map rendering of the fields."
     },
     "style-split": {

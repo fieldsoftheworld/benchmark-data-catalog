@@ -22,11 +22,12 @@ How much of a chip is mapped field, as a distribution over the chips (`field_cov
 | 75th | 4.5% |
 | 95th | 8.4% |
 
-Every chip carries these label rasters as STAC assets: `semantic_2class_mask`, `semantic_3class_mask`.
+Every chip carries these label rasters as STAC assets: `instance_mask`, `semantic_2class_mask`, `semantic_3class_mask`, `decode_boundary_mask`, `decode_distance_mask`.
 
 About the masks and the files beside them:
 
-- The labels are presence-only: they mark fields that exist, not where fields are absent. In the semantic masks, value 3 (`unknown`) marks every pixel that is not a labelled field or boundary line: it may or may not be a field. Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background.
+- The labels are presence-only: they mark fields that exist, not where fields are absent. In the semantic masks, value 3 (`unknown`) marks every pixel that is not a labelled field or boundary line: it may or may not be a field. Boundary lines are 2 in the 3-class mask and 0 in the 2-class mask, wherever they fall. Leave 3 out of losses and metrics rather than reading it as background. The instance mask marks the same pixels 4294967295 (0 stays "not a field"), the DECODE boundary marks them 3 and the DECODE distance NaN.
+- The DECODE boundary is the one-pixel inner ring of each field, so it is 2.5 m wide. `decode_distance_max_px` counts 2.5 m mask pixels.
 - `field_boundaries` (`<chip>_fields.parquet`): the chip's field outlines as GeoParquet, clipped to the chip and in the mask CRS, with the fields file's columns except its bbox columns.
 - Fields narrower than about two mask pixels (5 m) can have no pixels of their own in the masks, because their boundary lines cover them. They are still in `<chip>_fields.parquet` with their ids.
 - 6 fields were left out of the masks, boundary lines, per-chip outlines and chip statistics because at least 95% of each lies under fields drawn over it in the instance mask (duplicate or nested polygons the mask can't show). The full fields table (`fields`) still has them.
