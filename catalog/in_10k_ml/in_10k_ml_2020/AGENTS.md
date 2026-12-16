@@ -22,6 +22,10 @@ The collection ships these files alongside `collection.json`:
 | `in_10k_ml_2020_chips.parquet` | Chip definitions with field coverage |
 | `in_10k_ml_2020_field_embeddings.parquet` | Per-field embedding statistics (AlphaEarth Foundations, OlmoEarth v1.3) |
 | `items.parquet` | STAC items in GeoParquet format (collection mirror) |
+| `chips.pmtiles` | Chips (PMTiles) |
+| `fields.pmtiles` | Field boundaries (PMTiles) |
+| `styles/field-coverage.json` | Field coverage |
+| `styles/outline.json` | Field outlines |
 
 Query them with DuckDB from inside the collection directory, so the relative paths below resolve:
 

@@ -6000,7 +6000,7 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-15T22:25:30Z",
+  "updated": "2026-12-16T09:28:22Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
@@ -6018,8 +6018,14 @@
     "ftwd_version": "0.1.0",
     "ftwd_git_commit": "5dcdeb0d7002d8d40502d835f997a675a9486284",
     "config_schema_version": 1,
-    "generated_at": "2026-12-15T22:22:05.551847+00:00",
-    "source": null,
+    "generated_at": "2026-12-16T09:24:44.413369+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/lacuna/year=2023/lacuna-2023.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/lacuna/collection.json",
+      "sha256": "de5e955e98c90adf9ebdfcaec29310fc85cc66206803bfe24db0e46f8d1e0099",
+      "size": 9702683,
+      "fetched_at": null
+    },
     "config": {
       "fields_file": "https://data.source.coop/ftw/harmonized-field-data/lacuna/year=2023/lacuna-2023.parquet",
       "output_dir": "staging/lacuna_2023",

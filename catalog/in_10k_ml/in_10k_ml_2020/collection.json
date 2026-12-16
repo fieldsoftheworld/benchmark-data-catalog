@@ -2425,7 +2425,7 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-15T19:36:46Z",
+  "updated": "2026-12-16T08:51:27Z",
   "version": "2.0.0-alpha.1",
   "ftw:chip_size_km": 2.0,
   "ftw:mask_types": [
@@ -2443,8 +2443,14 @@
     "ftwd_version": "0.1.0",
     "ftwd_git_commit": "5dcdeb0d7002d8d40502d835f997a675a9486284",
     "config_schema_version": 1,
-    "generated_at": "2026-12-15T19:35:32.295275+00:00",
-    "source": null,
+    "generated_at": "2026-12-16T08:50:03.991383+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/in_10k_ml/year=2020/in_10k_ml-2020.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/in_10k_ml/collection.json",
+      "sha256": "e65b0e680ede8fc56554477f54b8a5f2d8f6ef53e36c86989e831ce7a121ad9a",
+      "size": 7982865,
+      "fetched_at": null
+    },
     "config": {
       "fields_file": "https://data.source.coop/ftw/harmonized-field-data/in_10k_ml/year=2020/in_10k_ml-2020.parquet",
       "output_dir": "staging/in_10k_ml_2020",

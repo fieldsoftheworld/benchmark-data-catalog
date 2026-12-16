@@ -1396,7 +1396,7 @@
       "colormap_name": "viridis"
     }
   },
-  "updated": "2026-12-15T19:44:41Z",
+  "updated": "2026-12-16T08:53:28Z",
   "version": "2.0.0-alpha.1",
   "ftw:split_type": "predefined",
   "ftw:split_seed": 42,
@@ -1417,8 +1417,14 @@
     "ftwd_version": "0.1.0",
     "ftwd_git_commit": "5dcdeb0d7002d8d40502d835f997a675a9486284",
     "config_schema_version": 1,
-    "generated_at": "2026-12-15T19:42:51.998661+00:00",
-    "source": null,
+    "generated_at": "2026-12-16T08:51:29.679749+00:00",
+    "source": {
+      "href": "https://data.source.coop/ftw/harmonized-field-data/wri_trazo_ml/year=2020/wri_trazo_ml-2020.parquet",
+      "via": "https://data.source.coop/ftw/harmonized-field-data/wri_trazo_ml/collection.json",
+      "sha256": "73167e21dfdadf1169bd027c19a49a365af1492944cc75a0bc1776862b277a2f",
+      "size": 13759943,
+      "fetched_at": "2026-11-30T20:40:00.215133Z"
+    },
     "config": {
       "fields_file": "https://data.source.coop/ftw/harmonized-field-data/wri_trazo_ml/year=2020/wri_trazo_ml-2020.parquet",
       "output_dir": "staging/wri_trazo_ml_2020",
