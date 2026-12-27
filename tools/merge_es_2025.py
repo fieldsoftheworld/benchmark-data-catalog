@@ -9,11 +9,11 @@
 Spain 2025 is split in two by province:
 
 - ``es_2025.parquet`` (dataset ``es_2025``, wall-to-wall, CC-BY-4.0): national parcels
-  outside Andalucía, Castilla y León, Galicia and Cantabria, plus regional gap parcels
-  in País Vasco.
+  plus regional SIGPAC gap parcels in the regions listed in ``REGIONS`` (currently País
+  Vasco, ``es_pv``), excluding ``DROPPED_PROVINCES``.
 - ``es_po_2025.parquet`` (dataset ``es_po_2025``, presence-only masks): national
-  parcels in Andalucía and Castilla y León (``PRESENCE_ONLY_PROVINCES``), and nothing
-  else. Undeclared land there is not labelled, so it is unknown, not background.
+  parcels in every other non-dropped province, where no regional SIGPAC gap parcels are
+  merged. Undeclared land there is not labelled, so it is unknown, not background.
 
 Galicia and Cantabria (``DROPPED_PROVINCES``) are in neither dataset. Their national
 parcels are mostly pasture (86% of Galicia's labelled area) and most of their chips are
@@ -23,20 +23,22 @@ presence-only labels (2026-11 review of es_po_2025).
 The national edition (``es``, farmers' declarations, 385 crop codes) covers all of
 Spain but only declared land. The País Vasco regional edition (``es_pv``: SIGPAC land
 use, ~20 classes) covers every parcel there, where the national edition alone leaves
-about a quarter of the farmland unlabelled. The union keeps every national parcel and
-adds a regional parcel only where
+about a quarter of the farmland unlabelled. The union keeps every national parcel in
+the merged regions and adds a regional parcel only where
 the national edition has nothing: less than ``OVERLAP_MAX`` of the regional parcel's
 area overlaps any national parcel, whatever its class, and the parcel is at least
 ``MIN_GAP_M2`` (smaller gap parcels are garden plots and edge slivers, not visible
 fields at 10 m). Whole parcels are added or skipped, never cut.
 
-Andalucía, Castilla y León and Galicia get no gap parcels (2026-11 visual review):
-there they include strips along roads, canals and railways, patches in scrub, and in
-Galicia mostly micro-plots and overgrown plots under tree cover. Cantabria's gap parcels
-looked right, but its SIGPAC data is not CC-BY, so they are left out to keep es_2025
-openly licensed. The national parcels of all four regions alone leave too many visible
-fields unlabelled for wall-to-wall masks, so they stay out of es_2025: Andalucía's and
-Castilla y León's go to the presence-only dataset, Galicia's and Cantabria's are dropped.
+Provinces outside ``REGIONS`` get no gap parcels: in Andalucía, Castilla y León and
+Galicia they include strips along roads, canals and railways, patches in scrub, and in
+Galicia mostly micro-plots and overgrown plots under tree cover (2026-11 visual review);
+Cantabria's gap parcels looked right, but its SIGPAC data is not CC-BY; and the
+remaining autonomous communities have no merged regional SIGPAC file yet, leaving
+undeclared orchards, vineyards and fallow unlabelled (~14% of candidate background
+chips rejected for undeclared fields). Every non-dropped province without merged
+regional gap parcels therefore goes to the presence-only dataset ``es_po_2025``, while
+Galicia and Cantabria stay dropped.
 
 Columns of both outputs:
 
@@ -81,17 +83,34 @@ NATIONAL = "es"
 REGIONS = {
     "es_pv": "es_uso_north_filter.yaml",
 }
+# Regional collection -> INE two-digit province codes it covers wall-to-wall.
+# Only provinces covered by the merged ``--regions`` enter ``es_2025``; every other
+# non-dropped province has farmer declarations only and goes to ``es_po_2025``.
+REGION_PROVINCES = {
+    "es_an": ("04", "11", "14", "18", "21", "23", "29", "41"),
+    "es_ar": ("22", "44", "50"),
+    "es_as": ("33",),
+    "es_cat": ("08", "17", "25", "43"),
+    "es_cb": ("39",),
+    "es_cl": ("05", "09", "24", "34", "37", "40", "42", "47", "49"),
+    "es_cm": ("02", "13", "16", "19", "45"),
+    "es_cn": ("35", "38"),
+    "es_ex": ("06", "10"),
+    "es_ga": ("15", "27", "32", "36"),
+    "es_ib": ("07",),
+    "es_md": ("28",),
+    "es_mu": ("30",),
+    "es_na": ("31",),
+    "es_pv": ("01", "20", "48"),
+    "es_ri": ("26",),
+    "es_vc": ("03", "12", "46"),
+}
 # Galicia, Asturias, Cantabria, País Vasco: pasture parcels are hedge-bounded meadows.
 ATLANTIC = ("15", "27", "32", "36", "33", "39", "01", "20", "48")
 PASTURE = ("62", "63")
 OVERLAP_MAX = 0.10
 # Smallest regional parcel added as a gap: 0.1 ha, about ten Sentinel-2 pixels.
 MIN_GAP_M2 = 1000.0
-# Andalucía, Castilla y León: national parcels only, presence-only masks.
-PRESENCE_ONLY_PROVINCES = (
-    "04", "11", "14", "18", "21", "23", "29", "41",
-    "05", "09", "24", "34", "37", "40", "42", "47", "49",
-)
 # Galicia, Cantabria: in neither dataset (mostly pasture, sparse chips).
 DROPPED_PROVINCES = ("15", "27", "32", "36", "39")
 OUTPUTS = {"es_2025": "es_2025.parquet", "es_po_2025": "es_po_2025.parquet"}
@@ -309,14 +328,48 @@ def _write(con: duckdb.DuckDBPyConnection, query: str, out: Path) -> int:
     return con.execute(f"SELECT count(*) FROM read_parquet('{out}')").fetchone()[0]
 
 
-def write_outputs(con: duckdb.DuckDBPyConnection, work_dir: Path) -> dict[str, int]:
+def wall_to_wall_provinces(regions: list[str] | tuple[str, ...]) -> tuple[str, ...]:
+    """Non-dropped province codes covered wall-to-wall by ``regions``."""
+    unknown = [hid for hid in regions if hid not in REGION_PROVINCES]
+    if unknown:
+        raise SystemExit(
+            f"Unknown regional collection(s) {unknown}; add their province codes to "
+            "merge_es_2025.REGION_PROVINCES"
+        )
+    provs = [p for hid in regions for p in REGION_PROVINCES[hid] if p not in DROPPED_PROVINCES]
+    return tuple(dict.fromkeys(provs))
+
+
+def write_outputs(
+    con: duckdb.DuckDBPyConnection,
+    work_dir: Path,
+    regions: list[str] | tuple[str, ...] = tuple(REGIONS),
+) -> dict[str, int]:
     """Write both datasets' inputs; returns parcels written per dataset."""
-    po = ", ".join(f"'{p}'" for p in PRESENCE_ONLY_PROVINCES)
-    in_po = f"coalesce(n.admin_province_code, '') IN ({po})"
-    out = ", ".join(f"'{p}'" for p in PRESENCE_ONLY_PROVINCES + DROPPED_PROVINCES)
-    not_out = f"coalesce(n.admin_province_code, '') NOT IN ({out})"
+    w2w_provs = wall_to_wall_provinces(regions)
+    dropped_sql = ", ".join(f"'{p}'" for p in DROPPED_PROVINCES)
+    active_sources = [
+        hid for hid in regions if any(p not in DROPPED_PROVINCES for p in REGION_PROVINCES[hid])
+    ]
+    if active_sources:
+        src_sql = ", ".join(f"'{hid}'" for hid in active_sources)
+        gaps_where = (
+            f" WHERE g.source IN ({src_sql}) "
+            f"AND coalesce(g.admin_province_code, '') NOT IN ({dropped_sql})"
+        )
+    else:
+        gaps_where = " WHERE FALSE"
+    if w2w_provs:
+        w2w_sql = ", ".join(f"'{p}'" for p in w2w_provs)
+        in_w2w = f"coalesce(n.admin_province_code, '') IN ({w2w_sql})"
+        in_po = (
+            f"coalesce(n.admin_province_code, '') NOT IN ({w2w_sql}, {dropped_sql})"
+        )
+    else:
+        in_w2w = "FALSE"
+        in_po = f"coalesce(n.admin_province_code, '') NOT IN ({dropped_sql})"
     queries = {
-        "es_2025": _national_sql(not_out) + "\n        UNION ALL BY NAME" + GAPS_SQL,
+        "es_2025": _national_sql(in_w2w) + "\n        UNION ALL BY NAME" + GAPS_SQL + gaps_where,
         "es_po_2025": _national_sql(in_po),
     }
     return {name: _write(con, queries[name], work_dir / OUTPUTS[name]) for name in OUTPUTS}
@@ -355,7 +408,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.work_dir / "merge_stats.json").write_text(json.dumps(stats, indent=1))
     if args.stats:
         return 0
-    for name, n in write_outputs(con, args.work_dir).items():
+    for name, n in write_outputs(con, args.work_dir, args.regions).items():
         print(f"wrote {OUTPUTS[name]}: {n:,} parcels ({time.time() - t0:.0f}s)")
     return 0
 

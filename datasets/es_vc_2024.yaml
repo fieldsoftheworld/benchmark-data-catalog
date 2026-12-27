@@ -33,7 +33,7 @@ metadata:
 stages:
   chips:
     min_coverage: 0.01
-    drop_border_chips: true
+    drop_border_chips: false
     admin_names: true
     field_embeddings: true
   masks:
@@ -43,6 +43,8 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
+    # Unlabelled pixels inside the extent are background, outside unknown (3).
+    label_extent: ../work/extents/es_vc_2024.parquet
     class_filter: filters/es_uso_filter.yaml
   stac:
     checksums: false

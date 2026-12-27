@@ -43,6 +43,7 @@ The extent per harmonized collection (``BUILDERS``; the keys must match
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
 import time
 import urllib.request
@@ -53,7 +54,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import tracking  # noqa: E402
 from common import ROOT  # noqa: E402
-from new_dataset import LABEL_EXTENT_SOURCES, label_extent_file, source_urls  # noqa: E402
+from new_dataset import (  # noqa: E402
+    admin_extent_area,
+    has_label_extent,
+    label_extent_file,
+    source_urls,
+)
 
 AI4SF_TILES = "https://phys-techsciences.datastations.nl/api/access/datafile/100418?gbrecs=true"
 AI4SF_CRS = "EPSG:32648"
@@ -80,20 +86,25 @@ TRAZO_REGIONS = {
     "uruguayansavannah": 2020,
 }
 SOURCES = ROOT / "work" / "extents" / "sources"
+GAUL_SOURCE = "s3://us-west-2.opendata.source.coop/nlebovits/gaul-l2-admin/by_country/*.parquet"
+GAUL_UNITS = ROOT / "datasets" / "background" / "gaul_units.csv"
 # The committed sha256 of every extent file; see build().
 SHA_MANIFEST = "datasets/extents.sha256"
 # Coordinates are snapped to this grid (degrees, about 1 cm) so the file is byte-identical
 # across platforms: PROJ's transforms differ in the last bit between macOS arm64 and
 # Ubuntu x86 (2026-11-10), and ftwd ties the chips to the extent's sha256.
 GRID = 1e-7
+_ADMIN_CACHE: dict[tuple, bytes] = {}
 
 
 def _connect():
     import duckdb
+    from ftw_dataset_tools.api.geo import configure_source_coop_s3
 
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial; INSTALL httpfs; LOAD httpfs")
     con.execute("SET enable_progress_bar = false")
+    configure_source_coop_s3(con)
     return con
 
 
@@ -263,6 +274,111 @@ BUILDERS: dict[str, Callable] = {
 }
 
 
+def _countries_for_units(region: tuple[str, ...]) -> list[str] | None:
+    """Resolve GAUL unit specs to ISO3 country codes using ``gaul_units.csv`` if present."""
+    iso3: set[str] = set()
+    g1: set[int] = set()
+    g2: set[int] = set()
+    for unit in region:
+        if unit.startswith("gaul1:"):
+            g1.add(int(unit.split(":", 1)[1]))
+        elif unit.startswith("gaul2:"):
+            g2.add(int(unit.split(":", 1)[1]))
+        else:
+            iso3.add(unit if unit.startswith("x") else unit.upper())
+    if not g1 and not g2:
+        return sorted(iso3)
+    if not GAUL_UNITS.is_file():
+        return None
+    found_g1: set[int] = set()
+    found_g2: set[int] = set()
+    with GAUL_UNITS.open(newline="") as handle:
+        for row in csv.DictReader(handle):
+            c1, c2 = int(row["gaul1_code"]), int(row["gaul2_code"])
+            if c1 in g1:
+                iso3.add(row["iso3_code"])
+                found_g1.add(c1)
+            if c2 in g2:
+                iso3.add(row["iso3_code"])
+                found_g2.add(c2)
+    if found_g1 != g1 or found_g2 != g2:
+        return None
+    return sorted(iso3)
+
+
+def _gaul_parquet_sql(region: tuple[str, ...]) -> str | None:
+    if not GAUL_SOURCE.endswith("/by_country/*.parquet"):
+        return None
+    countries = _countries_for_units(region)
+    if not countries:
+        return None
+    base = GAUL_SOURCE[: -len("*.parquet")]
+    return "[" + ", ".join(_sql_str(f"{base}{iso}.parquet") for iso in countries) + "]"
+
+
+def gaul_extent(con, row: dict[str, str]) -> str:
+    """FAO GAUL 2024 unioned administrative polygons for a national or sub-national dataset."""
+    import duckdb
+    import shapely
+    from ftw_dataset_tools.api.background import BackgroundError, RegionUnits
+
+    dataset_id = row["dataset_id"]
+    area = admin_extent_area(dataset_id, row)
+    if area is None:
+        sys.exit(f"{dataset_id}: no administrative extent configured in new_dataset.ADMIN_EXTENTS")
+    region, exclude = area
+    try:
+        units = RegionUnits.parse(region)
+        exc_units = RegionUnits.parse(exclude) if exclude else None
+    except BackgroundError as err:
+        sys.exit(f"{dataset_id}: {err}")
+
+    query = (
+        "SELECT iso3_code, gaul1_code, gaul2_code, ST_AsWKB(geometry) AS wkb "
+        "FROM read_parquet({src}) WHERE {where} ORDER BY iso3_code, gaul1_code, gaul2_code"
+    )
+    fast = _gaul_parquet_sql(region)
+    df = None
+    if fast is not None:
+        try:
+            df = con.execute(query.format(src=fast, where=units.condition())).fetchdf()
+        except (duckdb.IOException, duckdb.HTTPException):
+            df = None
+    if df is None:
+        df = con.execute(
+            query.format(src=_sql_str(GAUL_SOURCE), where=units.condition())
+        ).fetchdf()
+
+    missing = units.missing(df)
+    if missing:
+        sys.exit(f"{dataset_id}: no GAUL unit matches {', '.join(missing)}")
+    if exc_units is not None:
+        missing_exc = exc_units.missing(df)
+        if missing_exc:
+            sys.exit(
+                f"{dataset_id}: excluded units are not part of the region: {', '.join(missing_exc)}"
+            )
+        left_out = exc_units.matches(df)
+        if left_out.all():
+            sys.exit(f"{dataset_id}: excluded units cover the whole region")
+        df = df[~left_out]
+
+    geoms = shapely.make_valid(shapely.force_2d(shapely.from_wkb([bytes(w) for w in df["wkb"]])))
+    unioned = shapely.union_all(geoms, grid_size=GRID)
+    parts = shapely.get_parts(unioned)
+    parts = parts[(shapely.get_type_id(parts) == 3) & (shapely.area(parts) > 0)]
+    parts = parts[shapely.is_valid(parts) & ~shapely.is_empty(parts)]
+    ordered = sorted(
+        (tuple(float(v) for v in p.bounds), float(p.area), shapely.to_wkb(p)) for p in parts
+    )
+    con.execute("CREATE OR REPLACE TEMP TABLE _gaul_extent (extent_id VARCHAR, wkb BLOB)")
+    con.executemany(
+        "INSERT INTO _gaul_extent VALUES (?, ?)",
+        [(f"part_{i:04d}", wkb) for i, (_, _, wkb) in enumerate(ordered)],
+    )
+    return "SELECT extent_id, ST_GeomFromWKB(wkb) AS geometry FROM _gaul_extent"
+
+
 def extent_path(dataset_id: str) -> Path:
     return ROOT / label_extent_file(dataset_id)
 
@@ -352,6 +468,9 @@ def build(dataset_id: str, *, force: bool = False, accept: bool = False) -> Path
 
     row = tracking.row(dataset_id)
     builder = BUILDERS.get(row["harmonized_id"])
+    admin_area = admin_extent_area(dataset_id, row) if builder is None else None
+    if builder is None and admin_area is not None:
+        builder = gaul_extent
     if builder is None:
         sys.exit(f"{dataset_id}: {row['harmonized_id']} has no label extent (see BUILDERS)")
     out = extent_path(dataset_id)
@@ -365,15 +484,22 @@ def build(dataset_id: str, *, force: bool = False, accept: bool = False) -> Path
         elif got != expected:
             record(dataset_id, got)
         return out
+    cache_key = (GAUL_SOURCE, admin_area) if admin_area is not None else None
     new = out.with_name(f"{out.stem}.new.parquet")
     try:
-        con = _connect()
-        try:
-            count = write_extent(con, builder(con, row), new)
-        finally:
-            con.close()
-        if count == 0:
-            sys.exit(f"{dataset_id}: the label extent came out empty")
+        if cache_key is not None and cache_key in _ADMIN_CACHE:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            new.write_bytes(_ADMIN_CACHE[cache_key])
+        else:
+            con = _connect()
+            try:
+                count = write_extent(con, builder(con, row), new)
+            finally:
+                con.close()
+            if count == 0:
+                sys.exit(f"{dataset_id}: the label extent came out empty")
+            if cache_key is not None:
+                _ADMIN_CACHE[cache_key] = new.read_bytes()
         load_label_extent(new)
         got = _sha256(new)
         if expected is not None and got != expected and not accept:
@@ -412,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
     ids = list(args.dataset_ids)
     if args.all:
         ids += [r["dataset_id"] for r in tracking.load()
-                if r["status"] == "include" and r["harmonized_id"] in LABEL_EXTENT_SOURCES]
+                if r["status"] == "include" and has_label_extent(r)]
     if not ids:
         parser.error("name dataset ids or pass --all")
     for dataset_id in dict.fromkeys(ids):

@@ -32,7 +32,7 @@ stages:
     min_coverage: 0.01
     # Border chips may cut wall-to-wall labels short; in presence-only data unlabelled
     # pixels are unknown anyway, and sparse samples would lose every chip.
-    drop_border_chips: true
+    drop_border_chips: false
     admin_names: true
     field_embeddings: true
   masks:
@@ -44,6 +44,8 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
+    # Unlabelled pixels inside the extent are background, outside unknown (3).
+    label_extent: ../work/extents/it_1_2018.parquet
     class_filter: filters/it_tuscany_filter.yaml
   stac:
     checksums: false
