@@ -142,7 +142,7 @@ has the reasoning. ftwd builds it (`ftwd chips-table` and `ftwd chips-tiles`, in
 | `split_legacy` | What each dataset published before this table (seeded `block3x3` or `predefined`). Frozen, so chips added later get null |
 | `split_predefined` | The source's own split, for collections with `ftw:split_type: predefined` (or whose earlier table rows have one) |
 | `split_hash_v1` | ftwd's `block3x3-hash` at 80/10/10. A location has the same split in every dataset and year, and new chips never move existing ones |
-| `split_admin2_v1` | Whole admin2 units (`unit_admin2_v1`), balanced to 80/10/10 of locations within each country, so a country with three units or more gets all three splits when first assigned. A unit with a presence-only chip is train. Frozen once published; new units fill the split furthest below its share |
+| `split_admin2_v1` | Whole admin2 units (`unit_admin2_v1`), balanced to 80/10/10 of locations within each country, so a country with three units or more gets all three splits when first assigned. A unit with a presence-only chip is train. Frozen once published, except that a unit that gains a presence-only chip becomes train; new units fill the split furthest below its share |
 
 Recipes leave ftwd's per-chip splits stage off (no `stages.splits`), so a dataset built
 now has no `split` column in its chips file and no `ftw:split` on its items; the table is
@@ -264,8 +264,10 @@ they are read from `staging/`, and every other dataset's `split_legacy` and
 `split_predefined` are carried from the published table. The build refuses to lose a
 frozen split (a dataset left out, or chips that vanish from one) unless `--drop <id>`
 allows it for that dataset, and refuses to change a
-carried chip's `split_hash_v1`, or to put a presence-only chip in a frozen val or test
-admin2 unit. It writes to `work/` so a dataset's upload never
+carried chip's `split_hash_v1`. A val or test admin2 unit that gains a presence-only chip becomes
+train as a whole, including the chips other datasets have there. The build warns about each unit
+where other datasets lose val or test chips, so read its warnings before uploading: one stray
+chip moves a whole unit. It writes to `work/` so a dataset's upload never
 publishes it, and `upload_data.py` uploads `staging/chips/` only when `--only chips` names it.
 `--force` matters: the table is a multipart upload, compared by size alone, and a
 changed table can keep its size.
@@ -563,6 +565,11 @@ pruned) and keeps its own files in `work/add_chips/<id>/`:
 
     uv run python tools/add_chips.py be_wal_2022 de_sh_2023     # every step, resumable
     uv run python tools/add_chips.py be_wal_2022 --through diff # only the added and dropped chips
+
+Rebuild a dataset with `drop_hidden_fields: true` from `reproject` instead if its published
+`*_fields_filtered.parquet` was made before ftwd PR 197. That PR changed the order overlapping
+fields are drawn in, so ftwd refuses the older file. Don't rerun only the `filter` stage and
+resume: the kept chips' masks would not match the new file.
 
 It checks that the staged chips parquet and `items.parquet` and `catalog/<source>/<id>/` are
 the bucket's, saves them, and runs ftwd's chips stage (and splits, for a recipe that has
