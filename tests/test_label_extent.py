@@ -83,6 +83,8 @@ check(set(label_extent.BUILDERS) == set(new_dataset.LABEL_EXTENT_SOURCES),
 _bg_regions = background.load_regions()
 for _src in _bg_regions.sources.values():
     for _ds in _src.datasets:
+        if _ds in _bg_regions.reviewed_only:
+            continue
         _area = _src.own_area(_ds)
         check(new_dataset.admin_extent_area(_ds) == (_area.region, _area.exclude),
               f"{_ds}: ADMIN_EXTENTS {new_dataset.admin_extent_area(_ds)} != regions.yaml {_area}")

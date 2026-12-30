@@ -39,11 +39,9 @@ stages:
     mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
-    presence_only: false
+    presence_only: true
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels inside the extent are background, outside unknown (3).
-    label_extent: ../work/extents/cz_2022.parquet
     class_filter: filters/czechia_filter.yaml
   stac:
     checksums: false

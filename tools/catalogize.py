@@ -2255,8 +2255,18 @@ def _background_source_table(counts: list[dict], manifest: dict) -> str:
     )
 
 
+def _dropped_fields(dataset_id: str, manifest: dict, root: Path = ROOT) -> str | None:
+    """Why a background collection's field dataset isn't in the catalog, or None when it is."""
+    dataset = dataset_id.removesuffix(BACKGROUND_SUFFIX)
+    if dataset in manifest.get("datasets", {}):
+        return None
+    return (_background_regions(root).get("reviewed_only") or {}).get(dataset)
+
+
 def _field_collection_line(dataset_id: str, manifest: dict, catalog: Path) -> str:
     """The background collection's agent guide's link to its field collection."""
+    if reason := _dropped_fields(dataset_id, manifest):
+        return f"This catalog has no field collection of the same source ({reason})."
     cell = _field_collection_cell(dataset_id, manifest, catalog=catalog)
     return f"The field collection of the same source and year is {cell}."
 
@@ -2266,6 +2276,8 @@ def _field_collection_cell(
 ) -> str:
     """A link to the field collection a background collection was selected for."""
     dataset = dataset_id.removesuffix(BACKGROUND_SUFFIX)
+    if reason := _dropped_fields(dataset_id, manifest, root):
+        return f"none: {reason}"
     try:
         relpath = dataset_relpath(dataset, catalog=catalog, root=root)
     except SystemExit:

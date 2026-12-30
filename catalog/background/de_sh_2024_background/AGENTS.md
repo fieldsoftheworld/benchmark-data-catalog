@@ -117,6 +117,6 @@ SELECT id, admin2_name, admin_nearest_km FROM read_parquet('de_sh_2024_backgroun
 
 ## Related collections
 
-The field collection of the same source and year is [de_sh_2024](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2024).
+This catalog has no field collection of the same source (field blocks, not fields).
 
 These chips have no field in [Field blocks for Schleswig-Holstein (SH), Germany](https://data.source.coop/ftw/harmonized-field-data/de_sh/collection.json); its fields are in the field collection `de_sh_2024`.

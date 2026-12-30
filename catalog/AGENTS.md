@@ -100,7 +100,7 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 ## Collections
 
 <!-- collections:start -->
-**180 collections · 3,232,321 chips · 296,238,357 field polygons**
+**172 collections · 3,123,473 chips · 294,746,022 field polygons**
 
 | Collection | Chips | Imagery | Field polygon license | Source | Browse |
 | --- | --- | --- | --- | --- | --- |
@@ -122,11 +122,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Belgium, Flanders — 2024](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2024) | 3,219 | 3,219 stored | [Modellicentie voor gratis hergebruik v1.0](https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0) | [harmonized/be_vlg](https://source.coop/ftw/harmonized-field-data/be_vlg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_vlg/be_vlg_2024/collection.json) |
 | [Belgium, Flanders — 2025](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2025) | 3,215 | 3,215 stored | [Modellicentie voor gratis hergebruik v1.0](https://data.vlaanderen.be/id/licentie/modellicentie-gratis-hergebruik/v1.0) | [harmonized/be_vlg](https://source.coop/ftw/harmonized-field-data/be_vlg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_vlg/be_vlg_2025/collection.json) |
 | [Belgium, Wallonia — 2022](https://source.coop/ftw/benchmark-data/be_wal/be_wal_2022) | 3,881 | 3,881 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/be_wal](https://source.coop/ftw/harmonized-field-data/be_wal) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/be_wal/be_wal_2022/collection.json) |
-| [Bulgaria — 2021](https://source.coop/ftw/benchmark-data/bg/bg_2021) | 19,488 | 19,488 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/bg](https://source.coop/ftw/harmonized-field-data/bg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/bg/bg_2021/collection.json) |
-| [Bulgaria — 2022](https://source.coop/ftw/benchmark-data/bg/bg_2022) | 19,531 | 19,531 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/bg](https://source.coop/ftw/harmonized-field-data/bg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/bg/bg_2022/collection.json) |
-| [Bulgaria — 2023](https://source.coop/ftw/benchmark-data/bg/bg_2023) | 19,304 | 19,304 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/bg](https://source.coop/ftw/harmonized-field-data/bg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/bg/bg_2023/collection.json) |
-| [Bulgaria — 2024](https://source.coop/ftw/benchmark-data/bg/bg_2024) | 19,666 | 19,666 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/bg](https://source.coop/ftw/harmonized-field-data/bg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/bg/bg_2024/collection.json) |
-| [Bulgaria — 2025](https://source.coop/ftw/benchmark-data/bg/bg_2025) | 19,734 | 19,734 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/bg](https://source.coop/ftw/harmonized-field-data/bg) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/bg/bg_2025/collection.json) |
 | [West Bahia, Brazil — 2020](https://source.coop/ftw/benchmark-data/br_ba_lem/br_ba_lem_2020) | 1,171 | 1,171 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/br_ba_lem](https://source.coop/ftw/harmonized-field-data/br_ba_lem) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/br_ba_lem/br_ba_lem_2020/collection.json) |
 | [Switzerland, Aargau — 2025](https://source.coop/ftw/benchmark-data/ch/ch_ag_2025) | 421 | 421 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/ch](https://source.coop/ftw/harmonized-field-data/ch) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ch/ch_ag_2025/collection.json) |
 | [Switzerland, Appenzell Innerrhoden — 2025](https://source.coop/ftw/benchmark-data/ch/ch_ai_2025) | 37 | 37 stored | [CC-BY-4.0](https://spdx.org/licenses/CC-BY-4.0.html) | [harmonized/ch](https://source.coop/ftw/harmonized-field-data/ch) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ch/ch_ai_2025/collection.json) |
@@ -154,9 +149,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Czechia — 2024](https://source.coop/ftw/benchmark-data/cz/cz_2024) | 15,680 | 15,680 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/cz](https://source.coop/ftw/harmonized-field-data/cz) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/cz/cz_2024/collection.json) |
 | [Czechia — 2025](https://source.coop/ftw/benchmark-data/cz/cz_2025) | 15,478 | 15,478 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/cz](https://source.coop/ftw/harmonized-field-data/cz) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/cz/cz_2025/collection.json) |
 | [Germany, Lower Saxony/Bremen/Hamburg — 2025](https://source.coop/ftw/benchmark-data/de_nds/de_nds_2025) | 11,401 | 11,401 stored | [DL-DE-BY-2.0](https://spdx.org/licenses/DL-DE-BY-2.0.html) | [harmonized/de_nds](https://source.coop/ftw/harmonized-field-data/de_nds) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/de_nds/de_nds_2025/collection.json) |
-| [Germany, Schleswig-Holstein — 2023](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2023) | 3,709 | 3,709 stored | [DL-DE-ZERO-2.0](https://spdx.org/licenses/DL-DE-ZERO-2.0.html) | [harmonized/de_sh](https://source.coop/ftw/harmonized-field-data/de_sh) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/de_sh/de_sh_2023/collection.json) |
-| [Germany, Schleswig-Holstein — 2024](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2024) | 3,708 | 3,708 stored | [DL-DE-ZERO-2.0](https://spdx.org/licenses/DL-DE-ZERO-2.0.html) | [harmonized/de_sh](https://source.coop/ftw/harmonized-field-data/de_sh) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/de_sh/de_sh_2024/collection.json) |
-| [Germany, Schleswig-Holstein — 2025](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2025) | 3,708 | 3,708 stored | [DL-DE-ZERO-2.0](https://spdx.org/licenses/DL-DE-ZERO-2.0.html) | [harmonized/de_sh](https://source.coop/ftw/harmonized-field-data/de_sh) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/de_sh/de_sh_2025/collection.json) |
 | [Denmark — 2017](https://source.coop/ftw/benchmark-data/dk/dk_2017) | 10,498 | 10,498 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2017/collection.json) |
 | [Denmark — 2018](https://source.coop/ftw/benchmark-data/dk/dk_2018) | 10,480 | 10,480 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2018/collection.json) |
 | [Denmark — 2019](https://source.coop/ftw/benchmark-data/dk/dk_2019) | 10,475 | 10,475 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2019/collection.json) |
@@ -307,11 +299,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Belgium, Flanders — 2024](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2024) | 3,219 | 3,219 stored | 3,219 |
 | [Belgium, Flanders — 2025](https://source.coop/ftw/benchmark-data/be_vlg/be_vlg_2025) | 3,215 | 3,215 stored | 3,215 |
 | [Belgium, Wallonia — 2022](https://source.coop/ftw/benchmark-data/be_wal/be_wal_2022) | 3,881 | 3,881 stored | 3,881 |
-| [Bulgaria — 2021](https://source.coop/ftw/benchmark-data/bg/bg_2021) | 19,488 | 19,488 stored | none |
-| [Bulgaria — 2022](https://source.coop/ftw/benchmark-data/bg/bg_2022) | 19,531 | 19,531 stored | none |
-| [Bulgaria — 2023](https://source.coop/ftw/benchmark-data/bg/bg_2023) | 19,304 | 19,304 stored | none |
-| [Bulgaria — 2024](https://source.coop/ftw/benchmark-data/bg/bg_2024) | 19,666 | 19,666 stored | none |
-| [Bulgaria — 2025](https://source.coop/ftw/benchmark-data/bg/bg_2025) | 19,734 | 19,734 stored | none |
 | [West Bahia, Brazil — 2020](https://source.coop/ftw/benchmark-data/br_ba_lem/br_ba_lem_2020) | 1,171 | 1,171 stored | none |
 | [Switzerland, Aargau — 2025](https://source.coop/ftw/benchmark-data/ch/ch_ag_2025) | 421 | 421 stored | 421 |
 | [Switzerland, Appenzell Innerrhoden — 2025](https://source.coop/ftw/benchmark-data/ch/ch_ai_2025) | 37 | 37 stored | 37 |
@@ -339,9 +326,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Czechia — 2024](https://source.coop/ftw/benchmark-data/cz/cz_2024) | 15,680 | 15,680 stored | 15,680 |
 | [Czechia — 2025](https://source.coop/ftw/benchmark-data/cz/cz_2025) | 15,478 | 15,478 stored | 15,478 |
 | [Germany, Lower Saxony/Bremen/Hamburg — 2025](https://source.coop/ftw/benchmark-data/de_nds/de_nds_2025) | 11,401 | 11,401 stored | 11,401 |
-| [Germany, Schleswig-Holstein — 2023](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2023) | 3,709 | 3,709 stored | none |
-| [Germany, Schleswig-Holstein — 2024](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2024) | 3,708 | 3,708 stored | none |
-| [Germany, Schleswig-Holstein — 2025](https://source.coop/ftw/benchmark-data/de_sh/de_sh_2025) | 3,708 | 3,708 stored | none |
 | [Denmark — 2017](https://source.coop/ftw/benchmark-data/dk/dk_2017) | 10,498 | 10,498 stored | 10,498 |
 | [Denmark — 2018](https://source.coop/ftw/benchmark-data/dk/dk_2018) | 10,480 | 10,480 stored | 10,480 |
 | [Denmark — 2019](https://source.coop/ftw/benchmark-data/dk/dk_2019) | 10,475 | 10,475 stored | 10,475 |

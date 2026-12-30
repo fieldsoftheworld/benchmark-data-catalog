@@ -138,11 +138,24 @@ def recipe_path(dataset_id: str, root: Path = ROOT) -> Path:
     return root / "datasets" / f"{dataset_id}.yaml"
 
 
+def field_recipe_path(dataset: str, datasets: Path = ROOT / "datasets") -> Path:
+    """A field dataset's recipe: ``datasets/<dataset>.yaml``, or, for one that isn't
+    published any more but whose background chips are, the copy kept in
+    ``datasets/background/<source>/field_recipes/``."""
+    path = datasets / f"{dataset}.yaml"
+    if path.is_file():
+        return path
+    kept = sorted((datasets / "background").glob(f"*/field_recipes/{dataset}.yaml"))
+    return kept[0] if kept else path
+
+
 def recipe_group(dataset_id: str, root: Path = ROOT) -> str:
     """The group the dataset's recipe puts it in: its ``source_via``'s, or ``background``."""
     import yaml
 
     path = recipe_path(dataset_id, root)
+    if not path.is_file():
+        path = field_recipe_path(dataset_id, root / "datasets")
     if not path.is_file():
         raise LayoutError(f"{dataset_id}: no {path.relative_to(root)} to place it by")
     if is_background(dataset_id):

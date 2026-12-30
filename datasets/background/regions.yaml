@@ -31,6 +31,11 @@
 # field was drawn (presence-only), or their register leaves out a land use the class
 # filter counts as field, so an empty cell is not known to be background.
 # tests/test_background.py checks that every published dataset is in one of the two.
+#
+# reviewed_only lists datasets of a source whose field labels aren't used as complete
+# (dropped, or presence-only) but whose selected chips stay: every one was reviewed by
+# eye, so it is background whatever the register leaves out. A new cell of theirs needs
+# the same review before it is selected.
 
 band_km: 2
 
@@ -181,3 +186,15 @@ not_eligible:
   # Fields of the Fusion Competition, which labelled some areas of the Western Cape,
   # not the province; no region is known to be complete.
   za_fusion_ml_2017: labelled areas unknown
+
+reviewed_only:
+  # The registers' polygons are LPIS field blocks, several fields each, so their field
+  # collections were dropped.
+  bg_2021: field blocks, not fields
+  bg_2022: field blocks, not fields
+  bg_2023: field blocks, not fields
+  bg_2024: field blocks, not fields
+  bg_2025: field blocks, not fields
+  de_sh_2023: field blocks, not fields
+  de_sh_2024: field blocks, not fields
+  de_sh_2025: field blocks, not fields

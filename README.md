@@ -486,6 +486,10 @@ Czechia (`cz`), whose register lacks most permanent grassland, and Spain's 2025
 merged País Vasco collection (`es_2025`) / national presence-only split (`es_po_2025`),
 since the national register declares farmers' parcels only.
 `tests/test_background.py` checks that every published dataset is in one of the two.
+Bulgaria's and Schleswig-Holstein's field collections were dropped, since their registers'
+polygons are LPIS field blocks (several fields each). Their selected background chips stay
+(`reviewed_only`): every one was reviewed by eye. The recipes they derive from are in
+`datasets/background/<source>/field_recipes/`.
 A source whose datasets have different regions gives each its own: Spain (`es`) pools
 the four regional 2024 registers, so a cell is picked once and gets a year only from the
 register covering it; Switzerland (`ch`) is a union of the

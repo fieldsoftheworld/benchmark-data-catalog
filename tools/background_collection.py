@@ -35,7 +35,14 @@ from pathlib import Path
 
 import yaml
 
-from common import BACKGROUND_SUFFIX, ROOT, STAGING, background_recipes, read_json
+from common import (
+    BACKGROUND_SUFFIX,
+    ROOT,
+    STAGING,
+    background_recipes,
+    field_recipe_path,
+    read_json,
+)
 
 DATASETS = ROOT / "datasets"
 BACKGROUND = DATASETS / "background"
@@ -130,6 +137,9 @@ def _masks_stage(masks: dict, recipe_dir: Path) -> dict:
     out.pop("admin_extent", None)
     if out.get("class_filter"):
         out["class_filter"] = _relative(DATASETS / out["class_filter"], recipe_dir)
+    # No field in the cell in any register and reviewed by eye, so all of it is background,
+    # also when the field dataset's own labels are presence-only.
+    out["presence_only"] = False
     out["field_vectors"] = False
     return out
 
@@ -171,7 +181,7 @@ def expected_recipes(source: str, *, datasets: Path = DATASETS) -> dict[Path, st
     record_dir = datasets / "background" / source
     out: dict[Path, str] = {}
     for dataset, classes in sorted(selected_datasets(record_dir / "selection.csv").items()):
-        path = datasets / f"{dataset}.yaml"
+        path = field_recipe_path(dataset, datasets)
         if not path.is_file():
             raise BackgroundCollectionError(
                 f"{source}: selection.csv names {dataset}, which has no datasets/{dataset}.yaml"

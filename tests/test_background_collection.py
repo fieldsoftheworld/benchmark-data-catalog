@@ -120,6 +120,9 @@ check(recipe["metadata"]["title"] == "Aa — 2022, background chips"
 check("of the region (and a 2 km sea band) where no register of the source has a field"
       in recipe["metadata"]["description"],
       f"a source with sea chips names the band: {recipe['metadata']['description']}")
+po_field = {**FIELD, "stages": {**FIELD["stages"], "masks": {**FIELD["stages"]["masks"], "presence_only": True}}}
+check(bc.background_recipe(po_field, "aa", "aa_2022")["stages"]["masks"]["presence_only"] is False,
+      "a presence-only source's reviewed background chips are background, not unknown")
 landlocked = bc.background_recipe(FIELD, "aa", "aa_2022", {"land": 4})
 check("sea" not in landlocked["metadata"]["description"],
       f"a source with land chips alone doesn't: {landlocked['metadata']['description']}")
@@ -605,6 +608,9 @@ check("clipped scenes" in catalogize._subcatalog_readme("at/at_2022", "T", "33TU
 field = some_id.removesuffix("_background")
 check(f"[{field}](" in catalogize._field_collection_line(some_id, manifest, catalogize.CATALOG),
       "the agent guide links the field collection")
+dropped_line = catalogize._field_collection_line("bg_2024_background", manifest, catalogize.CATALOG)
+check("no field collection" in dropped_line and "](" not in dropped_line,
+      f"a dropped field collection isn't linked: {dropped_line}")
 with tempfile.TemporaryDirectory() as tmp_name:
     cat = Path(tmp_name)
     (cat / "background" / some_id).mkdir(parents=True)

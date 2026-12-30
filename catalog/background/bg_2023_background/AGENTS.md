@@ -117,6 +117,6 @@ SELECT id, admin2_name, admin_nearest_km FROM read_parquet('bg_2023_background_c
 
 ## Related collections
 
-The field collection of the same source and year is [bg_2023](https://source.coop/ftw/benchmark-data/bg/bg_2023).
+This catalog has no field collection of the same source (field blocks, not fields).
 
 These chips have no field in [Field blocks for Bulgaria](https://data.source.coop/ftw/harmonized-field-data/bg/collection.json); its fields are in the field collection `bg_2023`.
