@@ -106,7 +106,6 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "ch_zh": (("gaul1:3946",), ()),
     "de_nds": (("gaul1:3464",), ()),
     "dk": (("DNK",), ()),
-    "ec_lt": (("LTU",), ()),
     "ee": (("EST",), ()),
     "es_2025": (("gaul1:3896",), ()),
     "es_cat": (("gaul1:3886",), ()),

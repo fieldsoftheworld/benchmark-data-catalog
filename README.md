@@ -487,7 +487,8 @@ merged País Vasco collection (`es_2025`) / national presence-only split (`es_po
 since the national register declares farmers' parcels only.
 `tests/test_background.py` checks that every published dataset is in one of the two.
 Bulgaria's and Schleswig-Holstein's field collections were dropped, since their registers'
-polygons are LPIS field blocks (several fields each). Their selected background chips stay
+polygons are LPIS field blocks (several fields each), and so was Lithuania's 2021 EuroCrops
+collection (`ec_lt_2021`), which lacks many fields. Their selected background chips stay
 (`reviewed_only`): every one was reviewed by eye. The recipes they derive from are in
 `datasets/background/<source>/field_recipes/`.
 A source whose datasets have different regions gives each its own: Spain (`es`) pools

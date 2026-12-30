@@ -100,7 +100,7 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 ## Collections
 
 <!-- collections:start -->
-**172 collections · 3,123,473 chips · 294,746,022 field polygons**
+**171 collections · 3,109,382 chips · 294,306,823 field polygons**
 
 | Collection | Chips | Imagery | Field polygon license | Source | Browse |
 | --- | --- | --- | --- | --- | --- |
@@ -158,7 +158,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Denmark — 2023](https://source.coop/ftw/benchmark-data/dk/dk_2023) | 10,434 | 10,434 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2023/collection.json) |
 | [Denmark — 2024](https://source.coop/ftw/benchmark-data/dk/dk_2024) | 10,450 | 10,450 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2024/collection.json) |
 | [Denmark — 2025](https://source.coop/ftw/benchmark-data/dk/dk_2025) | 10,455 | 10,455 stored | [CC0-1.0](https://spdx.org/licenses/CC0-1.0.html) | [harmonized/dk](https://source.coop/ftw/harmonized-field-data/dk) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/dk/dk_2025/collection.json) |
-| [Lithuania (EuroCrops) — 2021](https://source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021) | 14,091 | 14,091 stored | [CC-BY-SA-4.0](https://spdx.org/licenses/CC-BY-SA-4.0.html) | [harmonized/ec_lt](https://source.coop/ftw/harmonized-field-data/ec_lt) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021/collection.json) |
 | [Estonia — 2017](https://source.coop/ftw/benchmark-data/ee/ee_2017) | 8,308 | 8,308 stored | [CC-BY-SA-3.0](https://spdx.org/licenses/CC-BY-SA-3.0.html) | [harmonized/ee](https://source.coop/ftw/harmonized-field-data/ee) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ee/ee_2017/collection.json) |
 | [Estonia — 2018](https://source.coop/ftw/benchmark-data/ee/ee_2018) | 8,324 | 8,324 stored | [CC-BY-SA-3.0](https://spdx.org/licenses/CC-BY-SA-3.0.html) | [harmonized/ee](https://source.coop/ftw/harmonized-field-data/ee) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ee/ee_2018/collection.json) |
 | [Estonia — 2019](https://source.coop/ftw/benchmark-data/ee/ee_2019) | 8,448 | 8,448 stored | [CC-BY-SA-3.0](https://spdx.org/licenses/CC-BY-SA-3.0.html) | [harmonized/ee](https://source.coop/ftw/harmonized-field-data/ee) | [browse](https://browser.portolan-sdi.org/#/external/data.source.coop/ftw/benchmark-data/ee/ee_2019/collection.json) |
@@ -335,7 +334,6 @@ Links in these documents are absolute: `source.coop` URLs are pages for people,
 | [Denmark — 2023](https://source.coop/ftw/benchmark-data/dk/dk_2023) | 10,434 | 10,434 stored | 10,434 |
 | [Denmark — 2024](https://source.coop/ftw/benchmark-data/dk/dk_2024) | 10,450 | 10,450 stored | 10,450 |
 | [Denmark — 2025](https://source.coop/ftw/benchmark-data/dk/dk_2025) | 10,455 | 10,455 stored | 10,455 |
-| [Lithuania (EuroCrops) — 2021](https://source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021) | 14,091 | 14,091 stored | 14,091 |
 | [Estonia — 2017](https://source.coop/ftw/benchmark-data/ee/ee_2017) | 8,308 | 8,308 stored | 8,308 |
 | [Estonia — 2018](https://source.coop/ftw/benchmark-data/ee/ee_2018) | 8,324 | 8,324 stored | 8,324 |
 | [Estonia — 2019](https://source.coop/ftw/benchmark-data/ee/ee_2019) | 8,448 | 8,448 stored | 8,448 |
