@@ -32,6 +32,8 @@ stages:
     min_coverage: 0.01
     drop_border_chips: false
     admin_names: true
+    # Drop chips centered in another country.
+    countries: [CZE]
     field_embeddings: true
   masks:
     # Drop fields at least 95% under fields drawn over them (the instance mask can't show them).

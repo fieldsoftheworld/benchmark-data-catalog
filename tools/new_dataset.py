@@ -137,6 +137,9 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "si": (("SVN",), ()),
     "sk": (("SVK",), ()),
 }
+# Presence-only sources near a border, by source_stem: only chips centered in these countries
+# are kept, since `ftwd chips-table` puts every admin2 unit with a presence-only chip in train.
+COUNTRIES = {"cz": ("CZE",)}
 MASK_TYPES = ["instance", "semantic_2_class", "semantic_3_class", "decode_boundary", "decode_distance"]
 
 
@@ -382,6 +385,9 @@ def recipe_text(
     keywords = ["field-boundaries", "benchmark", tracking.source_stem(row), str(year)]
     presence_only = row.get("wall_to_wall") == PRESENCE_ONLY
     extent = has_label_extent(row)
+    countries = COUNTRIES.get(tracking.source_stem(row))
+    countries_line = (f"    # Drop chips centered in another country.\n"
+                      f"    countries: [{', '.join(countries)}]\n") if countries else ""
     if dataset_id in DERIVED:
         source = (f"Input is derived from harmonized collections by {DERIVED[dataset_id]['script']};\n"
                   f"# run it before building.")
@@ -425,7 +431,7 @@ stages:
     drop_border_chips: {"false" if presence_only or extent else "true"}
     # Country, first- and second-level unit names per chip (FAO GAUL 2024).
     admin_names: true
-    # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.
+{countries_line}    # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.
     field_embeddings: true
   # No splits stage: the all-chips table holds the splits. A source with its own split
   # adds splits: {{split_type: predefined}} by hand (see wri_trazo_ml_*).
