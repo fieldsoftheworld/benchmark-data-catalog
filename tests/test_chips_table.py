@@ -106,13 +106,6 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # ftwd accepts them: the published id keeps its catalog group, the new one gets its own
     inputs = ftwd_table.resolve_inputs(catalog / "catalog.json", None, local_dirs, groups)
-    url = "https://x/chips/chips.parquet"
-    hint = chips_table.with_seed_hint(RuntimeError(f"HTTP GET error on '{url}' (HTTP 404 Not Found)"), url)
-    check(chips_table.SEED_HINT in hint and "one-time migration" in hint,
-          f"a not-found for the published table points at the seeding step: {hint}")
-    for other in ("bad column", f"bad column in {url}", "HTTP 404 on https://x/aa/aa_chips.parquet"):
-        check(chips_table.with_seed_hint(RuntimeError(other), url) == other,
-              f"no hint unless a not-found names the published table: {other}")
     check([(i.dataset, i.group, i.local) for i in inputs]
           == [("aa_2021", "aa", True), ("bb_2022", "bb", True)],
           f"ftwd takes the staged dirs and groups, and not the all-chips collection: {inputs}")
@@ -132,7 +125,9 @@ with tempfile.TemporaryDirectory() as tmp:
         seen["land_cover"] = land_cover
         return 7
 
-    def fake_add(out, previous, climate=None, field_stats=None, clusters=None, allow_missing=False):
+    def fake_add(out, previous, climate=None, field_stats=None, clusters=None, allow_missing=False,
+                 rebuilt=()):
+        seen["rebuilt"] = list(rebuilt)
         seen["add"] = (out, previous, climate, field_stats, clusters, allow_missing)
         return {"no_climate": 0, "no_field_stats": 0, "with_clusters": 5, "open_no_cluster": 0}
 
@@ -191,6 +186,18 @@ with tempfile.TemporaryDirectory() as tmp:
                   f"an ftwd refusal exits with one line: {err.code}")
     finally:
         chips_table.resolve_inputs, chips_table.build_chips_table, chips_table.add_chip_columns = real
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    con = duckdb.connect()
+    con.execute(f"COPY (SELECT * FROM (VALUES ('aa_2021','c1'),('aa_2021','c2'),('bb_2021','c9')) t(dataset,id)) "
+                f"TO '{tmp / 'old.parquet'}' (FORMAT parquet)")
+    write_chips(tmp / "aa.parquet", ["c2", "c3", "c4"])
+    item = ftwd_table.DatasetInput("aa_2021", "aa", str(tmp / "aa.parquet"), 2, None)
+    got = chips_table.list_dropped([item], str(tmp / "old.parquet"), tmp / "w" / "dropped.csv")
+    check(got == {"aa_2021": (1, 2, 3)}, f"lost, gained and present chips are counted: {got}")
+    check(ftwd_table.read_drop_chips(tmp / "w" / "dropped.csv") == {"aa_2021": frozenset({"c1"})},
+          "the CSV is what --drop-chips reads, and names only the staged dataset's chips")
 
 if errors:
     for e in errors:

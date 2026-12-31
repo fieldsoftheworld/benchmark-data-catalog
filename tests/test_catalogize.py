@@ -33,6 +33,7 @@ Run: python3 tests/test_catalogize.py
 import io
 import json
 import struct
+import shutil
 import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
@@ -346,9 +347,6 @@ def build_catalog_root(catalog: Path) -> None:
                 {"rel": "vcs", "href": "https://example.invalid/repo"},
                 # a stray self link: regenerate_root must strip it.
                 {"rel": "self", "href": "https://example.invalid/catalog.json"},
-                # the retired root links to the chips table and tiles: dropped too.
-                {"rel": "related", "href": "./chips.parquet", "type": "application/vnd.apache.parquet"},
-                {"rel": "related", "href": "./chips.pmtiles", "type": "application/vnd.pmtiles"},
             ],
         },
     )
@@ -1070,9 +1068,6 @@ with tempfile.TemporaryDirectory() as tmp:
     check(root_doc.get("updated") == "2026-01-03T00:00:00Z", "root catalog updated stamped from `now`")
     fixed_rels = {l["rel"] for l in root_doc["links"] if l["rel"] != "child"}
     check(fixed_rels == {"root", "describedby", "agents", "llms", "vcs"}, "fixed root links are kept as they were")
-    check(not any(l["rel"] == "self" for l in root_doc["links"]), "regenerate_root strips a stray self link")
-    check(not any(l["href"] in ("./chips.parquet", "./chips.pmtiles") for l in root_doc["links"]),
-          "regenerate_root drops the retired root links to the chips table and tiles")
 
     root_readme = (catalog / "README.md").read_text()
     check(
@@ -1165,8 +1160,8 @@ with tempfile.TemporaryDirectory() as tmp:
         catalogize.regenerate_root(two_manifest, catalog=catalog, staging=staging, now=datetime(2026, 1, 1, tzinfo=UTC))
     printed = out.getvalue()
     check(
-        "warning" in printed and "hr_2024" in printed and str(staging / "hr_2024" / "hr_2024_chips.parquet") in printed,
-        f"a warning names the dataset (hr_2024) and the missing chips parquet path, got {printed!r}",
+        "warning" in printed and "hr_2024" in printed and str(staging) in printed,
+        f"a warning names the dataset (hr_2024) and where its build was looked for, got {printed!r}",
     )
     dataset_warnings = [l for l in printed.splitlines()
                         if l.startswith("warning") and not l.startswith("warning  chips:")]
@@ -1179,6 +1174,14 @@ with tempfile.TemporaryDirectory() as tmp:
         "| — | [Slovenia](" in root_readme and "| — | — | — |" in root_readme,
         f"hr_2024's row falls back to '—' for thumbnail, chips, imagery and license, got {root_readme}",
     )
+
+    # Once counted, a dataset keeps its numbers on a machine without its build.
+    counted = catalogize.read_json(tmp / catalogize.COUNTS_NAME)
+    check(set(counted) == {"be_wal_2022"} and counted["be_wal_2022"]["chips"], f"the measured counts are kept: {counted}")
+    shutil.rmtree(staging / "be_wal_2022")
+    with redirect_stdout(io.StringIO()):
+        catalogize.regenerate_root(two_manifest, catalog=catalog, staging=staging, now=datetime(2026, 1, 1, tzinfo=UTC))
+    check((catalog / "README.md").read_text() == root_readme, "the root README is the same without the local build")
 
 
 # --- catalogize(): a missing items.parquet or collection.json exits with a

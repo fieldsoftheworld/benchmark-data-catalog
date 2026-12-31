@@ -24,10 +24,12 @@ and upload it on its own (README, "Chips collection").
 from __future__ import annotations
 
 import argparse
+import csv
 import sys
+from collections import Counter
+from pathlib import Path
 
 import duckdb
-from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -53,19 +55,6 @@ from ftw_dataset_tools.api.chips_table import (  # noqa: E402
 __all__ = ["TABLE_NAME", "main", "staged_inputs"]
 
 
-# Until the all-chips collection's data is first uploaded to chips/, the published table
-# and tiles are not there: the one-time seeding step in README, "Chips collection".
-SEED_HINT = ("if the published table is not at chips/ yet, seed the all-chips collection "
-             "first (README, \"Chips collection\", one-time migration)")
-
-
-def with_seed_hint(err: Exception, url: str) -> str:
-    """``err``, with the seeding hint when it is a not-found for the published ``url``."""
-    text = str(err)
-    not_found = "404" in text or "not found" in text.lower()
-    return f"{text}; {SEED_HINT}" if not_found and url in text else text
-
-
 def staged_inputs(staged: list[str], *, catalog: Path = CATALOG, staging: Path = STAGING,
                   root: Path = ROOT) -> tuple[list[Path], dict[str, str]]:
     """ftwd's ``local_dirs`` and ``groups`` for the staged ids: a group only for the
@@ -75,6 +64,37 @@ def staged_inputs(staged: list[str], *, catalog: Path = CATALOG, staging: Path =
     groups = {dataset_id: recipe_group(dataset_id, root)
               for dataset_id in staged if dataset_id not in published}
     return local_dirs, groups
+
+
+def list_dropped(inputs: list, previous: str, out: Path) -> dict[str, tuple[int, int, int]]:
+    """Write the previous table's chips that the staged builds don't have to ``out``.
+
+    The CSV is what ``--drop-chips`` reads. Returns, for each staged dataset, how many
+    chips it loses, gains and now has.
+    """
+    con = duckdb.connect()
+    try:
+        if previous.startswith(("http://", "https://")):
+            con.execute("INSTALL httpfs; LOAD httpfs")
+        con.execute("CREATE TABLE new (dataset VARCHAR, id VARCHAR)")
+        for item in inputs:
+            con.execute("INSERT INTO new SELECT ?, id FROM read_parquet(?)", [item.dataset, str(item.chips)])
+        con.execute("CREATE TABLE old AS SELECT dataset, id FROM read_parquet(?) WHERE dataset IN "
+                    "(SELECT unnest(?))", [previous, [item.dataset for item in inputs]])
+        dropped = con.execute(
+            "SELECT dataset, id FROM old ANTI JOIN new USING (dataset, id) ORDER BY ALL").fetchall()
+        gained = dict(con.execute(
+            "SELECT dataset, count(*) FROM new ANTI JOIN old USING (dataset, id) GROUP BY 1").fetchall())
+        now = dict(con.execute("SELECT dataset, count(*) FROM new GROUP BY 1").fetchall())
+    finally:
+        con.close()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(("dataset", "id"))
+        writer.writerows(dropped)
+    lost = Counter(dataset for dataset, _ in dropped)
+    return {i.dataset: (lost[i.dataset], gained.get(i.dataset, 0), now.get(i.dataset, 0)) for i in inputs}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -89,6 +109,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drop-chips", type=Path, default=None,
                         help="CSV (dataset, id) of chips that may go with their frozen splits, "
                              "e.g. the dropped.csv files of tools/add_chips.py, concatenated")
+    parser.add_argument("--list-dropped", type=Path, default=None, metavar="CSV",
+                        help="build nothing: write the published chips the --staged builds no "
+                             "longer have to CSV, and print each dataset's counts. Review it, then "
+                             "pass it as --drop-chips")
     parser.add_argument("--land-cover", type=Path, default=None,
                         help="output of ftwd chips-land-cover: its landcover_* columns win over "
                              "those carried from --previous (README, \"Land cover\")")
@@ -113,14 +137,21 @@ def main(argv: list[str] | None = None) -> int:
         drop_chips = read_drop_chips(args.drop_chips) if args.drop_chips else None
         local_dirs, groups = staged_inputs(sorted(set(args.staged)))
         inputs = resolve_inputs(CATALOG / "catalog.json", PUBLIC_BASE, local_dirs, groups)
+        if args.list_dropped:
+            staged = [item for item in inputs if item.dataset in set(args.staged)]
+            for dataset, (lost, gained, now) in list_dropped(
+                    staged, args.previous, args.list_dropped).items():
+                print(f"{dataset}: loses {lost:,}, gains {gained:,}, has {now:,} chips")
+            print(f"wrote {args.list_dropped}")
+            return 0
         rows = build_chips_table(inputs, args.out, args.previous, drop=args.drop,
                                  workers=args.workers, drop_chips=drop_chips,
                                  land_cover=args.land_cover)
         missing = add_chip_columns(args.out, args.previous, climate=args.climate,
                                    field_stats=args.field_stats, clusters=args.clusters,
-                                   allow_missing=args.allow_missing)
+                                   allow_missing=args.allow_missing, rebuilt=args.staged)
     except (ChipsTableError, ColumnsError, LayoutError, OSError, duckdb.Error) as err:
-        sys.exit(f"chips table: {with_seed_hint(err, args.previous)}")
+        sys.exit(f"chips table: {err}")
     print(f"wrote {args.out}: {rows:,} chips from {len(inputs)} datasets")
     if missing["no_climate"] or missing["no_field_stats"]:
         print(f"warning: {missing['no_climate']:,} chips have no climate zone and "
