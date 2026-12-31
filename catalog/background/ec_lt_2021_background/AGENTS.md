@@ -116,6 +116,6 @@ SELECT id, admin2_name, admin_nearest_km FROM read_parquet('ec_lt_2021_backgroun
 
 ## Related collections
 
-The field collection of the same source and year is [ec_lt_2021](https://source.coop/ftw/benchmark-data/ec_lt/ec_lt_2021).
+This catalog has no field collection of the same source (many fields aren't labelled).
 
 These chips have no field in [Field boundaries for Lithuania - Eurocrops 2021](https://data.source.coop/ftw/harmonized-field-data/ec_lt/collection.json); its fields are in the field collection `ec_lt_2021`.

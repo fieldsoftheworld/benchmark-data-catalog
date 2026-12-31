@@ -89,7 +89,6 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "at": (("AUT",), ()),
     "be_vlg": (("gaul1:3327",), ()),
     "be_wal": (("gaul1:3328",), ()),
-    "bg": (("BGR",), ()),
     "ch_ag": (("gaul1:3921",), ()),
     "ch_ai": (("gaul1:3923",), ()),
     "ch_ar": (("gaul1:3922",), ()),
@@ -108,11 +107,8 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "ch_vs": (("gaul1:3943",), ()),
     "ch_zg": (("gaul1:3945",), ()),
     "ch_zh": (("gaul1:3946",), ()),
-    "cz": (("CZE",), ()),
     "de_nds": (("gaul1:3464", "gaul1:3460", "gaul1:3461"), ()),
-    "de_sh": (("gaul1:3470",), ()),
     "dk": (("DNK",), ()),
-    "ec_lt": (("LTU",), ()),
     "ee": (("EST",), ()),
     "es_2025": (("gaul1:3896",), ()),
     "es_cat": (("gaul1:3886",), ()),
@@ -128,22 +124,13 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "lt": (("LTU",), ()),
     "lv": (("LVA",), ()),
     "nl": (("NLD",), ()),
-    "pt": (
-        ("PRT",),
-        (
-            "gaul1:3720",
-            "gaul1:3721",
-            "gaul1:3724",
-            "gaul1:3725",
-            "gaul1:3726",
-            "gaul1:3722",
-            "gaul1:3723",
-        ),
-    ),
     "se": (("SWE",), ()),
     "si": (("SVN",), ()),
     "sk": (("SVK",), ()),
 }
+# Presence-only sources near a border, by source_stem: only chips centered in these countries
+# are kept, since `ftwd chips-table` puts every admin2 unit with a presence-only chip in train.
+COUNTRIES = {"cz": ("CZE",), "pt": ("PRT",)}
 MASK_TYPES = ["instance", "semantic_2_class", "semantic_3_class", "decode_boundary", "decode_distance"]
 
 
@@ -393,6 +380,9 @@ def recipe_text(
     keywords = ["field-boundaries", "benchmark", tracking.source_stem(row), str(year)]
     presence_only = row.get("wall_to_wall") == PRESENCE_ONLY
     extent = has_label_extent(row)
+    countries = COUNTRIES.get(tracking.source_stem(row))
+    countries_line = (f"    # Drop chips centered in another country.\n"
+                      f"    countries: [{', '.join(countries)}]\n") if countries else ""
     area = None if extent else admin_extent_area(dataset_id, row)
     if dataset_id in DERIVED:
         source = (f"Input is derived from harmonized collections by {DERIVED[dataset_id]['script']};\n"
@@ -441,7 +431,7 @@ stages:
     drop_border_chips: {"false" if presence_only or extent or area else "true"}
     # Country, first- and second-level unit names per chip (FAO GAUL 2024).
     admin_names: true
-    # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.
+{countries_line}    # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.
     field_embeddings: true
   # No splits stage: the all-chips table holds the splits. A source with its own split
   # adds splits: {{split_type: predefined}} by hand (see wri_trazo_ml_*).

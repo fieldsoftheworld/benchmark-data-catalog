@@ -218,7 +218,7 @@ from ftw_dataset_tools.api.config import DatasetConfig  # noqa: E402
 EXTENT_IDS = ["ai4sf_ml_2021", "glocab_2017", "glocab_2018", "glocab_2019", "glocab_2020",
               "rw_rwanda_ml_2021", *(f"wri_trazo_ml_{y}" for y in range(2020, 2025))]
 ADMIN_IDS = {"nl_2024": ["NLD"], "ch_zh_2025": ["gaul1:3946"], "es_2025": ["gaul1:3896"],
-             "pt_2023": {"region": ["PRT"], "exclude": [*new_dataset.ADMIN_EXTENTS["pt"][1]]}}
+             "fi_2020": ["FIN", "ALA"]}
 for real_id in [*EXTENT_IDS, *ADMIN_IDS, "br_ba_lem_2020", "es_po_2025"]:
     real = tracking.row(real_id)
     check(new_dataset.row_problem(real) is None, f"{real_id}: {new_dataset.row_problem(real)}")

@@ -64,6 +64,11 @@ check(lt is not None and set(lt.datasets) == {"ec_lt_2021", "lt_2024", "lt_2025"
 check(regions.not_eligible.get("za_fusion_ml_2017") is not None, "za_fusion_ml is not eligible")
 check(all(regions.not_eligible.get(f"cz_{y}") for y in range(2019, 2026)) and "cz" not in regions.sources,
       "cz is not eligible: its register lacks most permanent grassland")
+dropped = {f"bg_{y}" for y in range(2021, 2026)} | {f"de_sh_{y}" for y in (2023, 2024, 2025)} | {"ec_lt_2021"}
+kept = dropped | {f"pt_{y}" for y in (2017, 2018, 2019, 2020, 2021, 2022, 2023, 2025)}
+check(set(regions.reviewed_only) == kept
+      and all(any(d in s.datasets for s in regions.sources.values()) for d in kept),
+      "bg, de_sh, ec_lt and the presence-only pt keep their reviewed background chips")
 pt = regions.sources.get("pt")
 check(pt is not None and {"gaul1:3722", "gaul1:3723", "gaul1:3720"} <= set(pt.exclude),
       "pt leaves out Madeira and the Azores")
@@ -107,6 +112,16 @@ check(any("in sources aa and ab" in p for p in found) and any("in not_eligible" 
       f"a dataset placed twice: {found}")
 found = findings(good, {}, {"aa_2020"})
 check(any("aa_2021 is not a published dataset" in p for p in found), f"unpublished dataset: {found}")
+
+# A source dataset whose reviewed chips stay needs neither a published field collection nor complete labels.
+kept = {"aa": Source("aa", ("AAA",), ("aa_2020", "aa_2021"))}
+check(background.check_regions(Regions(kept, {}, {"aa_2021": "field blocks"}), {"aa_2020"}, ROWS, RECIPES) == [],
+      "a dropped dataset can keep its reviewed chips")
+kept = {"bb": Source("bb", ("BBB",), ("bb_2020",))}
+check(background.check_regions(Regions(kept, {}, {"bb_2020": "presence-only"}), {"bb_2020"}, ROWS, RECIPES) == [],
+      "a presence-only dataset can keep its reviewed chips")
+found = background.check_regions(Regions(good, {}, {"zz_2020": "x"}), {"aa_2020", "aa_2021"}, ROWS, RECIPES)
+check(any("zz_2020 is reviewed_only but in no source" in p for p in found), f"a stray reviewed_only entry: {found}")
 
 # ---- pooled and union sources ------------------------------------------------------------
 
@@ -490,6 +505,8 @@ import new_dataset  # noqa: E402
 
 for _source in regions.sources.values():
     for _dataset in _source.datasets:
+        if _dataset in regions.reviewed_only:  # its labels aren't used as complete
+            continue
         _region = _source.own_area(_dataset)
         _units, _left_out = new_dataset.admin_extent_area(_dataset) or ((), ())
         check(set(_region.region) <= set(_units) and set(_left_out) <= set(_region.exclude),

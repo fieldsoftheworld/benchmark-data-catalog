@@ -150,8 +150,8 @@ where the splits live. Only recipes of sources with their own split (the `wri_tr
 years) keep `stages.splits` with `split_type: predefined`, which `split_predefined` reads.
 Datasets published earlier keep their `split` until they are rebuilt.
 
-Under `split_admin2_v1`, the countries whose chips are all presence-only (India and most of
-Africa, from lacuna and in_10k_ml) are train only. A row with no admin2 name joins its
+Under `split_admin2_v1`, the countries whose chips are all presence-only (India, most of
+Africa, Czechia and Portugal) are train only. A row with no admin2 name joins its
 admin1's unit. Rows without a country or admin1, and countries with fewer than three
 admin2 units to balance, use their block as the unit; a country keeps its kind of unit
 once published. A build refuses a previous table without the column.
@@ -495,7 +495,14 @@ its datasets; sample-area label-extent and presence-only datasets are listed as 
 Czechia (`cz`), whose register lacks most permanent grassland, and Spain's 2025
 merged País Vasco collection (`es_2025`) / national presence-only split (`es_po_2025`),
 since the national register declares farmers' parcels only.
+Portugal's field labels are presence-only, since its register lacks many visible fields, but
+its selected background chips stay (`reviewed_only`).
 `tests/test_background.py` checks that every published dataset is in one of the two.
+Bulgaria's and Schleswig-Holstein's field collections were dropped, since their registers'
+polygons are LPIS field blocks (several fields each), and so was Lithuania's 2021 EuroCrops
+collection (`ec_lt_2021`), which lacks many fields. Their selected background chips stay
+(`reviewed_only`): every one was reviewed by eye. The recipes they derive from are in
+`datasets/background/<source>/field_recipes/`.
 A source whose datasets have different regions gives each its own: Spain (`es`) pools
 the four regional 2024 registers, so a cell is picked once and gets a year only from the
 register covering it; Switzerland (`ch`) is a union of the

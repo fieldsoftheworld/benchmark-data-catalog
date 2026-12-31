@@ -18,7 +18,8 @@ declares each wall-to-wall source's region as GAUL 2024 units, the units it leav
 and its datasets; this tool works from it:
 
 - ``check``: every published dataset is in exactly one source or in ``not_eligible``,
-  sources hold only wall-to-wall datasets without a label extent, the units parse.
+  sources hold only wall-to-wall datasets without a label extent (apart from
+  ``reviewed_only`` ones, whose reviewed chips stay), the units parse.
   The regions of pooled datasets of one year must not overlap, compared by GAUL
   second-level unit from the committed ``gaul_units.csv`` (``units`` writes it), so a
   country and a unit inside it are caught. ``tests/test_background.py`` runs the same
@@ -77,7 +78,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import background_collection  # noqa: E402
 import tracking  # noqa: E402
-from common import PUBLIC_BASE, ROOT, STAGING, load_manifest  # noqa: E402
+from common import PUBLIC_BASE, ROOT, STAGING, field_recipe_path, load_manifest  # noqa: E402
 
 BACKGROUND = ROOT / "datasets" / "background"
 REGIONS = BACKGROUND / "regions.yaml"
@@ -175,10 +176,12 @@ class Source:
 
 @dataclass(frozen=True)
 class Regions:
-    """``regions.yaml``: the sources and the datasets that get no background chips."""
+    """``regions.yaml``: the sources, the datasets that get no background chips, and the
+    source datasets whose field labels can't be used as complete but whose reviewed chips stay."""
 
     sources: dict[str, Source]
     not_eligible: dict[str, str] = field(default_factory=dict)
+    reviewed_only: dict[str, str] = field(default_factory=dict)
 
 
 def _units(values) -> tuple[str, ...]:
@@ -218,14 +221,15 @@ def load_regions(path: Path = REGIONS) -> Regions:
     sources = {str(name): _source(name, entry, band, path.name)
                for name, entry in (data.get("sources") or {}).items()}
     not_eligible = {str(k): str(v) for k, v in (data.get("not_eligible") or {}).items()}
-    return Regions(sources, not_eligible)
+    reviewed_only = {str(k): str(v) for k, v in (data.get("reviewed_only") or {}).items()}
+    return Regions(sources, not_eligible, reviewed_only)
 
 
 # --------------------------------------------------------------------------- check
 
 
 def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, dict],
-                     units: UnitTable | None = None) -> list[str]:
+                     units: UnitTable | None = None, reviewed_only=()) -> list[str]:
     problems = []
     if not _SOURCE.match(source.name):
         problems.append(f"{source.name}: source names are lower-case ids")
@@ -245,6 +249,8 @@ def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, d
             problems.append(f"{source.name}: {dataset} has no tracking.csv row")
             continue
         years.append(row["year"])
+        if dataset in reviewed_only:
+            continue
         if row.get("wall_to_wall") != WALL_TO_WALL:
             problems.append(f"{source.name}: {dataset} is not wall-to-wall ({row.get('wall_to_wall')!r})")
         masks = ((recipes.get(dataset) or {}).get("stages") or {}).get("masks") or {}
@@ -342,7 +348,7 @@ def check_regions(
     problems = []
     placed: dict[str, str] = {}
     for source in regions.sources.values():
-        problems += _source_problems(source, rows, recipes, units)
+        problems += _source_problems(source, rows, recipes, units, regions.reviewed_only)
         for dataset in source.datasets:
             if dataset in placed:
                 problems.append(f"{dataset} is in sources {placed[dataset]} and {source.name}")
@@ -352,7 +358,9 @@ def check_regions(
             problems.append(f"{dataset} is in source {placed[dataset]} and in not_eligible")
     listed = set(placed) | set(regions.not_eligible)
     problems += [f"{d} is published but in no source and not in not_eligible" for d in sorted(published - listed)]
-    problems += [f"{d} is not a published dataset" for d in sorted(listed - published)]
+    problems += [f"{d} is not a published dataset"
+                 for d in sorted(listed - published - set(regions.reviewed_only))]
+    problems += [f"{d} is reviewed_only but in no source" for d in sorted(set(regions.reviewed_only) - set(placed))]
     return problems
 
 
@@ -657,7 +665,7 @@ def source_file(recipe: dict) -> Path:
 def _recipe(dataset: str) -> dict:
     import yaml
 
-    return yaml.safe_load((ROOT / "datasets" / f"{dataset}.yaml").read_text())
+    return yaml.safe_load(field_recipe_path(dataset, ROOT / "datasets").read_text())
 
 
 def _run(argv: list[str]) -> int:

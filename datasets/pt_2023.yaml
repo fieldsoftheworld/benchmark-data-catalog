@@ -33,6 +33,8 @@ stages:
     min_coverage: 0.01
     drop_border_chips: false
     admin_names: true
+    # Drop chips centered in another country.
+    countries: [PRT]
     field_embeddings: true
   masks:
     # Drop fields at least 95% under fields drawn over them (the instance mask can't show them).
@@ -40,12 +42,9 @@ stages:
     mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
-    presence_only: false
+    presence_only: true
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
-    # elsewhere unknown (3).
-    admin_extent: {region: [PRT], exclude: [gaul1:3720, gaul1:3721, gaul1:3724, gaul1:3725, gaul1:3726, gaul1:3722, gaul1:3723]}
     class_filter: filters/portugal_filter.yaml
   stac:
     checksums: false

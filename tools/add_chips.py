@@ -361,6 +361,11 @@ class Update:
         if label_extents(self.saved / f"{self.id}_chips.parquet") != label_extents(self.chips_parquet):
             raise AddChipsError(f"{self.id}: its label extent changed, so the masks of the chips it keeps "
                                 "change too; rebuild it instead")
+        was = bool(json.loads((self.saved / "collection.json").read_text()).get("ftw:presence_only"))
+        now = bool((self.recipe()["stages"].get("masks") or {}).get("presence_only"))
+        if was != now:
+            raise AddChipsError(f"{self.id}: presence_only changed from {was} to {now}, so the masks of the "
+                                "chips it keeps change too; rebuild it instead")
         published = chip_ids(self.saved / f"{self.id}_chips.parquet")
         added, dropped = chip_sets(published, chip_ids(self.chips_parquet))
         write_lists(self.work, self.id, added, dropped)
