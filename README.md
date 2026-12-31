@@ -435,11 +435,14 @@ fails if a copy drifts, so filter fixes go to ftwd first. The thumbnail
 defaults to the field `outline` style at zoom 13 on the densest cluster of
 fields; override in `datasets.yaml` only after looking at the render.
 
+A national or regional register is complete only inside its own country, state or
+canton (`ADMIN_EXTENTS` in `new_dataset.py`). Its recipe names those FAO GAUL 2024 units in
+`stages.masks.admin_extent` and ftwd builds the area. Chips along the border are kept: land
+on the other side is unknown, and the sea stays background.
+
 Research sets labelled completely only inside their own sample tiles, chips or
 mapped regions (`LABEL_EXTENT_SOURCES` in `new_dataset.py`: GloCAB,
-AI4SmallFarms, Rwanda, Trazo) and wall-to-wall administrative registers
-(`ADMIN_EXTENTS` in `new_dataset.py`, built from FAO GAUL 2024 country, state
-or canton boundaries less uncovered islands) get `stages.masks.label_extent`: unlabelled
+AI4SmallFarms, Rwanda, Trazo) get `stages.masks.label_extent`: unlabelled
 pixels inside the extent are background, outside unknown. Like presence-only
 sets, they build every mask type: since ftwd 5dcdeb0 the instance mask marks
 unknown pixels 4294967295 (0 stays not-a-field), the DECODE boundary 3 and the DECODE
