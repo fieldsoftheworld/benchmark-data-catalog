@@ -10,7 +10,8 @@ The metadata pass runs, per dataset, the steps in README's "Adding a
 dataset": scaffold the recipe when missing (``tools/new_dataset.py``), build
 or check the label extent when the recipe reads one (``tools/label_extent.py``,
 in both passes), build ``--through stac``, build ``--only docs``,
-``catalogize.py <id>``. Datasets run
+``catalogize.py <id>``, ``check_staging.py <id>``. It refuses to build over an
+earlier build in ``staging/<id>/`` unless ``--resume`` is given. Datasets run
 concurrently (``--jobs``), each logging to ``logs/<id>.log``. Then, once for
 the whole batch: ``catalogize.py --root``, thumbnails one at a time through a
 single chiitiler (started here if none is running), and the gates.
@@ -20,9 +21,9 @@ scoped to the batch's datasets that reached catalog/ (BDC_SCOPE_DATASETS, see
 tests/scope.py). A builder holds staging only for its own batch, and over the
 whole catalog those gates take hours. Run them unscoped before publishing.
 
-The imagery pass runs ``--from select_images``, ``catalogize.py <id>
---items-only`` (so ``docs`` sees the imagery items in ``items.parquet``),
-``--only docs`` and ``catalogize.py <id>`` per dataset. Both passes end with ``catalogize.py
+The imagery pass runs ``--from select_images``, ``--only stac`` (the chip items' image
+renders), ``catalogize.py <id> --items-only`` (so ``docs`` sees the imagery items in ``items.parquet``),
+``--only docs``, ``catalogize.py <id>`` and ``check_staging.py <id> --imagery`` per dataset. Both passes end with ``catalogize.py
 --root`` (after the thumbnails, so the root README tables see them) and the gates.
 
 Never uploads. It prints the upload commands for the datasets that built;
@@ -53,7 +54,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import tracking  # noqa: E402
 from build import subprocess_env  # noqa: E402
-from common import CATALOG, ROOT, installed_ftwd  # noqa: E402
+from common import CATALOG, ROOT, STAGING, installed_ftwd  # noqa: E402
 from label_extent import reads_extent  # noqa: E402
 
 LOGS = ROOT / "logs"
@@ -63,14 +64,19 @@ METADATA_STEPS = (
     ("build --through stac", ["build.py", "{id}", "--through", "stac"]),
     ("build --only docs", ["build.py", "{id}", "--only", "docs"]),
     ("catalogize", ["catalogize.py", "{id}"]),
+    ("check_staging", ["check_staging.py", "{id}"]),
 )
 IMAGERY_STEPS = (
     ("build --from select_images", ["build.py", "{id}", "--from", "select_images"]),
+    # The first pass wrote the chip items before any image existed: ``stac`` again adds the
+    # quarterly renders and their order, without which a browser shows only the masks.
+    ("build --only stac", ["build.py", "{id}", "--only", "stac"]),
     # ftwd's docs document the item properties items.parquet has, so it is rebuilt
     # with the imagery child items first.
     ("rebuild items.parquet", ["catalogize.py", "{id}", "--items-only"]),
     ("build --only docs", ["build.py", "{id}", "--only", "docs"]),
     ("catalogize", ["catalogize.py", "{id}"]),
+    ("check_staging --imagery", ["check_staging.py", "{id}", "--imagery"]),
 )
 
 
@@ -93,6 +99,15 @@ def next_ids(rows: list[dict[str, str]], n: int, *, imagery: bool) -> list[str]:
     else:
         waiting = [r for r in rows if not r["built"]]
     return [r["dataset_id"] for r in waiting if r["status"] == "include" and not r["issues"]][:n]
+
+
+def leftover_builds(dataset_ids: list[str], staging: Path = STAGING) -> list[str]:
+    """The ids whose ``staging/<id>/`` already has chip folders from an earlier build.
+
+    A metadata pass over them would keep what it finds: masks burned under an older
+    class filter, the folders of chips the dataset no longer has, and old imagery.
+    """
+    return [d for d in dataset_ids if any((staging / d / "chips").glob("*/*"))]
 
 
 def _run(argv: list[str], log) -> int:
@@ -213,13 +228,15 @@ def batch_gates(dataset_ids: list[str], catalog: Path = CATALOG) -> tuple[list[s
     return argv, {**env, "BDC_SCOPE_DATASETS": ",".join(present)}
 
 
-def finish_batch(dataset_ids: list[str]) -> str | None:
+def finish_batch(dataset_ids: list[str], failed: list[str] = ()) -> str | None:
     """Regenerate the root catalog, then run the gates; why the batch failed, or None.
+
+    The ``failed`` datasets keep their last counts instead of those of a partial build.
 
     The root README tables measure every collection's chips, imagery and thumbnail, so
     they are rebuilt after both passes, once the thumbnails are rendered.
     """
-    root = subprocess.run(tool_argv(["catalogize.py", "--root"], ""), cwd=ROOT, check=False)
+    root = subprocess.run(tool_argv(["catalogize.py", "--root", *(f"--keep-counts={d}" for d in failed)], ""), cwd=ROOT, check=False)
     if root.returncode != 0:
         return "catalogize --root failed"
     argv, env = batch_gates(dataset_ids)
@@ -263,6 +280,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--mark-published", action="store_true", help="record the ids as uploaded; build nothing"
     )
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="continue a metadata pass that stopped, over what staging/<id>/ has. Only when the "
+        "recipe, filter and source are unchanged since it started",
+    )
     args = parser.parse_args(argv)
 
     rows = tracking.load()
@@ -280,9 +303,15 @@ def main(argv: list[str] | None = None) -> int:
             tracking.update(d, published=date.today().isoformat())
         return 0
 
+    if not args.imagery and not args.resume and (left := leftover_builds(ids)):
+        sys.exit(
+            f"staging/ still has an earlier build of {', '.join(left)}, whose masks, images and "
+            "dropped chips would be kept: delete those folders to rebuild, or pass --resume to "
+            "continue a pass that stopped"
+        )
     print(f"{'imagery' if args.imagery else 'metadata'} pass: {', '.join(ids)}")
     failures = run_pass(ids, imagery=args.imagery, jobs=args.jobs)
-    batch_failure = finish_batch([d for d in ids if d not in failures])
+    batch_failure = finish_batch([d for d in ids if d not in failures], sorted(failures))
     if batch_failure:
         failures |= {d: batch_failure for d in ids if d not in failures}
     record(ids, failures, imagery=args.imagery)
@@ -294,25 +323,34 @@ def main(argv: list[str] | None = None) -> int:
         print(f"failed: {', '.join(failed)} (see tracking.csv issues and logs/)")
         print(
             "        the gates did not read them, but a step may already have written their\n"
-            "        catalog/ files; revert those (git checkout -- catalog/) or rebuild them\n"
-            "        before publish.py, which uploads catalog/ whole"
+            "        catalog/ files; revert those (git checkout -- catalog/<source>/<id>) or\n"
+            "        rebuild them before a publish.py without --only, which uploads catalog/ whole"
         )
     if batch_failure:
         print(f"{batch_failure}; fix before uploading")
         return 1
+    published = [d for d in ok if tracking.row(d, rows)["published"]]
+    if ok and not args.imagery and published:
+        # Uploading now would replace live items with ones that have no imagery yet.
+        print(f"\nalready published, so upload only after the imagery pass: {', '.join(published)}")
+        ok = [d for d in ok if d not in published]
     if ok:
         only = " ".join(f"--only {d}" for d in ok)
         print("\nreview, commit, then upload with the maintainer's say-so:")
         print(f"  uv run python tools/upload_data.py {only} --confirm")
-        print("  uv run python tools/publish.py --confirm")
+        print(f"  uv run python tools/publish.py {only} --confirm")
         if args.imagery:  # the last pass: staging is now the full build prune compares with
             # The chips table first, so it never lists a chip prune has deleted.
             print(f"  uv run python tools/chips_table.py --staged {' '.join(ok)}"
-                  "   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/"
-                  " (README, \"Chips collection\")")
+                  " --list-dropped work/dropped.csv   # review the chips each dataset loses")
+            print("  # then build the table with work/dropped.csv and new field statistics (README,\n"
+                  "  # \"Subsets\"), and publish it (README, \"Chips collection\")")
             print(f"  uv run python tools/prune_bucket.py {' '.join(ok)} --confirm"
-                  "   # deletes objects that neither catalog/ nor the full staging has")
+                  "   # only once the new table is live: deletes objects that neither catalog/"
+                  " nor the full staging has")
         print(f"  uv run python tools/run_batch.py {' '.join(ok)} --mark-published")
+        print("  uv run python tools/publish.py --confirm   # after the last batch: the root README,"
+              " AGENTS.md, llms.txt and catalog.json, which --only leaves out")
     return 1 if failed else 0
 
 

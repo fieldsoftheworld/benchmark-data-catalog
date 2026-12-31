@@ -48,6 +48,7 @@ the full walkthrough; this is the command sequence):
     uv run python tools/build.py <id> --through stac
     uv run python tools/build.py <id> --only docs      # docs runs after imagery in ftwd's order
     uv run python tools/catalogize.py <id> --root      # --root after adding/removing a dataset
+    uv run python tools/check_staging.py <id>          # every chip has its files
     tools/chiitiler.sh &
     uv run python tools/thumbnail.py <id>
     uv run python tests/run_all.py
@@ -55,24 +56,23 @@ the full walkthrough; this is the command sequence):
     uv run python tools/upload_data.py --confirm
     uv run python tools/upload_data.py --only at_2024 --confirm   # one dataset while another builds
     uv run python tools/publish.py --confirm
-    uv run python tools/chips_table.py --staged <id>   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/ (README, "Chips collection")
+    # rebuild and publish the chips table (README, "Subsets" and "Chips collection") before the prune
     uv run python tools/prune_bucket.py <id> --confirm   # a rebuild without imagery: objects that neither catalog/ nor the full staging has
 
 The chips table and tiles are the all-chips collection, `catalog/chips/` (bucket `chips/`).
-Once, before its first publish, seed `chips/` with the files that used to sit at the
-bucket root (README, "Chips collection", one-time migration); the old root objects stay
-in the bucket until deleted by hand. Only `tools/chips_collection.py` measures
-`staging/chips/`; upload staged chips data only when it is the newer table.
+Only `tools/chips_collection.py` measures `staging/chips/`; upload staged chips data only when it is the newer table.
 
 Imagery is a second pass, once selection is ready:
 
     uv run python tools/build.py <id> --from select_images
+    uv run python tools/build.py <id> --only stac          # the chip items' image renders
     uv run python tools/catalogize.py <id> --items-only   # docs reads the imagery columns from it
     uv run python tools/build.py <id> --only docs
     uv run python tools/catalogize.py <id>
+    uv run python tools/check_staging.py <id> --imagery    # every chip has its files
     uv run python tools/upload_data.py --confirm
     uv run python tools/publish.py --confirm
-    uv run python tools/chips_table.py --staged <id>   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/ (README, "Chips collection")
+    # rebuild and publish the chips table (README, "Subsets" and "Chips collection") before the prune
     uv run python tools/prune_bucket.py <id> --confirm   # a rebuild: objects that neither catalog/ nor the full staging has
 
 `tools/build.py` runs `ftwd` from the repository root. Two environment

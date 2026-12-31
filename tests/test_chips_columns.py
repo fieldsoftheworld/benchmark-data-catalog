@@ -248,6 +248,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check(sql(cc, f"SELECT climate_zone FROM read_parquet('{carried}') WHERE id = 'c2' LIMIT 1")
           == [("Cfb",)], "a location with no sidecar row keeps its carried zone")
 
+    # a rebuilt dataset's field statistics are never carried: its fields may have changed
+    refused(lambda: chips_columns.add_chip_columns(base, out, carried, rebuilt=["aa_2021"]),
+            "chips have no field statistics row (first: aa_2021/", "a rebuilt dataset without a sidecar")
+    write_fields(tmp / "f2b.parquet", [k for k in ALL_KEYS if k[0] == "aa_2021"], count=9)
+    chips_columns.add_chip_columns(base, out, carried, field_stats=tmp / "f2b.parquet", rebuilt=["aa_2021"])
+    check(sql(cc, f"""SELECT dataset, field_count FROM read_parquet('{carried}') WHERE id = 'c1'
+                      ORDER BY dataset""") == [("aa_2021", 9), ("aa_2022", 3)],
+          "only the rebuilt dataset needs new field statistics")
+
     # missing rows
     write_climate(tmp / "c3.parquet", ["c1", "c2", "c4"])
     refused(lambda: chips_columns.add_chip_columns(built, previous, out, climate=tmp / "c3.parquet",

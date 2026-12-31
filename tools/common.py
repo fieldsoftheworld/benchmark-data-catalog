@@ -10,6 +10,7 @@ elsewhere.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import tomllib
@@ -194,8 +195,15 @@ def read_json(path: Path) -> dict:
 
 
 def write_json(path: Path, doc: dict) -> None:
-    """Write ``doc`` as pretty-printed JSON, newline-terminated."""
-    Path(path).write_text(json.dumps(doc, indent=2) + "\n")
+    """Write ``doc`` as pretty-printed JSON, newline-terminated.
+
+    Written beside ``path`` and renamed, so a dataset built in parallel (``run_batch.py
+    --jobs``) never reads a group's or sibling's file half written.
+    """
+    path = Path(path)
+    part = path.with_name(f".{path.name}.{os.getpid()}.part")
+    part.write_text(json.dumps(doc, indent=2) + "\n")
+    part.replace(path)
 
 
 def load_manifest() -> dict:

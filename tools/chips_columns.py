@@ -23,6 +23,7 @@ and diversity rank. Nothing here reads the network except a ``previous`` URL.
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from pathlib import Path
 
 import duckdb
@@ -215,6 +216,7 @@ def add_chip_columns(
     field_stats: Path | str | None = None,
     clusters: Path | str | None = None,
     allow_missing: bool = False,
+    rebuilt: Collection[str] = (),
 ) -> dict[str, int]:
     """Add ``NEW_COLUMNS`` to the chips table ``table`` and write it to ``out`` (default:
     over ``table``). Returns the number of chips without climate, without field statistics,
@@ -227,6 +229,9 @@ def add_chip_columns(
     are always computed, on the joined table. A chip without climate or field
     statistics raises ``ColumnsError``; with ``allow_missing`` its values are null and the
     subset columns are null for every chip.
+
+    Field statistics are never carried for the ``rebuilt`` datasets: a rebuild can change a
+    chip's fields without changing its id, so theirs must come from ``field_stats``.
     """
     table, out = Path(table), Path(out or table)
     con = duckdb.connect(":memory:")
@@ -255,6 +260,7 @@ def add_chip_columns(
         old_climate = _previous(con, previous, ("id",), CLIMATE_COLUMNS, "prev_climate", pcols)
         old_fields = _previous(con, previous, ("dataset", "id"), FIELD_STAT_COLUMNS,
                                "prev_fields", pcols)
+        con.execute("CREATE TEMP TABLE rebuilt AS SELECT unnest(?::VARCHAR[]) AS dataset", [list(rebuilt)])
         for view, cols, probe in ((old_climate, "prev_climate", "climate_zone_code"),
                                   (old_fields, "prev_fields", "field_count")):
             if cols and probe in view and not con.execute(
@@ -278,6 +284,7 @@ def add_chip_columns(
             LEFT JOIN prev_climate pc ON pc.id = c.id
             LEFT JOIN side_fields sf ON sf.dataset = c.dataset AND sf.id = c.id
             LEFT JOIN prev_fields pf ON pf.dataset = c.dataset AND pf.id = c.id
+                AND pf.dataset NOT IN (SELECT dataset FROM rebuilt)
             LEFT JOIN side_clusters sk ON sk.dataset = c.dataset AND sk.id = c.id
             LEFT JOIN prev_clusters pk ON pk.dataset = c.dataset AND pk.id = c.id)
             SELECT * EXCLUDE (side_cluster, has_side, prev_cluster), CASE

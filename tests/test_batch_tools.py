@@ -329,20 +329,22 @@ run_batch.run_pass = lambda ids, **_k: {"b": "build --through stac failed"}
 run_batch.hold_lock = lambda: None
 tracking.update = lambda d, path=None, **kw: updates.setdefault(d, {}).update(kw)
 tracking.load = lambda path=None: []
-tracking.row = lambda d, rows: {}
+tracking.row = lambda d, rows: {"published": ""}
 for gate_failure, expect_built in ((None, True), ("the batch's gates failed", False)):
     updates.clear()
     gated: list[list[str]] = []
-    run_batch.finish_batch = lambda ids, failure=gate_failure: gated.append(ids) or failure
+    kept: list[list[str]] = []
+    run_batch.finish_batch = lambda ids, failed, failure=gate_failure: gated.append(ids) or kept.append(failed) or failure
     run_batch.main(["a", "b"])
     check(gated == [["a"]], "the gates are scoped to the datasets that built")
+    check(kept == [["b"]], "a failed build keeps its last counts")
     check(("built" in updates["a"]) == expect_built, f"a built={expect_built} when gates {gate_failure}")
     check("built" not in updates["b"], "a failed build is never marked built")
     if gate_failure:
         check(updates["a"]["issues"] == gate_failure, "a gate failure is recorded as the issue")
 # The prune command is printed after the imagery pass only: before it, staging lacks
 # the published imagery and prune_bucket would refuse it.
-run_batch.finish_batch = lambda ids: None
+run_batch.finish_batch = lambda ids, failed: None
 for flags, expect in (([], False), (["--imagery"], True)):
     out = io.StringIO()
     with redirect_stdout(out):
@@ -353,6 +355,29 @@ for flags, expect in (([], False), (["--imagery"], True)):
         text = out.getvalue()
         check(-1 < text.find("chips_table.py --staged a") < text.find("prune_bucket.py"),
               f"the all-chips table is rebuilt before prune: {text!r}")
+# A published dataset is uploaded only once its images are built.
+tracking.row = lambda d, rows: {"published": "2026-12-01"}
+for flags, expect in (([], False), (["--imagery"], True)):
+    out = io.StringIO()
+    with redirect_stdout(out):
+        run_batch.main(["a", *flags])
+    check(("upload_data.py --only a" in out.getvalue()) == expect, f"upload is offered {flags}: {out.getvalue()}")
+    check(("publish.py --only a" in out.getvalue()) == expect, "publish.py is scoped to the batch")
+# A metadata pass refuses to build over an earlier build's masks and images.
+_leftover = run_batch.leftover_builds
+run_batch.leftover_builds = lambda ids: ["a"]
+for flags, refused in (([], True), (["--resume"], False), (["--imagery"], False)):
+    try:
+        with redirect_stdout(io.StringIO()):
+            run_batch.main(["a", *flags])
+        check(not refused, "a metadata pass over an earlier build is refused")
+    except SystemExit as err:
+        check(refused and "earlier build of a" in str(err), f"{flags}: {err}")
+run_batch.leftover_builds = _leftover
+with tempfile.TemporaryDirectory() as leftover_tmp:
+    (Path(leftover_tmp) / "a" / "chips" / "33UWP" / "ftw-33UWP0000_2022").mkdir(parents=True)
+    (Path(leftover_tmp) / "b").mkdir()
+    check(run_batch.leftover_builds(["a", "b", "c"], Path(leftover_tmp)) == ["a"], "only a has chip folders")
 try:
     run_batch.main(["--next", "3", "--mark-published"])
     errors.append("--mark-published accepts --next")
@@ -403,7 +428,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check(items_step in imagery_argv
           and imagery_argv.index(items_step) < imagery_argv.index(["build.py", "{id}", "--only", "docs"]),
           f"the imagery pass rebuilds items.parquet before docs reads its columns: {imagery_argv}")
-    check(calls[:1] == ["label_extent.py"] and calls.count("build.py") == 2,
+    check(imagery_argv.index(["build.py", "{id}", "--from", "select_images"])
+          < imagery_argv.index(["build.py", "{id}", "--only", "stac"]) < imagery_argv.index(items_step),
+          "the chip items get their image renders after the images exist, before items.parquet")
+    check(calls[:1] == ["label_extent.py"] and calls.count("build.py") == 3,
           f"the extent is checked first, then the build: {calls}")
     calls.clear()
     check(run_batch.run_dataset("plain_2021", steps, scaffold=False) is None, "no extent, steps run")

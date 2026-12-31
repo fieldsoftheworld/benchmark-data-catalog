@@ -24,6 +24,7 @@ TESTS = [
     "test_ftwd_pin.py",
     "test_build.py",
     "test_batch_tools.py",
+    "test_check_staging.py",
     "test_filters.py",
     "test_catalogize.py",
     "test_add_chips.py",

@@ -204,7 +204,7 @@ The other columns are `dataset`, `group`, `id`, `block` (the chip's 3x3 grid blo
 admin names, `geometry` and `bbox`. Rows are sorted by group, dataset and id, so
 `read_parquet(...) WHERE dataset = 'at_2024'` reads few row groups.
 
-    uv run python tools/chips_table.py --staged pt_2021   # after publishing a dataset
+    # work/chips.parquet from "Subsets" below, after publishing a dataset
     uv run python tools/chips_tiles.py --table work/chips.parquet   # needs tippecanoe
     mkdir -p staging/chips && cp work/chips.parquet work/chips.pmtiles staging/chips/
     uv run python tools/upload_data.py --only chips --force --confirm
@@ -224,18 +224,7 @@ committed measurements, so a table left in staging from an earlier build changes
 When `publish.py` reports staged all-chips data that differs from the bucket, upload it
 only if it is the newer table; otherwise remove `staging/chips/`.
 
-One-time migration: the table and tiles used to sit at the bucket root. Before the first
-publish of `catalog/chips/` (and before `chips_table.py` and `chips_tiles.py` can read the
-published table, which 404s at `chips/` until then), seed `chips/` with the current files
-and publish:
-
-    mkdir -p staging/chips
-    curl -fo staging/chips/chips.parquet https://data.source.coop/ftw/benchmark-data/chips.parquet
-    curl -fo staging/chips/chips.pmtiles https://data.source.coop/ftw/benchmark-data/chips.pmtiles
-    uv run python tools/upload_data.py --only chips --confirm   # --force if a partial upload exists
-    uv run python tools/publish.py --confirm
-
-The old root objects (`chips.parquet`, `chips.pmtiles`, `chips.style.json`,
+The old copies at the bucket root (`chips.parquet`, `chips.pmtiles`, `chips.style.json`,
 `thumbnail.webp`) stay in the bucket, since nothing deletes them; remove them by hand once
 nothing links them.
 
@@ -336,17 +325,24 @@ without climate or field statistics is an error, unless `--allow-missing` writes
 cluster has null `aef_cluster` and diversity rank (the build warns), since the clusters are
 not computed from it:
 
-    uv run python tools/chips_table.py --staged <id> --allow-missing
+    uv run python tools/chips_table.py --staged <id> --list-dropped work/dropped.csv   # review
+    uv run python tools/chips_table.py --staged <id> --drop-chips work/dropped.csv --allow-missing
     uv run ftwd chips-climate work/chips.parquet work/climate.parquet --known work/chips.parquet
     uv run ftwd chips-field-stats work/chips.parquet work/field_stats.parquet \
-        --fields-dir <fields> --known work/chips.parquet
+        --fields-dir staging --dataset <id>
     uv run ftwd chips-embeddings work/chips.parquet work/chips_aef.parquet --workers 64
     uv run ftwd chips-clusters work/chips_aef.parquet work/chips.parquet work/clusters.parquet
-    uv run python tools/chips_table.py --staged <id> --climate work/climate.parquet \
+    uv run python tools/chips_table.py --staged <id> --drop-chips work/dropped.csv \
+        --climate work/climate.parquet \
         --field-stats work/field_stats.parquet --clusters work/clusters.parquet
     cp work/chips_aef.parquet staging/chips/    # uploaded with the table (README, "Chips collection")
 
-Rerun `chips-field-stats` without `--known` for a dataset whose fields changed. The ranks
+A `--staged` dataset's field statistics are never carried, since a rebuild can change a chip's
+fields: compute them without `--known` (`--dataset <id>` limits the run). A rebuild can also
+drop chips, which the table refuses to lose silently: `--list-dropped` lists them with the
+counts per dataset, and `--drop-chips` accepts that list.
+
+The ranks
 change whenever chips are added, so a published table needs a rebuild after every dataset.
 
 ## Thumbnails
@@ -383,6 +379,10 @@ background) before it's written and registered as the collection's
        uv run python tools/build.py <id> --through stac
        uv run python tools/build.py <id> --only docs
 
+   Start a rebuild from an empty `staging/<id>/`: masks, images and chips already
+   there are kept, even when the class filter or the chips have changed.
+   `tools/check_staging.py <id>` checks that every chip has its masks and nothing is left over.
+
 4. Copy the built collection into `catalog/` and regenerate the root
    (`--root` is needed whenever a dataset is added or removed):
 
@@ -399,22 +399,26 @@ background) before it's written and registered as the collection's
        git commit -am "Add <id>"
        uv run python tools/upload_data.py --confirm
        uv run python tools/publish.py --confirm
-       uv run python tools/chips_table.py --staged <id>   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/ (README, "Chips collection")
+       # rebuild and publish the chips table (README, "Subsets" and "Chips collection") before the prune
        uv run python tools/prune_bucket.py <id> --confirm   # a rebuild without imagery: objects that neither catalog/ nor the full staging has
 
 7. If the recipe downloads imagery, that's a second pass once selection is
    ready — rebuild from `select_images`, regenerate docs and the catalog copy,
-   and upload again (no `--root`; the dataset already exists). `--items-only`
+   and upload again (no `--root`; the dataset already exists). The second `stac`
+   adds the images' renders to the chip items, which the first pass wrote before
+   there were any. `--items-only`
    rebuilds `items.parquet` with the imagery child items before `docs` reads
    the item properties from it:
 
        uv run python tools/build.py <id> --from select_images
+       uv run python tools/build.py <id> --only stac
        uv run python tools/catalogize.py <id> --items-only
        uv run python tools/build.py <id> --only docs
        uv run python tools/catalogize.py <id>
+       uv run python tools/check_staging.py <id> --imagery
        uv run python tools/upload_data.py --confirm
        uv run python tools/publish.py --confirm
-       uv run python tools/chips_table.py --staged <id>   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/ (README, "Chips collection")
+       # rebuild and publish the chips table (README, "Subsets" and "Chips collection") before the prune
        uv run python tools/prune_bucket.py <id> --confirm   # a rebuild: objects that neither catalog/ nor the full staging has
 
 ## Building region-years in batches
@@ -430,7 +434,7 @@ Sentinel-2 (pre-2015) are `skip-no-imagery` and are not published at all.
     uv run python tools/new_dataset.py be_wal_2022         # recipe, filter copy, datasets.yaml entry
     uv run python tools/run_batch.py be_wal_2022 hr_2024 --jobs 2
     uv run python tools/run_batch.py --next 10 --jobs 4    # next 10 unbuilt 'include' rows
-    uv run python tools/run_batch.py be_wal_2022 --imagery # second pass, once metadata is published
+    uv run python tools/run_batch.py be_wal_2022 --imagery # second pass; upload a published dataset only after it
 
 `new_dataset.py` reads the year's own parquet
 (`<hid>/year=<Y>/<hid>-<Y>.parquet`), copies title, license and providers
@@ -605,8 +609,7 @@ Then, each `--confirm` with the maintainer's say-so:
     uv run python tools/publish.py --only be_wal_2022 --confirm
     uv run python tools/add_chips.py be_wal_2022 --check-live
     cat work/add_chips/*/dropped.csv | awk 'NR == 1 || !/^dataset,/' > work/add_chips/dropped.csv
-    uv run python tools/chips_table.py --staged be_wal_2022 --drop-chips work/add_chips/dropped.csv
-    # then chips_tiles.py, upload staging/chips/ and publish catalog/chips/ ("Chips collection")
+    # rebuild the chips table with --drop-chips work/add_chips/dropped.csv ("Subsets") and publish it
     uv run python tools/prune_bucket.py be_wal_2022 --partial --confirm
 
 `--drop-chips` lets the chips table lose the frozen splits of exactly the dropped chips;

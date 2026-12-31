@@ -64,7 +64,7 @@ EOF
 cat > /usr/local/bin/ftw-idle-check <<'EOF'
 #!/usr/bin/env bash
 STATE=/var/lib/ftw-idle-count
-busy=$(pgrep -fc 'ftwd|run_batch|build.py|upload_data|publish.py|thumbnail.py' || true)
+busy=$(pgrep -fc 'ftwd|(tools|tests)/[a-z0-9_]+\.py' || true)
 users=$(who | wc -l)
 if [ "$busy" -gt 0 ] || [ "$users" -gt 0 ]; then
     echo 0 > "$STATE"
