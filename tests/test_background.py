@@ -484,6 +484,20 @@ if rasterio is not None:
                   ("sheet_002.jpg", "3", "ftw-32UNA0002", "2023", "q2")], f"index: {index}")
         check((out / "sheet_002.jpg").is_file(), "sheets written")
 
+# A dataset's recipe calls unlabelled land background only inside its ADMIN_EXTENTS units,
+# which must hold the whole region its background chips come from.
+import new_dataset  # noqa: E402
+
+for _source in regions.sources.values():
+    for _dataset in _source.datasets:
+        _region = _source.own_area(_dataset)
+        _units, _left_out = new_dataset.admin_extent_area(_dataset) or ((), ())
+        check(set(_region.region) <= set(_units) and set(_left_out) <= set(_region.exclude),
+              f"{_dataset}: ADMIN_EXTENTS {_units} less {_left_out} doesn't cover its region {_region}")
+        if _source.name not in ("de_nds", "fi"):
+            check((_units, _left_out) == (_region.region, _region.exclude),
+                  f"{_dataset}: ADMIN_EXTENTS differs from its region {_region}")
+
 if errors:
     for e in errors:
         print(f"FAIL   {e}")

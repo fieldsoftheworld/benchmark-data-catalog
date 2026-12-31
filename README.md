@@ -142,7 +142,7 @@ has the reasoning. ftwd builds it (`ftwd chips-table` and `ftwd chips-tiles`, in
 | `split_legacy` | What each dataset published before this table (seeded `block3x3` or `predefined`). Frozen, so chips added later get null |
 | `split_predefined` | The source's own split, for collections with `ftw:split_type: predefined` (or whose earlier table rows have one) |
 | `split_hash_v1` | ftwd's `block3x3-hash` at 80/10/10. A location has the same split in every dataset and year, and new chips never move existing ones |
-| `split_admin2_v1` | Whole admin2 units (`unit_admin2_v1`), balanced to 80/10/10 of locations within each country, so a country with three units or more gets all three splits when first assigned. A unit with a presence-only chip is train. Frozen once published; new units fill the split furthest below its share |
+| `split_admin2_v1` | Whole admin2 units (`unit_admin2_v1`), balanced to 80/10/10 of locations within each country, so a country with three units or more gets all three splits when first assigned. A unit with a presence-only chip is train. Frozen once published, except that a unit that gains a presence-only chip becomes train; new units fill the split furthest below its share |
 
 Recipes leave ftwd's per-chip splits stage off (no `stages.splits`), so a dataset built
 now has no `split` column in its chips file and no `ftw:split` on its items; the table is
@@ -164,6 +164,11 @@ nobody has judged yet. A judgment goes in `LICENSES` in ftwd's
 `ftw_dataset_tools/api/chips_table.py`, then a new ftwd pin here.
 `presence_only` is the collection's `ftw:presence_only`, and `background` its
 `ftw:background` (a background collection's chips, all-zero masks).
+
+`q1_nodata_pct` to `q4_nodata_pct` are the share (0-100) of the chip with no data in each
+quarterly Sentinel-2 mosaic, from the dataset's `items.parquet`, so training can leave out a
+quarter that is mostly missing. They are null for a chip without that mosaic, and for a
+staged dataset until `catalogize.py <id>` has run after its imagery pass.
 
 ### Land cover
 
@@ -264,8 +269,10 @@ they are read from `staging/`, and every other dataset's `split_legacy` and
 `split_predefined` are carried from the published table. The build refuses to lose a
 frozen split (a dataset left out, or chips that vanish from one) unless `--drop <id>`
 allows it for that dataset, and refuses to change a
-carried chip's `split_hash_v1`, or to put a presence-only chip in a frozen val or test
-admin2 unit. It writes to `work/` so a dataset's upload never
+carried chip's `split_hash_v1`. A val or test admin2 unit that gains a presence-only chip becomes
+train as a whole, including the chips other datasets have there. The build warns about each unit
+where other datasets lose val or test chips, so read its warnings before uploading: one stray
+chip moves a whole unit. It writes to `work/` so a dataset's upload never
 publishes it, and `upload_data.py` uploads `staging/chips/` only when `--only chips` names it.
 `--force` matters: the table is a multipart upload, compared by size alone, and a
 changed table can keep its size.
@@ -433,11 +440,14 @@ fails if a copy drifts, so filter fixes go to ftwd first. The thumbnail
 defaults to the field `outline` style at zoom 13 on the densest cluster of
 fields; override in `datasets.yaml` only after looking at the render.
 
+A national or regional register is complete only inside its own country, state or
+canton (`ADMIN_EXTENTS` in `new_dataset.py`). Its recipe names those FAO GAUL 2024 units in
+`stages.masks.admin_extent` and ftwd builds the area. Chips along the border are kept: land
+on the other side is unknown, and the sea stays background.
+
 Research sets labelled completely only inside their own sample tiles, chips or
 mapped regions (`LABEL_EXTENT_SOURCES` in `new_dataset.py`: GloCAB,
-AI4SmallFarms, Rwanda, Trazo) and wall-to-wall administrative registers
-(`ADMIN_EXTENTS` in `new_dataset.py`, built from FAO GAUL 2024 country, state
-or canton boundaries less uncovered islands) get `stages.masks.label_extent`: unlabelled
+AI4SmallFarms, Rwanda, Trazo) get `stages.masks.label_extent`: unlabelled
 pixels inside the extent are background, outside unknown. Like presence-only
 sets, they build every mask type: since ftwd 5dcdeb0 the instance mask marks
 unknown pixels 4294967295 (0 stays not-a-field), the DECODE boundary 3 and the DECODE
@@ -566,6 +576,11 @@ pruned) and keeps its own files in `work/add_chips/<id>/`:
 
     uv run python tools/add_chips.py be_wal_2022 de_sh_2023     # every step, resumable
     uv run python tools/add_chips.py be_wal_2022 --through diff # only the added and dropped chips
+
+Rebuild a dataset with `drop_hidden_fields: true` from `reproject` instead if its published
+`*_fields_filtered.parquet` was made before ftwd PR 197. That PR changed the order overlapping
+fields are drawn in, so ftwd refuses the older file. Don't rerun only the `filter` stage and
+resume: the kept chips' masks would not match the new file.
 
 It checks that the staged chips parquet and `items.parquet` and `catalog/<source>/<id>/` are
 the bucket's, saves them, and runs ftwd's chips stage (and splits, for a recipe that has

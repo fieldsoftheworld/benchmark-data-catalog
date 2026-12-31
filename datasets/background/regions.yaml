@@ -94,7 +94,7 @@ sources:
   fi:
     region: [FIN]
     exclude:
-      - gaul1:3424  # Åland (Ahvenanmaa): no chip in any year; the register leaves it out
+      - gaul1:3424  # Åland. GAUL also has it as a country of its own, ALA, where the register's chips are
     datasets: [fi_2020, fi_2021, fi_2022, fi_2023, fi_2024, fi_2025]
   fr:
     region: [FRA]

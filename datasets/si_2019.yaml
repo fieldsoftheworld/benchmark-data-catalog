@@ -41,8 +41,9 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels inside the extent are background, outside unknown (3).
-    label_extent: ../work/extents/si_2019.parquet
+    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
+    # elsewhere unknown (3).
+    admin_extent: [SVN]
     class_filter: filters/slovenia_filter.yaml
   stac:
     checksums: false

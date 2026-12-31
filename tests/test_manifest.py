@@ -70,10 +70,10 @@ def err(msg: str) -> None:
 def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
     """What is wrong with a recipe's label extent settings (none for an ordinary recipe).
 
-    Sample-area collections (``LABEL_EXTENT_SOURCES``) and wall-to-wall administrative
-    collections (``ADMIN_EXTENTS``, FAO GAUL 2024) read the extent ``tools/label_extent.py``
-    builds, keep border chips (outside the extent is unknown anyway) and build every mask
-    type; ftwd refuses ``label_extent`` together with ``presence_only``.
+    A collection labelled only inside its sample areas reads the extent
+    tools/label_extent.py builds, keeps border chips (outside the extent is unknown
+    anyway) and builds every mask type; ftwd refuses
+    label_extent together with presence_only.
     """
     stages = recipe.get("stages") or {}
     masks = stages.get("masks") or {}
@@ -82,14 +82,12 @@ def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
     extent = masks.get("label_extent")
     where = f"datasets/{dataset_id}.yaml"
     problems = []
-    has_admin = not masks.get("presence_only") and admin_extent_area(dataset_id) is not None
-    needs_extent = harmonized_id in LABEL_EXTENT_SOURCES or has_admin
-    if needs_extent and extent != label_extent_ref(dataset_id):
-        problems.append(f"{where}: {dataset_id} requires a label extent, so "
+    if harmonized_id in LABEL_EXTENT_SOURCES and extent != label_extent_ref(dataset_id):
+        problems.append(f"{where}: {harmonized_id} is labelled only inside its sample areas, so "
                         f"stages.masks.label_extent must be {label_extent_ref(dataset_id)!r}, got {extent!r}")
     if not extent:
         return problems
-    if harmonized_id not in LABEL_EXTENT_SOURCES and admin_extent_area(dataset_id) is None:
+    if harmonized_id not in LABEL_EXTENT_SOURCES:
         problems.append(f"{where}: label_extent set, but tools/label_extent.py has no builder "
                         f"for {harmonized_id or source!r}")
     if masks.get("presence_only"):
@@ -102,6 +100,27 @@ def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
     return problems
 
 
+def admin_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
+    """A recipe names exactly the GAUL units ``ADMIN_EXTENTS`` gives its dataset."""
+    masks = (recipe.get("stages") or {}).get("masks") or {}
+    area = None if masks.get("presence_only") else admin_extent_area(dataset_id)
+    expected = area and ({"region": [*area[0]], "exclude": [*area[1]]} if area[1] else [*area[0]])
+    got = masks.get("admin_extent")
+    if got == expected:
+        return []
+    return [f"datasets/{dataset_id}.yaml: stages.masks.admin_extent must be {expected!r}, got {got!r}"]
+
+
+for _did, _masks, _expect in [
+    ("nl_2024", {"admin_extent": ["NLD"]}, 0),
+    ("nl_2024", {}, 1),
+    ("fi_2024", {"admin_extent": ["FIN"]}, 1),
+    ("es_po_2025", {"presence_only": True}, 0),
+    ("xx_2020", {"admin_extent": ["NLD"]}, 1),
+]:
+    if len(admin_extent_problems(_did, {"stages": {"masks": _masks}})) != _expect:
+        err(f"admin_extent_problems self-test: {_did} {_masks} should give {_expect} problem(s)")
+
 # Self-test on fixtures, so the label extent rules are exercised even before any
 # label-extent recipe is committed.
 _good = {
@@ -111,29 +130,22 @@ _good = {
                          "mask_types": list(REQUIRED_MASK_TYPES)}},
 }
 _cases = {
-    "a correct recipe": ("glocab_2020", _good, []),
-    "a missing extent": ("glocab_2020", {**_good, "stages": {**_good["stages"], "masks": {
+    "a correct recipe": (_good, []),
+    "a missing extent": ({**_good, "stages": {**_good["stages"], "masks": {
         **_good["stages"]["masks"], "label_extent": None}}}, ["must be"]),
-    "border chips dropped": ("glocab_2020", {**_good, "stages": {**_good["stages"], "chips": {
+    "border chips dropped": ({**_good, "stages": {**_good["stages"], "chips": {
         "drop_border_chips": True}}}, ["keeps border chips"]),
-    "the wrong mask types": ("glocab_2020", {**_good, "stages": {**_good["stages"], "masks": {
+    "the wrong mask types": ({**_good, "stages": {**_good["stages"], "masks": {
         **_good["stages"]["masks"], "mask_types": ["semantic_3_class"]}}}, ["builds"]),
-    "presence_only too": ("glocab_2020", {**_good, "stages": {**_good["stages"], "masks": {
+    "presence_only too": ({**_good, "stages": {**_good["stages"], "masks": {
         **_good["stages"]["masks"], "presence_only": True}}}, ["alternatives"]),
-    "an extent on another collection": ("xx_2020", {**_good, "source_via": f"{HARMONIZED}/xx/collection.json"},
+    "an extent on another collection": ({**_good, "source_via": f"{HARMONIZED}/nl/collection.json"},
                                         ["no builder"]),
-    "an administrative extent": ("nl_2024", {**_good, "source_via": f"{HARMONIZED}/nl/collection.json",
-                                             "stages": {**_good["stages"], "masks": {
-                                                 **_good["stages"]["masks"],
-                                                 "label_extent": label_extent_ref("nl_2024")}}}, []),
-    "a missing administrative extent": ("nl_2024", {"source_via": f"{HARMONIZED}/nl/collection.json",
-                                                    "stages": {"masks": {"presence_only": False}}},
-                                        ["must be"]),
-    "an ordinary recipe": ("xx_2020", {"source_via": f"{HARMONIZED}/xx/collection.json",
-                                       "stages": {"masks": {"presence_only": False}}}, []),
+    "an ordinary recipe": ({"source_via": f"{HARMONIZED}/nl/collection.json",
+                            "stages": {"masks": {"presence_only": False}}}, []),
 }
-for _name, (_did, _recipe, _expect) in _cases.items():
-    _found = label_extent_problems(_did, _recipe)
+for _name, (_recipe, _expect) in _cases.items():
+    _found = label_extent_problems("glocab_2020", _recipe)
     if len(_found) != len(_expect) or not all(e in f for e, f in zip(_expect, _found)):
         err(f"label_extent_problems self-test, {_name}: expected {_expect}, got {_found}")
 
@@ -297,7 +309,7 @@ for dataset_id in sorted(declared & recipes):
     # Presence-only and label-extent collections too: since ftwd 5dcdeb0 every mask
     # type marks unknown pixels, so they publish the same set.
     masks = (recipe.get("stages") or {}).get("masks") or {}
-    for problem in label_extent_problems(dataset_id, recipe):
+    for problem in [*label_extent_problems(dataset_id, recipe), *admin_extent_problems(dataset_id, recipe)]:
         err(problem)
     mask_types = masks.get("mask_types") or []
     required_types = REQUIRED_MASK_TYPES

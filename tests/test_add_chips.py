@@ -179,6 +179,15 @@ with tempfile.TemporaryDirectory() as tmp:
     # The new selection: 0002 kept, 0004 dropped, 31UGR emptied, 0006 and 31UGS0002 added.
     new_ids = ["ftw-31UFS0002", "ftw-31UFS0006", "ftw-31UGS0002"]
     write_chips(staged / "be_wal_2022_chips.parquet", new_ids)
+    bordered = pq.read_table(staged / "be_wal_2022_chips.parquet")
+    pq.write_table(bordered.append_column("label_extent_sha256", pa.array(["ab"] * 3)),
+                   staged / "be_wal_2022_chips.parquet")
+    try:
+        update.diff()
+        errors.append("a new label extent changes the kept chips' masks, but diff accepts it")
+    except add_chips.AddChipsError as err:
+        check("rebuild it" in str(err), f"a changed label extent asks for a rebuild: {err}")
+    pq.write_table(bordered, staged / "be_wal_2022_chips.parquet")
     update.diff()
     check((update.state["added"], update.state["dropped"]) == (2, 2), f"two added, two dropped: {update.state}")
 

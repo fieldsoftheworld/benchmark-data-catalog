@@ -133,6 +133,8 @@ COLUMNS = {
     "landcover_clouds_pct": "Percent of the chip's valid IO land-cover pixels in the class Clouds.",
     "landcover_rangeland_pct": "Percent of the chip's valid IO land-cover pixels in the class Rangeland.",
     "landcover_nodata_pct": "Percent of the chip's counted IO land-cover pixels with no class.",
+    **{f"q{q}_nodata_pct": f"Percent of the chip with no data in its Q{q} Sentinel-2 mosaic. Empty for a "
+                           "chip without that mosaic." for q in range(1, 5)},
     "climate_zone": "Koppen-Geiger symbol of the chip's climate zone, such as Cfb or BWh." + CLIMATE_NOTE,
     "climate_zone_code": "Class number of climate_zone in the map's legend, 1 (Af) to 30 (EF)." + CLIMATE_NOTE,
     "climate_zone_name": "Description of climate_zone in the map's legend, such as Temperate, no dry "

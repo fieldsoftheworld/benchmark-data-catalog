@@ -1106,6 +1106,7 @@ _ITEM_MIRROR_STRUCTURAL_COLUMNS = {
     "end_datetime": "End of the item's temporal extent, for an item spanning a range rather than an instant.",
     "renders": "Named, ready-to-render visualizations of this item's assets (STAC render extension).",
     "bbox": "Bounding box of the item's geometry.",
+    "proj:code": "Coordinate reference system of the item's rasters, such as EPSG:32633 (STAC projection extension).",
     # Only on the Sentinel-2 scene child items (planting / harvest) of a chip.
     "eo:cloud_cover": "Cloud cover of the selected Sentinel-2 scene, in percent (STAC eo extension).",
     "geometry": "The item's footprint geometry (the chip square), in EPSG:4326.",
