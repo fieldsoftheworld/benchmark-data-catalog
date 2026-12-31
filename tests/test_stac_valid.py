@@ -99,6 +99,7 @@ def fail(message: str) -> None:
 # or a floor with an upper bound holds the exemption open after the fix ships.
 try:
     from stac_check.lint import Linter
+    from stac_validator.utilities import set_schema_cache_size
 except ImportError:
     fail("stac-check is not installed, so this gate checks nothing")
 
@@ -129,6 +130,11 @@ def declares_profile(doc: dict) -> bool:
 
 #: Each worker loads the schemas again, so more than this buys little.
 MAX_WORKERS = min(8, os.cpu_count() or 1)
+
+
+#: One item needs 17 remote schemas. stac-validator keeps 16, so it would download them
+#: again for every item, until the schema server answers 429 and every check fails.
+SCHEMA_CACHE_SIZE = 256
 
 
 def lint(path: str) -> tuple[bool, str, list[str]]:
@@ -177,7 +183,11 @@ def main() -> None:
         objects = stac_objects(BASE, scope, errors)
         reachable = [rel for rel, can_crash in objects if can_crash]
         paths = [str(BASE / rel) for rel, _ in objects]
-        with ProcessPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        with ProcessPoolExecutor(
+            max_workers=MAX_WORKERS,
+            initializer=set_schema_cache_size,
+            initargs=(SCHEMA_CACHE_SIZE,),
+        ) as pool:
             verdicts = list(pool.map(lint, paths, chunksize=4))
 
     for (rel, _), (valid, error_msg, notes) in zip(objects, verdicts):

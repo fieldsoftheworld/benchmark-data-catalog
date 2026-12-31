@@ -65,7 +65,7 @@ def is_data_href(href: str) -> bool:
 
 def resolve_href_status(
     path: Path, href: str, *, is_item: bool, is_data: bool,
-    base: Path, staging: Path, ci_light: bool,
+    base: Path, staging: Path, ci_light: bool, batch: bool = False,
 ) -> str:
     """Where ``href`` (found in the document at ``path``) resolves.
 
@@ -75,7 +75,9 @@ def resolve_href_status(
     is a ``rel: item`` link or a data-suffixed asset href — the two kinds of
     href step 2 exists to check, which CI_LIGHT cannot do because the bytes
     are not on disk; ``"missing"`` otherwise, which the caller must treat as
-    an error.
+    an error. ``batch`` (a BDC_SCOPE_DATASETS run) also skips the all-chips
+    collection's data when ``staging/chips/`` does not exist: a builder holds
+    only its own datasets.
     """
     if (path.parent / href).resolve().exists():
         return "ok"
@@ -91,6 +93,8 @@ def resolve_href_status(
         if parts == (ALL_CHIPS,) and "/" not in name and name not in ("", ".", "..") \
                 and (staging / ALL_CHIPS / name).exists():
             return "ok"
+        if batch and is_data and parts == (ALL_CHIPS,) and not (staging / ALL_CHIPS).exists():
+            return "skip"
     return "missing"
 
 
@@ -147,6 +151,14 @@ def _self_test() -> None:
 
         # The all-chips collection's data is staged at staging/chips/.
         chips_doc = base / ALL_CHIPS / "collection.json"
+        for batch, expected in ((True, "skip"), (False, "missing")):
+            _self_check(
+                resolve_href_status(
+                    chips_doc, "./chips.parquet", is_item=False, is_data=True,
+                    base=base, staging=staging, ci_light=False, batch=batch,
+                ) == expected,
+                f"the all-chips data without staging/chips/ is {expected} (batch={batch})",
+            )
         (staging / ALL_CHIPS).mkdir()
         (staging / ALL_CHIPS / "chips.parquet").write_text("x")
         _self_check(
@@ -245,6 +257,7 @@ def stac_documents() -> list[Path]:
 
 
 SCOPE = gate_scope(ROOT, BASE)
+BATCH = SCOPE is not None and SCOPE.datasets is not None
 documents = stac_documents()
 checked = 0
 
@@ -258,7 +271,7 @@ for path in documents:
             continue
         status = resolve_href_status(
             path, href, is_item=link.get("rel") == "item", is_data=is_data_href(href),
-            base=BASE, staging=STAGING, ci_light=CI_LIGHT,
+            base=BASE, staging=STAGING, ci_light=CI_LIGHT, batch=BATCH,
         )
         if status == "skip":
             skipped += 1
@@ -273,7 +286,7 @@ for path in documents:
             continue
         status = resolve_href_status(
             path, href, is_item=False, is_data=is_data_href(href),
-            base=BASE, staging=STAGING, ci_light=CI_LIGHT,
+            base=BASE, staging=STAGING, ci_light=CI_LIGHT, batch=BATCH,
         )
         if status == "skip":
             skipped += 1
@@ -284,8 +297,8 @@ for path in documents:
 
 if skipped:
     print(
-        f"note   {skipped} item/data href(s) not checked: CI_LIGHT is set and "
-        "they live in\n       object storage, not git. Run without CI_LIGHT "
+        f"note   {skipped} item/data href(s) not checked: they live in object "
+        "storage, not git.\n       Run without CI_LIGHT and BDC_SCOPE_DATASETS "
         "locally to check them."
     )
 
