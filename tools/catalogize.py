@@ -2296,7 +2296,7 @@ def _background_rule(regions: dict, manifest: dict) -> str:
         "cut at the halfway line to other land.\n"
         "- No register of the source has a field in the cell after its class filter, in any "
         "of the source's years. Land the class filter leaves out (such as alpine pasture or "
-        "forest) counts as background here, as it does in the field chips' masks.\n"
+        "forest) counts as background here.\n"
         "- Each cell has one year, chosen by a hash of its id and frozen in the source's "
         "selection record; its imagery is that year's four quarterly mosaics. A year added "
         "later only adds cells.\n"

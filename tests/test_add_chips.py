@@ -188,6 +188,14 @@ with tempfile.TemporaryDirectory() as tmp:
     except add_chips.AddChipsError as err:
         check("rebuild it" in str(err), f"a changed label extent asks for a rebuild: {err}")
     pq.write_table(bordered, staged / "be_wal_2022_chips.parquet")
+    saved = json.loads((update.saved / "collection.json").read_text())
+    write_json(update.saved / "collection.json", {**saved, "ftw:presence_only": True})
+    try:
+        update.diff()
+        errors.append("a changed presence_only changes the kept chips' masks, but diff accepts it")
+    except add_chips.AddChipsError as err:
+        check("presence_only changed" in str(err), f"a changed presence_only asks for a rebuild: {err}")
+    write_json(update.saved / "collection.json", saved)
     update.diff()
     check((update.state["added"], update.state["dropped"]) == (2, 2), f"two added, two dropped: {update.state}")
 

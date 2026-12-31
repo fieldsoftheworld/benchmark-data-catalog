@@ -18,7 +18,8 @@ declares each wall-to-wall source's region as GAUL 2024 units, the units it leav
 and its datasets; this tool works from it:
 
 - ``check``: every published dataset is in exactly one source or in ``not_eligible``,
-  sources hold only wall-to-wall datasets without a label extent, the units parse.
+  sources hold only wall-to-wall datasets without a label extent (apart from
+  ``reviewed_only`` ones, whose reviewed chips stay), the units parse.
   The regions of pooled datasets of one year must not overlap, compared by GAUL
   second-level unit from the committed ``gaul_units.csv`` (``units`` writes it), so a
   country and a unit inside it are caught. ``tests/test_background.py`` runs the same
