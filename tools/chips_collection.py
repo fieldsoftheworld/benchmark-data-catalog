@@ -116,6 +116,8 @@ COLUMNS = {
                       "few admin2 areas to balance).",
     "split_admin2_v1": "train, val or test for whole admin2 units, balanced to 80/10/10 "
                        "within each country. A unit with a presence-only chip is train.",
+    "label_extent_pct": "Percent of the chip where unlabelled land is background, not unknown. 100 for a "
+                        "collection labelled completely, empty for a presence-only one.",
     "landcover_year": "Year of the Impact Observatory land-cover map read for the chip: the "
                       "collection's year, else the nearest year IO has (chips after 2023 use "
                       "2023). Empty where IO has no map." + LANDCOVER_NOTE,

@@ -105,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="the table to carry frozen splits from (default: the published one)")
     parser.add_argument("--drop", nargs="*", default=[],
                         help="datasets whose frozen splits may be lost: left out entirely, or "
-                             "chips a rebuild no longer has")
+                             "chips a rebuild no longer has; the rebuild's own split_predefined replaces theirs")
     parser.add_argument("--drop-chips", type=Path, default=None,
                         help="CSV (dataset, id) of chips that may go with their frozen splits, "
                              "e.g. the dropped.csv files of tools/add_chips.py, concatenated")

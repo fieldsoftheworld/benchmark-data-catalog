@@ -719,8 +719,8 @@ def _union_part(dataset: str, recipe: dict) -> tuple[str, Path, str, str, str]:
     if filter_file:
         flt = ClassFilter.from_file(ROOT / "datasets" / filter_file)
         column = cf.resolve_column(path, flt)
-        flt.validate_against(cf.get_distinct_classes(path, column))
-        kept = cf.include_condition(flt, column)
+        flt.validate_against(cf.get_distinct_classes(path, column, flt.blank_column))
+        kept = cf.kept_condition(path, flt, column)
     return dataset, path, geom, crs_text, kept
 
 

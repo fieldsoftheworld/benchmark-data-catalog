@@ -104,8 +104,8 @@ def next_ids(rows: list[dict[str, str]], n: int, *, imagery: bool) -> list[str]:
 def leftover_builds(dataset_ids: list[str], staging: Path = STAGING) -> list[str]:
     """The ids whose ``staging/<id>/`` already has chip folders from an earlier build.
 
-    A metadata pass over them would keep what it finds: masks burned under an older
-    class filter, the folders of chips the dataset no longer has, and old imagery.
+    A metadata pass over them would keep the folders of chips the dataset no longer has
+    and old imagery.
     """
     return [d for d in dataset_ids if any((staging / d / "chips").glob("*/*"))]
 

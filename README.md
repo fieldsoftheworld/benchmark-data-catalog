@@ -165,6 +165,11 @@ nobody has judged yet. A judgment goes in `LICENSES` in ftwd's
 `presence_only` is the collection's `ftw:presence_only`, and `background` its
 `ftw:background` (a background collection's chips, all-zero masks).
 
+`label_extent_pct` is the share (0-100) of the chip where unlabelled land is background. In
+the rest it is unknown, so select 100 for fully labelled chips. It is rounded to 0.01, so a
+chip at 100 can still have a few unknown (3) mask pixels, which metrics should ignore. It is
+100 for a dataset without a label extent and null for a presence-only one.
+
 `q1_nodata_pct` to `q4_nodata_pct` are the share (0-100) of the chip with no data in each
 quarterly Sentinel-2 mosaic, from the dataset's `items.parquet`, so training can leave out a
 quarter that is mostly missing. They are null for a chip without that mosaic, and for a
@@ -255,9 +260,11 @@ differs from the bucket's table or tiles: stage them and rerun `chips_collection
 Rebuild and upload it after each dataset publish and before `prune_bucket.py`, so the
 table never lists a chip prune has deleted, with `--staged` naming the datasets just rebuilt:
 they are read from `staging/`, and every other dataset's `split_legacy` and
-`split_predefined` are carried from the published table. The build refuses to lose a
+`split_predefined` are carried from the published table. A rebuilt dataset also keeps each
+chip's published train or val in `split_predefined`. The build refuses to lose a
 frozen split (a dataset left out, or chips that vanish from one) unless `--drop <id>`
-allows it for that dataset, and refuses to change a
+allows it for that dataset (which also replaces its published `split_predefined` with the
+rebuild's own), and refuses to change a
 carried chip's `split_hash_v1`. A val or test admin2 unit that gains a presence-only chip becomes
 train as a whole, including the chips other datasets have there. The build warns about each unit
 where other datasets lose val or test chips, so read its warnings before uploading: one stray
@@ -379,8 +386,8 @@ background) before it's written and registered as the collection's
        uv run python tools/build.py <id> --through stac
        uv run python tools/build.py <id> --only docs
 
-   Start a rebuild from an empty `staging/<id>/`: masks, images and chips already
-   there are kept, even when the class filter or the chips have changed.
+   Start a rebuild from an empty `staging/<id>/`: images and the folders of chips already
+   there are kept, even when the chips have changed.
    `tools/check_staging.py <id>` checks that every chip has its masks and nothing is left over.
 
 4. Copy the built collection into `catalog/` and regenerate the root
@@ -579,6 +586,9 @@ Rebuild a dataset with `drop_hidden_fields: true` from `reproject` instead if it
 `*_fields_filtered.parquet` was made before ftwd PR 197. That PR changed the order overlapping
 fields are drawn in, so ftwd refuses the older file. Don't rerun only the `filter` stage and
 resume: the kept chips' masks would not match the new file.
+
+Rebuild a dataset too if its class filter has changed since it was published. `add_chips.py`
+doesn't check that, and it would select chips from the fields the old filter kept.
 
 It checks that the staged chips parquet and `items.parquet` and `catalog/<source>/<id>/` are
 the bucket's, saves them, and runs ftwd's chips stage (and splits, for a recipe that has
