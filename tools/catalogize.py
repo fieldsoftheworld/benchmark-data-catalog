@@ -2205,6 +2205,8 @@ _REASON_NOTES = {
     "kept field in the national register (es_2025)": "Spain's 2025 national register has a "
                                                      "field the class filter keeps in the cell, "
                                                      "though the regional register doesn't",
+    "kept field after a filter change": "a changed class filter now keeps a field in the cell, "
+                                        "so it can be a chip of the field collection instead",
 }
 
 
