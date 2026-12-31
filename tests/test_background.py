@@ -65,9 +65,10 @@ check(regions.not_eligible.get("za_fusion_ml_2017") is not None, "za_fusion_ml i
 check(all(regions.not_eligible.get(f"cz_{y}") for y in range(2019, 2026)) and "cz" not in regions.sources,
       "cz is not eligible: its register lacks most permanent grassland")
 dropped = {f"bg_{y}" for y in range(2021, 2026)} | {f"de_sh_{y}" for y in (2023, 2024, 2025)} | {"ec_lt_2021"}
-check(set(regions.reviewed_only) == dropped
-      and all(any(d in s.datasets for s in regions.sources.values()) for d in dropped),
-      "bg, de_sh and ec_lt keep their reviewed background chips without field collections")
+kept = dropped | {f"pt_{y}" for y in (2017, 2018, 2019, 2020, 2021, 2022, 2023, 2025)}
+check(set(regions.reviewed_only) == kept
+      and all(any(d in s.datasets for s in regions.sources.values()) for d in kept),
+      "bg, de_sh, ec_lt and the presence-only pt keep their reviewed background chips")
 pt = regions.sources.get("pt")
 check(pt is not None and {"gaul1:3722", "gaul1:3723", "gaul1:3720"} <= set(pt.exclude),
       "pt leaves out Madeira and the Azores")
@@ -497,6 +498,22 @@ if rasterio is not None:
               == [("sheet_001.jpg", "1", "ftw-32UNA0000", "2023", "q2"), ("sheet_001.jpg", "2", "ftw-32UNA0001", "2023", "q2"),
                   ("sheet_002.jpg", "3", "ftw-32UNA0002", "2023", "q2")], f"index: {index}")
         check((out / "sheet_002.jpg").is_file(), "sheets written")
+
+# A dataset's recipe calls unlabelled land background only inside its ADMIN_EXTENTS units,
+# which must hold the whole region its background chips come from.
+import new_dataset  # noqa: E402
+
+for _source in regions.sources.values():
+    for _dataset in _source.datasets:
+        if _dataset in regions.reviewed_only:  # its labels aren't used as complete
+            continue
+        _region = _source.own_area(_dataset)
+        _units, _left_out = new_dataset.admin_extent_area(_dataset) or ((), ())
+        check(set(_region.region) <= set(_units) and set(_left_out) <= set(_region.exclude),
+              f"{_dataset}: ADMIN_EXTENTS {_units} less {_left_out} doesn't cover its region {_region}")
+        if _source.name not in ("de_nds", "fi"):
+            check((_units, _left_out) == (_region.region, _region.exclude),
+                  f"{_dataset}: ADMIN_EXTENTS differs from its region {_region}")
 
 if errors:
     for e in errors:

@@ -35,13 +35,14 @@ Two exceptions, both explicit:
   every mask type marks unlabelled pixels unknown instead of background (semantic 3,
   instance 4294967295, DECODE boundary 3, DECODE distance NaN; ftwd 5dcdeb0).
 - A row whose harmonized collection is in ``LABEL_EXTENT_SOURCES`` is labelled
-  completely only inside its sample areas, and a wall-to-wall administrative
-  dataset in ``ADMIN_EXTENTS`` is labelled completely only inside its country,
-  state or canton (FAO GAUL 2024, less any uncovered island units). Either way,
-  its recipe sets ``stages.masks.label_extent`` to ``work/extents/<id>.parquet``,
-  which ``tools/label_extent.py`` builds (``run_batch.py`` runs it when the file is
-  missing): unlabelled pixels inside are background, outside unknown, in every mask
-  type. Its mask types are ``MASK_TYPES``, like every other dataset's.
+  completely only inside its sample areas: its recipe sets
+  ``stages.masks.label_extent`` to ``work/extents/<id>.parquet``, which
+  ``tools/label_extent.py`` builds (``run_batch.py`` runs it when the file is missing).
+- A wall-to-wall administrative dataset in ``ADMIN_EXTENTS`` is labelled completely
+  only inside its country, state or canton: its recipe names those FAO GAUL 2024 units
+  in ``stages.masks.admin_extent``, and ftwd builds the area.
+  With either, unlabelled pixels inside are background and outside unknown, in every
+  mask type, so border chips are kept.
 """
 from __future__ import annotations
 
@@ -81,7 +82,9 @@ PRESENCE_ONLY = "Presence-only"
 LABEL_EXTENT_SOURCES = ("ai4sf_ml", "glocab", "rw_rwanda_ml", "wri_trazo_ml")
 # FAO GAUL 2024 (region, exclude) units for wall-to-wall administrative datasets,
 # keyed by dataset_id (for derived splits such as es_2025) or source_stem.
-# Verified against datasets/background/regions.yaml by tests/test_label_extent.py.
+# Each covers its background region in datasets/background/regions.yaml
+# (tests/test_background.py). Two are wider, because the registers also have fields there:
+# Bremen and Hamburg in Niedersachsen's, and Åland in Finland's.
 ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "at": (("AUT",), ()),
     "be_vlg": (("gaul1:3327",), ()),
@@ -104,7 +107,7 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "ch_vs": (("gaul1:3943",), ()),
     "ch_zg": (("gaul1:3945",), ()),
     "ch_zh": (("gaul1:3946",), ()),
-    "de_nds": (("gaul1:3464",), ()),
+    "de_nds": (("gaul1:3464", "gaul1:3460", "gaul1:3461"), ()),
     "dk": (("DNK",), ()),
     "ee": (("EST",), ()),
     "es_2025": (("gaul1:3896",), ()),
@@ -112,7 +115,7 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "es_cm": (("gaul1:3885",), ()),
     "es_ib": (("gaul1:3893",), ()),
     "es_vc": (("gaul1:3890",), ()),
-    "fi": (("FIN",), ("gaul1:3424",)),
+    "fi": (("FIN", "ALA"), ()),
     "fr": (("FRA",), ()),
     "hr": (("HRV",), ()),
     "ie": (("IRL",), ()),
@@ -121,25 +124,13 @@ ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "lt": (("LTU",), ()),
     "lv": (("LVA",), ()),
     "nl": (("NLD",), ()),
-    "pt": (
-        ("PRT",),
-        (
-            "gaul1:3720",
-            "gaul1:3721",
-            "gaul1:3724",
-            "gaul1:3725",
-            "gaul1:3726",
-            "gaul1:3722",
-            "gaul1:3723",
-        ),
-    ),
     "se": (("SWE",), ()),
     "si": (("SVN",), ()),
     "sk": (("SVK",), ()),
 }
 # Presence-only sources near a border, by source_stem: only chips centered in these countries
 # are kept, since `ftwd chips-table` puts every admin2 unit with a presence-only chip in train.
-COUNTRIES = {"cz": ("CZE",)}
+COUNTRIES = {"cz": ("CZE",), "pt": ("PRT",)}
 MASK_TYPES = ["instance", "semantic_2_class", "semantic_3_class", "decode_boundary", "decode_distance"]
 
 
@@ -170,10 +161,14 @@ def admin_extent_area(
     return ADMIN_EXTENTS.get(stem)
 
 
+def admin_extent_yaml(area: tuple[tuple[str, ...], tuple[str, ...]]) -> str:
+    """The recipe's ``admin_extent``, as YAML flow text."""
+    region, exclude = ("[" + ", ".join(units) + "]" for units in area)
+    return f"{{region: {region}, exclude: {exclude}}}" if area[1] else region
+
+
 def has_label_extent(row: dict[str, str]) -> bool:
-    if row["harmonized_id"] in LABEL_EXTENT_SOURCES:
-        return True
-    return admin_extent_area(row["dataset_id"], row) is not None
+    return row["harmonized_id"] in LABEL_EXTENT_SOURCES
 
 
 def label_extent_file(dataset_id: str) -> str:
@@ -388,6 +383,7 @@ def recipe_text(
     countries = COUNTRIES.get(tracking.source_stem(row))
     countries_line = (f"    # Drop chips centered in another country.\n"
                       f"    countries: [{', '.join(countries)}]\n") if countries else ""
+    area = None if extent else admin_extent_area(dataset_id, row)
     if dataset_id in DERIVED:
         source = (f"Input is derived from harmonized collections by {DERIVED[dataset_id]['script']};\n"
                   f"# run it before building.")
@@ -398,6 +394,10 @@ def recipe_text(
                    f" tools/label_extent.py builds it.")
         extent_line = (f"    # Unlabelled pixels inside the extent are background, outside unknown (3).\n"
                        f"    label_extent: {label_extent_ref(dataset_id)}\n")
+    elif area is not None:
+        extent_line = ("    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are\n"
+                       "    # background, elsewhere unknown (3).\n"
+                       f"    admin_extent: {admin_extent_yaml(area)}\n")
     else:
         extent_line = ""
     return f"""\
@@ -428,7 +428,7 @@ stages:
     min_coverage: 0.01
     # Border chips may cut wall-to-wall labels short; in presence-only data (or outside a
     # label extent) unlabelled pixels are unknown anyway, and sparse samples would lose every chip.
-    drop_border_chips: {"false" if presence_only or extent else "true"}
+    drop_border_chips: {"false" if presence_only or extent or area else "true"}
     # Country, first- and second-level unit names per chip (FAO GAUL 2024).
     admin_names: true
 {countries_line}    # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.

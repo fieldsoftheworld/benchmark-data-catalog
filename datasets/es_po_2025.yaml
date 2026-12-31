@@ -36,6 +36,8 @@ stages:
   chips:
     min_coverage: 0.01
     drop_border_chips: false
+    # Leave out chips centered in France or Portugal.
+    countries: [ESP]
     admin_names: true
     field_embeddings: true
   masks:

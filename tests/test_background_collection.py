@@ -120,9 +120,11 @@ check(recipe["metadata"]["title"] == "Aa — 2022, background chips"
 check("of the region (and a 2 km sea band) where no register of the source has a field"
       in recipe["metadata"]["description"],
       f"a source with sea chips names the band: {recipe['metadata']['description']}")
-po_field = {**FIELD, "stages": {**FIELD["stages"], "masks": {**FIELD["stages"]["masks"], "presence_only": True}}}
+po_field = {**FIELD, "stages": {**FIELD["stages"], "chips": {**FIELD["stages"]["chips"], "countries": ["AAA"]}, "masks": {**FIELD["stages"]["masks"], "presence_only": True}}}
 check(bc.background_recipe(po_field, "aa", "aa_2022")["stages"]["masks"]["presence_only"] is False,
       "a presence-only source's reviewed background chips are background, not unknown")
+check("countries" not in bc.background_recipe(po_field, "aa", "aa_2022")["stages"]["chips"],
+      "a background recipe keeps every selected chip")
 landlocked = bc.background_recipe(FIELD, "aa", "aa_2022", {"land": 4})
 check("sea" not in landlocked["metadata"]["description"],
       f"a source with land chips alone doesn't: {landlocked['metadata']['description']}")

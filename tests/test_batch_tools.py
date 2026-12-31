@@ -216,9 +216,10 @@ finally:
 from ftw_dataset_tools.api.config import DatasetConfig  # noqa: E402
 
 EXTENT_IDS = ["ai4sf_ml_2021", "glocab_2017", "glocab_2018", "glocab_2019", "glocab_2020",
-              "rw_rwanda_ml_2021", *(f"wri_trazo_ml_{y}" for y in range(2020, 2025)),
-              "nl_2024", "ch_zh_2025", "sk_2025", "es_2025"]
-for real_id in [*EXTENT_IDS, "br_ba_lem_2020", "es_po_2025"]:
+              "rw_rwanda_ml_2021", *(f"wri_trazo_ml_{y}" for y in range(2020, 2025))]
+ADMIN_IDS = {"nl_2024": ["NLD"], "ch_zh_2025": ["gaul1:3946"], "es_2025": ["gaul1:3896"],
+             "fi_2020": ["FIN", "ALA"]}
+for real_id in [*EXTENT_IDS, *ADMIN_IDS, "br_ba_lem_2020", "es_po_2025"]:
     real = tracking.row(real_id)
     check(new_dataset.row_problem(real) is None, f"{real_id}: {new_dataset.row_problem(real)}")
     check("label-extent support" not in real["issues"], f"{real_id}: obsolete issue {real['issues']!r}")
@@ -232,8 +233,11 @@ for real_id in [*EXTENT_IDS, "br_ba_lem_2020", "es_po_2025"]:
     if real_id in EXTENT_IDS:
         check(masks.get("label_extent") == f"../work/extents/{real_id}.parquet"
               and masks["presence_only"] is False, f"{real_id}: reads its label extent: {masks}")
+    elif real_id in ADMIN_IDS:
+        check(masks.get("admin_extent") == ADMIN_IDS[real_id] and "label_extent" not in masks
+              and masks["presence_only"] is False, f"{real_id}: names its GAUL units: {masks}")
     else:
-        check("label_extent" not in masks and masks["presence_only"] is True,
+        check("label_extent" not in masks and "admin_extent" not in masks and masks["presence_only"] is True,
               f"{real_id}: presence-only, no extent: {masks}")
     # ftwd's own validation (label_extent with presence_only, mask types); the extent file
     # itself is checked when ftwd loads the recipe from disk, not here.

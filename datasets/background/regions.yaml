@@ -99,7 +99,7 @@ sources:
   fi:
     region: [FIN]
     exclude:
-      - gaul1:3424  # Åland (Ahvenanmaa): no chip in any year; the register leaves it out
+      - gaul1:3424  # Åland. GAUL also has it as a country of its own, ALA, where the register's chips are
     datasets: [fi_2020, fi_2021, fi_2022, fi_2023, fi_2024, fi_2025]
   fr:
     region: [FRA]
@@ -200,3 +200,12 @@ reviewed_only:
   de_sh_2025: field blocks, not fields
   # EuroCrops' 2021 edition lacks many fields that lt_2024 and lt_2025 have.
   ec_lt_2021: many fields aren't labelled
+  # The register lacks many visible fields, so pt's own labels are presence-only.
+  pt_2017: many fields aren't labelled
+  pt_2018: many fields aren't labelled
+  pt_2019: many fields aren't labelled
+  pt_2020: many fields aren't labelled
+  pt_2021: many fields aren't labelled
+  pt_2022: many fields aren't labelled
+  pt_2023: many fields aren't labelled
+  pt_2025: many fields aren't labelled

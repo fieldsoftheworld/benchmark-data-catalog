@@ -33,6 +33,8 @@ stages:
     min_coverage: 0.01
     drop_border_chips: false
     admin_names: true
+    # Drop chips centered in another country.
+    countries: [PRT]
     field_embeddings: true
   masks:
     # Drop fields at least 95% under fields drawn over them (the instance mask can't show them).
@@ -40,11 +42,9 @@ stages:
     mask_types: [instance, semantic_2_class, semantic_3_class, decode_boundary, decode_distance]
     resolution: 2.5
     workers: 16
-    presence_only: false
+    presence_only: true
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels inside the extent are background, outside unknown (3).
-    label_extent: ../work/extents/pt_2018.parquet
     class_filter: filters/portugal_filter.yaml
   stac:
     checksums: false

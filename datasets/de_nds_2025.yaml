@@ -40,8 +40,9 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels inside the extent are background, outside unknown (3).
-    label_extent: ../work/extents/de_nds_2025.parquet
+    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
+    # elsewhere unknown (3).
+    admin_extent: [gaul1:3464, gaul1:3460, gaul1:3461]
     class_filter: filters/de-bb-nds-nrw_filter.yaml
   stac:
     checksums: false

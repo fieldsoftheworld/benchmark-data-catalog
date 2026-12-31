@@ -40,6 +40,8 @@ stages:
   chips:
     min_coverage: 0.01
     drop_border_chips: false
+    # Leave out chips centered in France or Portugal.
+    countries: [ESP]
     admin_names: true
     field_embeddings: true
   masks:
@@ -51,8 +53,9 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
-    # Unlabelled pixels inside País Vasco are background, outside unknown (3).
-    label_extent: ../work/extents/es_2025.parquet
+    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
+    # elsewhere unknown (3).
+    admin_extent: [gaul1:3896]
     class_filter: filters/es_merged_filter.yaml
   stac:
     checksums: false

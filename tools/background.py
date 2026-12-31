@@ -18,8 +18,7 @@ declares each wall-to-wall source's region as GAUL 2024 units, the units it leav
 and its datasets; this tool works from it:
 
 - ``check``: every published dataset is in exactly one source or in ``not_eligible``,
-  sources hold only wall-to-wall datasets (whose ``label_extent``, when set, matches
-  their declared administrative region), the units parse.
+  sources hold only wall-to-wall datasets without a label extent, the units parse.
   The regions of pooled datasets of one year must not overlap, compared by GAUL
   second-level unit from the committed ``gaul_units.csv`` (``units`` writes it), so a
   country and a unit inside it are caught. ``tests/test_background.py`` runs the same
@@ -256,15 +255,8 @@ def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, d
         masks = ((recipes.get(dataset) or {}).get("stages") or {}).get("masks") or {}
         if masks.get("presence_only"):
             problems.append(f"{source.name}: {dataset} has presence-only labels")
-        elif masks.get("label_extent"):
-            from new_dataset import admin_extent_area
-
-            expected_area = source.own_area(dataset)
-            if admin_extent_area(dataset, row) != (expected_area.region, expected_area.exclude):
-                problems.append(
-                    f"{source.name}: {dataset} has a non-administrative label extent "
-                    f"(does not match regions.yaml {expected_area.region})"
-                )
+        if masks.get("label_extent"):
+            problems.append(f"{source.name}: {dataset} has a label extent (labelled only in sample areas)")
     return problems + _year_problems(source, rows, units)
 
 

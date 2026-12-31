@@ -57,7 +57,7 @@ CHIP_SETTINGS = {
 }
 #: Chips stage keys of a field recipe a background build leaves out: the selection
 #: is its grid.
-DROPPED_CHIP_KEYS = ("grid_file", "border_gap_chips")
+DROPPED_CHIP_KEYS = ("grid_file", "border_gap_chips", "countries")
 #: Stages of a field recipe a background build leaves out: ftwd refuses a scale, and a
 #: predefined split belongs to the field chips' source.
 DROPPED_STAGES = ("scale", "splits")

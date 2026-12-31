@@ -32,7 +32,6 @@ except ImportError as missing:
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-import background  # noqa: E402
 import label_extent  # noqa: E402
 import new_dataset  # noqa: E402
 from ftw_dataset_tools.api.label_extent import load_label_extent  # noqa: E402
@@ -80,14 +79,6 @@ def build(row: dict, builder, out: Path) -> dict[str, shapely.Geometry]:
 
 check(set(label_extent.BUILDERS) == set(new_dataset.LABEL_EXTENT_SOURCES),
       "every LABEL_EXTENT_SOURCES collection has a builder, and no other")
-_bg_regions = background.load_regions()
-for _src in _bg_regions.sources.values():
-    for _ds in _src.datasets:
-        if _ds in _bg_regions.reviewed_only:
-            continue
-        _area = _src.own_area(_ds)
-        check(new_dataset.admin_extent_area(_ds) == (_area.region, _area.exclude),
-              f"{_ds}: ADMIN_EXTENTS {new_dataset.admin_extent_area(_ds)} != regions.yaml {_area}")
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)
@@ -208,43 +199,6 @@ with tempfile.TemporaryDirectory() as tmp:
           f"only the year's regions (acre 2020, not pampas 2021): {sorted(chips)}")
     check(abs(chips.get("acre/tile_1", shapely.Polygon()).area - 0.02 * 0.02) < 1e-12,
           "a chip's extent is its label mask's footprint, not the fields in the parquet")
-
-    # --- GAUL administrative extents: adjacent units dissolve, excluded units left out ---
-    by_country = tmp / "gaul" / "by_country"
-    by_country.mkdir(parents=True)
-    write_fields(by_country / "PRT.parquet", [
-        {"iso3_code": "PRT", "gaul1_code": 100, "gaul2_code": 1001,
-         "geometry": shapely.box(-8.5, 38.0, -8.0, 39.0)},
-        {"iso3_code": "PRT", "gaul1_code": 100, "gaul2_code": 1002,
-         "geometry": shapely.box(-8.0, 38.0, -7.5, 39.0)},
-        {"iso3_code": "PRT", "gaul1_code": 3720, "gaul2_code": 37201,
-         "geometry": shapely.box(-27.3, 38.6, -27.0, 38.8)},
-    ])
-    write_fields(by_country / "ESP.parquet", [
-        {"iso3_code": "ESP", "gaul1_code": 3891, "gaul2_code": 38911,
-         "geometry": shapely.box(-7.5, 38.0, -7.0, 39.0)},
-    ])
-    units_csv = tmp / "gaul_units.csv"
-    units_csv.write_text(
-        "iso3_code,gaul1_code,gaul2_code\n"
-        "PRT,100,1001\nPRT,100,1002\nPRT,3720,37201\nESP,3891,38911\n"
-    )
-    old_gaul, old_units = label_extent.GAUL_SOURCE, label_extent.GAUL_UNITS
-    label_extent.GAUL_SOURCE = str(by_country / "*.parquet")
-    label_extent.GAUL_UNITS = units_csv
-    new_dataset.ADMIN_EXTENTS["pt_test"] = (("PRT",), ("gaul1:3720",))
-    try:
-        pt_ext = build({"dataset_id": "pt_test_2025", "harmonized_id": "pt",
-                        "source_stem": "pt_test", "year": "2025", "wall_to_wall": "Yes"},
-                       label_extent.gaul_extent, tmp / "pt_gaul.parquet")
-    finally:
-        label_extent.GAUL_SOURCE, label_extent.GAUL_UNITS = old_gaul, old_units
-        new_dataset.ADMIN_EXTENTS.pop("pt_test", None)
-    check(len(pt_ext) == 1, f"two adjacent mainland GAUL2 units dissolve into 1 part: {list(pt_ext)}")
-    pt_shape = shapely.union_all(list(pt_ext.values()))
-    check(pt_shape.contains(shapely.Point(-8.0, 38.5)), "shared internal GAUL2 seam has no gap")
-    check(not pt_shape.intersects(shapely.Point(-27.15, 38.7)), "excluded Azores island is outside")
-    check(not pt_shape.intersects(shapely.Point(-7.25, 38.5)), "neighbouring Spain is outside")
 
     # --- reads_extent: only a recipe that reads this script's extent file -----
     label_extent.ROOT = tmp
