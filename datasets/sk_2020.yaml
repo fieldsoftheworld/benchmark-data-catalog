@@ -30,7 +30,7 @@ metadata:
 stages:
   chips:
     min_coverage: 0.01
-    drop_border_chips: true
+    drop_border_chips: false
     admin_names: true
     field_embeddings: true
   masks:
@@ -40,6 +40,9 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
+    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
+    # elsewhere unknown (3).
+    admin_extent: [SVK]
     class_filter: filters/slovakia_filter.yaml
   stac:
     checksums: false

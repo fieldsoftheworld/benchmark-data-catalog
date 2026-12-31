@@ -43,6 +43,7 @@ from new_dataset import (  # noqa: E402
     DERIVED,
     HARMONIZED,
     LABEL_EXTENT_SOURCES,
+    admin_extent_area,
     label_extent_ref,
 )
 
@@ -98,6 +99,27 @@ def label_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
                         f"got {masks.get('mask_types')}")
     return problems
 
+
+def admin_extent_problems(dataset_id: str, recipe: dict) -> list[str]:
+    """A recipe names exactly the GAUL units ``ADMIN_EXTENTS`` gives its dataset."""
+    masks = (recipe.get("stages") or {}).get("masks") or {}
+    area = None if masks.get("presence_only") else admin_extent_area(dataset_id)
+    expected = area and ({"region": [*area[0]], "exclude": [*area[1]]} if area[1] else [*area[0]])
+    got = masks.get("admin_extent")
+    if got == expected:
+        return []
+    return [f"datasets/{dataset_id}.yaml: stages.masks.admin_extent must be {expected!r}, got {got!r}"]
+
+
+for _did, _masks, _expect in [
+    ("nl_2024", {"admin_extent": ["NLD"]}, 0),
+    ("nl_2024", {}, 1),
+    ("fi_2024", {"admin_extent": ["FIN"]}, 1),
+    ("es_po_2025", {"presence_only": True}, 0),
+    ("xx_2020", {"admin_extent": ["NLD"]}, 1),
+]:
+    if len(admin_extent_problems(_did, {"stages": {"masks": _masks}})) != _expect:
+        err(f"admin_extent_problems self-test: {_did} {_masks} should give {_expect} problem(s)")
 
 # Self-test on fixtures, so the label extent rules are exercised even before any
 # label-extent recipe is committed.
@@ -287,7 +309,7 @@ for dataset_id in sorted(declared & recipes):
     # Presence-only and label-extent collections too: since ftwd 5dcdeb0 every mask
     # type marks unknown pixels, so they publish the same set.
     masks = (recipe.get("stages") or {}).get("masks") or {}
-    for problem in label_extent_problems(dataset_id, recipe):
+    for problem in [*label_extent_problems(dataset_id, recipe), *admin_extent_problems(dataset_id, recipe)]:
         err(problem)
     mask_types = masks.get("mask_types") or []
     required_types = REQUIRED_MASK_TYPES

@@ -440,6 +440,11 @@ fails if a copy drifts, so filter fixes go to ftwd first. The thumbnail
 defaults to the field `outline` style at zoom 13 on the densest cluster of
 fields; override in `datasets.yaml` only after looking at the render.
 
+A national or regional register is complete only inside its own country, state or
+canton (`ADMIN_EXTENTS` in `new_dataset.py`). Its recipe names those FAO GAUL 2024 units in
+`stages.masks.admin_extent` and ftwd builds the area. Chips along the border are kept: land
+on the other side is unknown, and the sea stays background.
+
 Research sets labelled completely only inside their own sample tiles, chips or
 mapped regions (`LABEL_EXTENT_SOURCES` in `new_dataset.py`: GloCAB,
 AI4SmallFarms, Rwanda, Trazo) get `stages.masks.label_extent`: unlabelled
@@ -486,9 +491,10 @@ Background chips are grid cells where no register of the source has a field, aft
 class filter, so their masks are all background (#62). `datasets/background/regions.yaml` gives each wall-to-wall
 source its region as GAUL 2024 units (a country's ISO3 code, or `gaul1:`/`gaul2:`
 codes), the units it leaves out (islands or regions its register does not cover) and
-its datasets; label-extent and presence-only datasets are listed as not eligible, and so are
-Czechia (`cz`), whose register lacks most permanent grassland, and Spain's national 2025
-register (`es_2025`), which declares farmers' parcels only.
+its datasets; sample-area label-extent and presence-only datasets are listed as not eligible, and so are
+Czechia (`cz`), whose register lacks most permanent grassland, and Spain's 2025
+merged País Vasco collection (`es_2025`) / national presence-only split (`es_po_2025`),
+since the national register declares farmers' parcels only.
 `tests/test_background.py` checks that every published dataset is in one of the two.
 A source whose datasets have different regions gives each its own: Spain (`es`) pools
 the four regional 2024 registers, so a cell is picked once and gets a year only from the

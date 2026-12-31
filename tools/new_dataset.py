@@ -35,11 +35,14 @@ Two exceptions, both explicit:
   every mask type marks unlabelled pixels unknown instead of background (semantic 3,
   instance 4294967295, DECODE boundary 3, DECODE distance NaN; ftwd 5dcdeb0).
 - A row whose harmonized collection is in ``LABEL_EXTENT_SOURCES`` is labelled
-  completely only inside its sample areas. Its recipe sets
+  completely only inside its sample areas: its recipe sets
   ``stages.masks.label_extent`` to ``work/extents/<id>.parquet``, which
-  ``tools/label_extent.py`` builds (``run_batch.py`` runs it when the file is
-  missing): unlabelled pixels inside are background, outside unknown, in every mask
-  type. Its mask types are ``MASK_TYPES``, like every other dataset's.
+  ``tools/label_extent.py`` builds (``run_batch.py`` runs it when the file is missing).
+- A wall-to-wall administrative dataset in ``ADMIN_EXTENTS`` is labelled completely
+  only inside its country, state or canton: its recipe names those FAO GAUL 2024 units
+  in ``stages.masks.admin_extent``, and ftwd builds the area.
+  With either, unlabelled pixels inside are background and outside unknown, in every
+  mask type, so border chips are kept.
 """
 from __future__ import annotations
 
@@ -74,8 +77,73 @@ DERIVED = {
 PRESENCE_ONLY = "Presence-only"
 # Harmonized collections labelled completely only inside their sample tiles, chips or
 # mapped regions; tools/label_extent.py builds each one's extent (BUILDERS there).
-# br_ba_lem is not one: its fields are a sample, so it is presence-only (2026-11-10).
+# br_ba_lem and za_fusion_ml are not here: their fields are partial samples, so they
+# are presence-only.
 LABEL_EXTENT_SOURCES = ("ai4sf_ml", "glocab", "rw_rwanda_ml", "wri_trazo_ml")
+# FAO GAUL 2024 (region, exclude) units for wall-to-wall administrative datasets,
+# keyed by dataset_id (for derived splits such as es_2025) or source_stem.
+# Each covers its background region in datasets/background/regions.yaml
+# (tests/test_background.py). Two are wider, because the registers also have fields there:
+# Bremen and Hamburg in Niedersachsen's, and Åland in Finland's.
+ADMIN_EXTENTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "at": (("AUT",), ()),
+    "be_vlg": (("gaul1:3327",), ()),
+    "be_wal": (("gaul1:3328",), ()),
+    "bg": (("BGR",), ()),
+    "ch_ag": (("gaul1:3921",), ()),
+    "ch_ai": (("gaul1:3923",), ()),
+    "ch_ar": (("gaul1:3922",), ()),
+    "ch_be": (("gaul1:3926",), ()),
+    "ch_bl": (("gaul1:3924",), ()),
+    "ch_fr": (("gaul1:3927",), ()),
+    "ch_ge": (("gaul1:3928",), ()),
+    "ch_ju": (("gaul1:3931",), ()),
+    "ch_lu": (("gaul1:3932",), ()),
+    "ch_sg": (("gaul1:3939",), ()),
+    "ch_sh": (("gaul1:3936",), ()),
+    "ch_so": (("gaul1:3938",), ()),
+    "ch_sz": (("gaul1:3937",), ()),
+    "ch_tg": (("gaul1:3940",), ()),
+    "ch_ur": (("gaul1:3942",), ()),
+    "ch_vs": (("gaul1:3943",), ()),
+    "ch_zg": (("gaul1:3945",), ()),
+    "ch_zh": (("gaul1:3946",), ()),
+    "cz": (("CZE",), ()),
+    "de_nds": (("gaul1:3464", "gaul1:3460", "gaul1:3461"), ()),
+    "de_sh": (("gaul1:3470",), ()),
+    "dk": (("DNK",), ()),
+    "ec_lt": (("LTU",), ()),
+    "ee": (("EST",), ()),
+    "es_2025": (("gaul1:3896",), ()),
+    "es_cat": (("gaul1:3886",), ()),
+    "es_cm": (("gaul1:3885",), ()),
+    "es_ib": (("gaul1:3893",), ()),
+    "es_vc": (("gaul1:3890",), ()),
+    "fi": (("FIN", "ALA"), ()),
+    "fr": (("FRA",), ()),
+    "hr": (("HRV",), ()),
+    "ie": (("IRL",), ()),
+    "it_1": (("gaul1:3587",), ()),
+    "jp": (("JPN",), ()),
+    "lt": (("LTU",), ()),
+    "lv": (("LVA",), ()),
+    "nl": (("NLD",), ()),
+    "pt": (
+        ("PRT",),
+        (
+            "gaul1:3720",
+            "gaul1:3721",
+            "gaul1:3724",
+            "gaul1:3725",
+            "gaul1:3726",
+            "gaul1:3722",
+            "gaul1:3723",
+        ),
+    ),
+    "se": (("SWE",), ()),
+    "si": (("SVN",), ()),
+    "sk": (("SVK",), ()),
+}
 MASK_TYPES = ["instance", "semantic_2_class", "semantic_3_class", "decode_boundary", "decode_distance"]
 
 
@@ -87,6 +155,29 @@ def mask_types() -> str:
 def fields_file(dataset_id: str, urls: dict[str, str]) -> str:
     """The recipe's input: the derived file for ``DERIVED`` datasets, else the year parquet."""
     return f"work/{dataset_id}.parquet" if dataset_id in DERIVED else urls["parquet"]
+
+
+def admin_extent_area(
+    dataset_id: str, row: dict[str, str] | None = None
+) -> tuple[tuple[str, ...], tuple[str, ...]] | None:
+    """The dataset's FAO GAUL 2024 ``(region, exclude)`` units, or None."""
+    if row is not None and row.get("wall_to_wall") == PRESENCE_ONLY:
+        return None
+    if dataset_id in ADMIN_EXTENTS:
+        return ADMIN_EXTENTS[dataset_id]
+    if dataset_id in DERIVED:
+        return None
+    if row is not None and (row.get("source_stem") or row.get("harmonized_id")):
+        stem = tracking.source_stem(row)
+    else:
+        stem = dataset_id.rsplit("_", 1)[0] if "_" in dataset_id else dataset_id
+    return ADMIN_EXTENTS.get(stem)
+
+
+def admin_extent_yaml(area: tuple[tuple[str, ...], tuple[str, ...]]) -> str:
+    """The recipe's ``admin_extent``, as YAML flow text."""
+    region, exclude = ("[" + ", ".join(units) + "]" for units in area)
+    return f"{{region: {region}, exclude: {exclude}}}" if area[1] else region
 
 
 def has_label_extent(row: dict[str, str]) -> bool:
@@ -302,6 +393,7 @@ def recipe_text(
     keywords = ["field-boundaries", "benchmark", tracking.source_stem(row), str(year)]
     presence_only = row.get("wall_to_wall") == PRESENCE_ONLY
     extent = has_label_extent(row)
+    area = None if extent else admin_extent_area(dataset_id, row)
     if dataset_id in DERIVED:
         source = (f"Input is derived from harmonized collections by {DERIVED[dataset_id]['script']};\n"
                   f"# run it before building.")
@@ -312,6 +404,10 @@ def recipe_text(
                    f" tools/label_extent.py builds it.")
         extent_line = (f"    # Unlabelled pixels inside the extent are background, outside unknown (3).\n"
                        f"    label_extent: {label_extent_ref(dataset_id)}\n")
+    elif area is not None:
+        extent_line = ("    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are\n"
+                       "    # background, elsewhere unknown (3).\n"
+                       f"    admin_extent: {admin_extent_yaml(area)}\n")
     else:
         extent_line = ""
     return f"""\
@@ -342,7 +438,7 @@ stages:
     min_coverage: 0.01
     # Border chips may cut wall-to-wall labels short; in presence-only data (or outside a
     # label extent) unlabelled pixels are unknown anyway, and sparse samples would lose every chip.
-    drop_border_chips: {"false" if presence_only or extent else "true"}
+    drop_border_chips: {"false" if presence_only or extent or area else "true"}
     # Country, first- and second-level unit names per chip (FAO GAUL 2024).
     admin_names: true
     # Mean and std of AlphaEarth and OlmoEarth v1.3 embeddings over each field.
@@ -385,7 +481,7 @@ def row_problem(row: dict[str, str]) -> str | None:
     dataset_id = row["dataset_id"]
     if row["status"] != "include":
         return f"{dataset_id}: tracking.csv status is {row['status']!r}, not 'include'"
-    if has_label_extent(row) and row.get("wall_to_wall") == PRESENCE_ONLY:
+    if row["harmonized_id"] in LABEL_EXTENT_SOURCES and row.get("wall_to_wall") == PRESENCE_ONLY:
         return (f"{dataset_id}: {row['harmonized_id']} has a label extent, so its row cannot be "
                 f"{PRESENCE_ONLY!r} (ftwd takes one or the other)")
     return None

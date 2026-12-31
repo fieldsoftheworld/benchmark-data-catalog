@@ -97,6 +97,14 @@ class AddChipsError(Exception):
 # --- the chip sets ----------------------------------------------------------------
 
 
+def label_extents(path: Path) -> set[str]:
+    """The label extents a chips parquet was built with, by sha256; empty when it has none."""
+    if "label_extent_sha256" not in pq.read_schema(path).names:
+        return set()
+    column = pq.read_table(path, columns=["label_extent_sha256"]).column(0)
+    return {str(v) for v in column.unique().to_pylist() if v is not None}
+
+
 def chip_ids(path: Path) -> list[str]:
     """The ``id`` column of a chips parquet, in file order."""
     return [str(v) for v in pq.read_table(path, columns=["id"]).column("id").to_pylist()]
@@ -350,6 +358,9 @@ class Update:
 
     # 3
     def diff(self) -> None:
+        if label_extents(self.saved / f"{self.id}_chips.parquet") != label_extents(self.chips_parquet):
+            raise AddChipsError(f"{self.id}: its label extent changed, so the masks of the chips it keeps "
+                                "change too; rebuild it instead")
         published = chip_ids(self.saved / f"{self.id}_chips.parquet")
         added, dropped = chip_sets(published, chip_ids(self.chips_parquet))
         write_lists(self.work, self.id, added, dropped)

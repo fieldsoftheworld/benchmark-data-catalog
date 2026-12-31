@@ -14,10 +14,10 @@ year: 2025
 metadata:
   title: "Spain, wall to wall — 2025"
   description: >
-    Benchmark chips for the Spanish regions mapped wall to wall in 2025, cut from the 2025
-    edition of the harmonized field boundary collection es, with País Vasco's gaps filled
-    from its regional edition es_pv. es_po_2025 holds the regions whose fields are
-    presence only; Galicia and Cantabria are in neither.
+    Benchmark chips for País Vasco mapped wall to wall in 2025, cut from the 2025
+    edition of the harmonized field boundary collection es, with gaps filled
+    from its regional edition es_pv. es_po_2025 holds the remaining Spanish regions
+    whose 2025 fields are presence only; Galicia and Cantabria are in neither.
   license: CC-BY-4.0
   version: 2.0.0-alpha.1
   attribution: "©FEGA / Ministerio de Agricultura, Pesca y Alimentación; Basque Government / Gobierno Vasco"
@@ -39,7 +39,9 @@ metadata:
 stages:
   chips:
     min_coverage: 0.01
-    drop_border_chips: true
+    drop_border_chips: false
+    # Leave out chips centered in France or Portugal.
+    countries: [ESP]
     admin_names: true
     field_embeddings: true
   masks:
@@ -51,6 +53,9 @@ stages:
     presence_only: false
     # Reuse non-empty mask files on rerun so a repeated masks stage only fills gaps.
     skip_existing: true
+    # Unlabelled pixels in these FAO GAUL units (and the sea beside them) are background,
+    # elsewhere unknown (3).
+    admin_extent: [gaul1:3896]
     class_filter: filters/es_merged_filter.yaml
   stac:
     checksums: false

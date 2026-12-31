@@ -126,6 +126,8 @@ def _chips_stage(chips: dict, source: str, recipe_dir: Path) -> dict:
 
 def _masks_stage(masks: dict, recipe_dir: Path) -> dict:
     out = dict(masks)
+    out.pop("label_extent", None)
+    out.pop("admin_extent", None)
     if out.get("class_filter"):
         out["class_filter"] = _relative(DATASETS / out["class_filter"], recipe_dir)
     out["field_vectors"] = False

@@ -248,8 +248,10 @@ def _source_problems(source: Source, rows: dict[str, dict], recipes: dict[str, d
         if row.get("wall_to_wall") != WALL_TO_WALL:
             problems.append(f"{source.name}: {dataset} is not wall-to-wall ({row.get('wall_to_wall')!r})")
         masks = ((recipes.get(dataset) or {}).get("stages") or {}).get("masks") or {}
-        if masks.get("label_extent") or masks.get("presence_only"):
-            problems.append(f"{source.name}: {dataset} has a label extent or presence-only labels")
+        if masks.get("presence_only"):
+            problems.append(f"{source.name}: {dataset} has presence-only labels")
+        if masks.get("label_extent"):
+            problems.append(f"{source.name}: {dataset} has a label extent (labelled only in sample areas)")
     return problems + _year_problems(source, rows, units)
 
 

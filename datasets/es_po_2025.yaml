@@ -14,9 +14,9 @@ year: 2025
 metadata:
   title: "Spain, presence only — 2025"
   description: >
-    Benchmark chips for the Spanish regions whose 2025 fields are presence only (mostly
-    Andalucía and Castilla y León) cut from the 2025 edition of the
-    harmonized field boundary collection es.
+    Benchmark chips for the Spanish regions outside País Vasco, Galicia and Cantabria,
+    whose 2025 fields are national declarations only (presence only), cut from the 2025
+    edition of the harmonized field boundary collection es.
   license: CC-BY-4.0
   version: 2.0.0-alpha.1
   attribution: "©FEGA / Ministerio de Agricultura, Pesca y Alimentación"
@@ -35,7 +35,9 @@ metadata:
 stages:
   chips:
     min_coverage: 0.01
-    drop_border_chips: true
+    drop_border_chips: false
+    # Leave out chips centered in France or Portugal.
+    countries: [ESP]
     admin_names: true
     field_embeddings: true
   masks:
