@@ -42,8 +42,8 @@ Nothing is uploaded or deleted. Then, with the maintainer's say-so, as after a b
 ``catalogize.py --root``, the gates listed in ``report.json``, ``upload_data.py --only
 <id>``, ``publish.py``, ``add_chips.py <id> --check-live`` (the gates over the published
 item JSON),
-``chips_table.py --staged <id> --drop-chips work/add_chips/dropped.csv`` (every
-dataset's ``dropped.csv`` concatenated), and ``prune_bucket.py <id> --partial``.
+the chips table with ``--drop-chips work/add_chips/dropped.csv`` (every dataset's
+``dropped.csv`` concatenated) and new field statistics (README, "Subsets"), and ``prune_bucket.py <id> --partial``.
 ``--redo-docs`` regenerates the docs and catalogizes again, keeping the PMTiles as they are;
 once the update is cleaned up it carries the staged items.parquet, which must be the
 bucket's.
@@ -366,6 +366,8 @@ class Update:
         if self.state["added"]:
             run(self.id, "--from", "masks", "--through", "download_images",
                 "--chip-ids", str(self.work / "added.txt"))
+            # Again, now that the images are there: the chip items get their renders.
+            run(self.id, "--only", "stac", "--chip-ids", str(self.work / "added.txt"))
         self.mark("build", **self.recount())
 
     def recount(self) -> dict:

@@ -333,16 +333,18 @@ tracking.row = lambda d, rows: {"published": ""}
 for gate_failure, expect_built in ((None, True), ("the batch's gates failed", False)):
     updates.clear()
     gated: list[list[str]] = []
-    run_batch.finish_batch = lambda ids, failure=gate_failure: gated.append(ids) or failure
+    kept: list[list[str]] = []
+    run_batch.finish_batch = lambda ids, failed, failure=gate_failure: gated.append(ids) or kept.append(failed) or failure
     run_batch.main(["a", "b"])
     check(gated == [["a"]], "the gates are scoped to the datasets that built")
+    check(kept == [["b"]], "a failed build keeps its last counts")
     check(("built" in updates["a"]) == expect_built, f"a built={expect_built} when gates {gate_failure}")
     check("built" not in updates["b"], "a failed build is never marked built")
     if gate_failure:
         check(updates["a"]["issues"] == gate_failure, "a gate failure is recorded as the issue")
 # The prune command is printed after the imagery pass only: before it, staging lacks
 # the published imagery and prune_bucket would refuse it.
-run_batch.finish_batch = lambda ids: None
+run_batch.finish_batch = lambda ids, failed: None
 for flags, expect in (([], False), (["--imagery"], True)):
     out = io.StringIO()
     with redirect_stdout(out):

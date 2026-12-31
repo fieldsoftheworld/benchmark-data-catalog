@@ -138,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
         local_dirs, groups = staged_inputs(sorted(set(args.staged)))
         inputs = resolve_inputs(CATALOG / "catalog.json", PUBLIC_BASE, local_dirs, groups)
         if args.list_dropped:
+            if not args.staged:
+                parser.error("--list-dropped compares the --staged datasets; name at least one")
             staged = [item for item in inputs if item.dataset in set(args.staged)]
             for dataset, (lost, gained, now) in list_dropped(
                     staged, args.previous, args.list_dropped).items():

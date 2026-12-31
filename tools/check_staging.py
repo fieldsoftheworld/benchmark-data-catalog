@@ -4,8 +4,8 @@
     uv run python tools/check_staging.py <id> --imagery    # after the imagery pass
 
 The chips file, the chip folders and ``items.parquet`` must have the same chips, and each
-folder must have every mask type the collection declares, non-empty (and all four quarterly
-images with ``--imagery``). ftwd carries on past a chip whose mask fails and leaves the asset
+folder must have every mask type the collection declares and its field outlines, non-empty
+(and all four quarterly images and their items with ``--imagery``). ftwd carries on past a chip whose mask or outlines fail and leaves the asset
 out of its item, and a rerun over old output can leave the folders of chips the dataset no
 longer has; neither shows in the metadata gates. ``run_batch.py`` runs this at the end of
 both passes. It only reads ``staging/<id>/``.
@@ -70,13 +70,16 @@ def problems(dataset_id: str, *, imagery: bool, staging: Path = STAGING) -> list
         if lost := chips - have:
             found.append(f"chips without {what}: {_some(lost)}")
         if extra := have - chips:
-            found.append(f"{what} for chips not in the chips file: {_some(extra)}")
+            found.append(f"{what} for chips not in the chips file (delete their folders): {_some(extra)}")
 
-    suffixes = [f"{t}.tif" for t in read_json(needed[2]).get("ftw:mask_types") or ()]
+    collection = read_json(needed[2])
+    suffixes = [f"{t}.tif" for t in collection.get("ftw:mask_types") or ()]
     if not suffixes:
         found.append("collection.json has no ftw:mask_types")
+    if not collection.get("ftw:background"):  # background chips have no fields to outline
+        suffixes.append("fields.parquet")
     if imagery:
-        suffixes += [f"{q}_image_s2.tif" for q in QUARTERS]
+        suffixes += [f"{q}_{name}" for q in QUARTERS for name in ("image_s2.tif", "s2.json")]
     with ThreadPoolExecutor(16) as pool:
         lacking = zip(folders, pool.map(lambda p: _missing_files(p, suffixes), folders.values()), strict=True)
     missing: dict[str, set[str]] = {}

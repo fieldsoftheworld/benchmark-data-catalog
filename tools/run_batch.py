@@ -228,13 +228,15 @@ def batch_gates(dataset_ids: list[str], catalog: Path = CATALOG) -> tuple[list[s
     return argv, {**env, "BDC_SCOPE_DATASETS": ",".join(present)}
 
 
-def finish_batch(dataset_ids: list[str]) -> str | None:
+def finish_batch(dataset_ids: list[str], failed: list[str] = ()) -> str | None:
     """Regenerate the root catalog, then run the gates; why the batch failed, or None.
+
+    The ``failed`` datasets keep their last counts instead of those of a partial build.
 
     The root README tables measure every collection's chips, imagery and thumbnail, so
     they are rebuilt after both passes, once the thumbnails are rendered.
     """
-    root = subprocess.run(tool_argv(["catalogize.py", "--root"], ""), cwd=ROOT, check=False)
+    root = subprocess.run(tool_argv(["catalogize.py", "--root", *(f"--keep-counts={d}" for d in failed)], ""), cwd=ROOT, check=False)
     if root.returncode != 0:
         return "catalogize --root failed"
     argv, env = batch_gates(dataset_ids)
@@ -309,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
         )
     print(f"{'imagery' if args.imagery else 'metadata'} pass: {', '.join(ids)}")
     failures = run_pass(ids, imagery=args.imagery, jobs=args.jobs)
-    batch_failure = finish_batch([d for d in ids if d not in failures])
+    batch_failure = finish_batch([d for d in ids if d not in failures], sorted(failures))
     if batch_failure:
         failures |= {d: batch_failure for d in ids if d not in failures}
     record(ids, failures, imagery=args.imagery)
@@ -321,8 +323,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"failed: {', '.join(failed)} (see tracking.csv issues and logs/)")
         print(
             "        the gates did not read them, but a step may already have written their\n"
-            "        catalog/ files; revert those (git checkout -- catalog/) or rebuild them\n"
-            "        before publish.py, which uploads catalog/ whole"
+            "        catalog/ files; revert those (git checkout -- catalog/<source>/<id>) or\n"
+            "        rebuild them before a publish.py without --only, which uploads catalog/ whole"
         )
     if batch_failure:
         print(f"{batch_failure}; fix before uploading")
@@ -341,13 +343,14 @@ def main(argv: list[str] | None = None) -> int:
             # The chips table first, so it never lists a chip prune has deleted.
             print(f"  uv run python tools/chips_table.py --staged {' '.join(ok)}"
                   " --list-dropped work/dropped.csv   # review the chips each dataset loses")
-            print(f"  uv run python tools/chips_table.py --staged {' '.join(ok)}"
-                  " --drop-chips work/dropped.csv"
-                  "   # then chips_tiles.py, upload staging/chips/, publish catalog/chips/"
-                  " (README, \"Chips collection\")")
+            print("  # then build the table with work/dropped.csv and new field statistics (README,\n"
+                  "  # \"Subsets\"), and publish it (README, \"Chips collection\")")
             print(f"  uv run python tools/prune_bucket.py {' '.join(ok)} --confirm"
-                  "   # deletes objects that neither catalog/ nor the full staging has")
+                  "   # only once the new table is live: deletes objects that neither catalog/"
+                  " nor the full staging has")
         print(f"  uv run python tools/run_batch.py {' '.join(ok)} --mark-published")
+        print("  uv run python tools/publish.py --confirm   # after the last batch: the root README,"
+              " AGENTS.md, llms.txt and catalog.json, which --only leaves out")
     return 1 if failed else 0
 
 

@@ -1183,6 +1183,23 @@ with tempfile.TemporaryDirectory() as tmp:
         catalogize.regenerate_root(two_manifest, catalog=catalog, staging=staging, now=datetime(2026, 1, 1, tzinfo=UTC))
     check((catalog / "README.md").read_text() == root_readme, "the root README is the same without the local build")
 
+    # A partial build must not replace the numbers of the published dataset.
+    row = lambda now, known, **kw: (  # noqa: E731
+        catalogize._collection_row("be_wal_2022", {}, staging=staging, catalog=catalog, manifest=two_manifest,
+                                   counts=known, **kw), known["be_wal_2022"])[1]
+    full = {"chips": 9, "imagery": 9, "imagery_mode": "stored", "crops": 9, "fields": 90}
+    _real = catalogize._measure
+    try:
+        for now, kw, expect, why in [
+            ({**full, "chips": 8, "imagery": 8}, {}, 8, "a finished rebuild is counted"),
+            ({**full, "chips": 8, "imagery": 0}, {}, 9, "a rebuild without its images yet isn't"),
+            ({**full, "chips": 8, "imagery": 8}, {"keep_counts": ("be_wal_2022",)}, 9, "nor a failed one"),
+        ]:
+            catalogize._measure = lambda *_, now=now: now
+            check(row(now, {"be_wal_2022": dict(full)}, **kw)["chips"] == expect, why)
+    finally:
+        catalogize._measure = _real
+
 
 # --- catalogize(): a missing items.parquet or collection.json exits with a
 # clear message naming the file and tools/build.py <id>, instead of an

@@ -40,7 +40,8 @@ def build(root: Path, *, imagery: bool = True) -> Path:
     shutil.rmtree(root, ignore_errors=True)
     for chip in CHIPS:
         folder(root, chip).mkdir(parents=True)
-        names = [f"{m}.tif" for m in MASKS] + [f"q{q}_image_s2.tif" for q in range(1, 5) if imagery]
+        names = [*(f"{m}.tif" for m in MASKS), "fields.parquet",
+                 *(f"q{q}_{n}" for q in range(1, 5) if imagery for n in ("image_s2.tif", "s2.json"))]
         for name in names:
             (folder(root, chip) / f"{chip}_2022_{name}").write_bytes(b"x")
     dataset = root / "xx_2022"
@@ -65,6 +66,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check("no instance.tif" in found() and "1 (ftw-33UWP0002_2022)" in found(), f"a missing mask: {found()}")
     mask.write_bytes(b"")
     check("no instance.tif" in found(), "an empty mask counts as missing")
+    mask.write_bytes(b"x")
+    outlines = mask.with_name(mask.name.replace("instance.tif", "fields.parquet"))
+    outlines.unlink()
+    check("no fields.parquet" in found(), f"missing field outlines: {found()}")
+    collection = root / "s" / "xx_2022" / "collection.json"
+    collection.write_text(json.dumps({"ftw:mask_types": MASKS, "ftw:background": True}))
+    check("no fields.parquet" not in found(), "background chips have no outlines")
+    collection.write_text(json.dumps({"ftw:mask_types": MASKS}))
+    outlines.write_bytes(b"x")
 
     build(root / "s", imagery=False)
     check(found(imagery=False) == "", "the metadata pass doesn't need images")
@@ -72,8 +82,8 @@ with tempfile.TemporaryDirectory() as tmp:
 
     build(root / "s")
     ids_parquet(dataset / "xx_2022_chips.parquet", CHIPS[:2])
-    check("a folder for chips not in the chips file: 1" in found()
-          and "an item for chips not in the chips file: 1" in found(), f"a leftover chip: {found()}")
+    check("a folder for chips not in the chips file (delete their folders): 1" in found()
+          and "an item for chips not in the chips file (delete their folders): 1" in found(), f"a leftover chip: {found()}")
 
     build(root / "s")
     ids_parquet(dataset / "items.parquet", [f"{c}_2022" for c in CHIPS[:2]])

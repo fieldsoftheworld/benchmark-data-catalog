@@ -2729,12 +2729,12 @@ def _measure(dataset_id: str, staging: Path) -> dict | None:
 
 def _collection_row(
     dataset_id: str, doc: dict, *, staging: Path, catalog: Path, manifest: dict,
-    counts: dict[str, dict] | None = None,
+    counts: dict[str, dict] | None = None, keep_counts: tuple[str, ...] = (),
 ) -> dict:
     """One row of facts about a published collection, every cell already a link.
 
     A dataset with no local build keeps its last measured numbers from ``counts`` (by id),
-    which this updates. Chips are counted from the staged chips parquet (benchmark splits are in the
+    which this updates (except for ``keep_counts``, whose build failed). Chips are counted from the staged chips parquet (benchmark splits are in the
     all-chips table, not here), fields from
     the field polygons the chips were cut from, imagery and crop labels from
     the collection's own item JSON and items mirror; the thumbnail cell is a
@@ -2751,8 +2751,11 @@ def _collection_row(
     """
     title = doc.get("title", dataset_id)
     counts = {} if counts is None else counts
-    if measured := _measure(dataset_id, staging):
-        counts[dataset_id] = measured
+    if dataset_id not in keep_counts and (measured := _measure(dataset_id, staging)):
+        # Between the metadata and the imagery pass a rebuild has no images yet, while the
+        # published dataset still does.
+        if measured["imagery"] or not counts.get(dataset_id, {}).get("imagery"):
+            counts[dataset_id] = measured
     known = counts.get(dataset_id, {})
     if not known:
         print(
@@ -2937,6 +2940,7 @@ def regenerate_root(
     staging: Path = STAGING,
     now: datetime | None = None,
     fetch_title=fetch_collection_title,
+    keep_counts: tuple[str, ...] = (),
 ) -> list[Path]:
     """Regenerate the source groups, the root catalog's child links and the root docs' tables.
 
@@ -2988,7 +2992,7 @@ def regenerate_root(
     counts = read_json(counts_path) if counts_path.exists() else {}
     rows = [
         _collection_row(dataset_id, coll, staging=staging, catalog=catalog, manifest=manifest,
-                        counts=counts)
+                        counts=counts, keep_counts=keep_counts)
         for dataset_id, coll in collections
         if not is_background(dataset_id)
     ]
@@ -3129,6 +3133,11 @@ def main(argv: list[str] | None = None) -> int:
         "--root", action="store_true", help="also regenerate the root catalog and its docs"
     )
     parser.add_argument(
+        "--keep-counts", action="append", default=[], metavar="ID",
+        help=f"with --root: keep this dataset's numbers in {COUNTS_NAME}, because its build in "
+        "staging/ failed; repeatable",
+    )
+    parser.add_argument(
         "--items-only",
         action="store_true",
         help="only rebuild staging/<id>/items.parquet (the imagery pass runs this before ftwd's docs)",
@@ -3160,7 +3169,7 @@ def main(argv: list[str] | None = None) -> int:
         _check_dataset_recipe(args.dataset_id)
         written += catalogize(args.dataset_id, manifest=manifest, carry=args.carry_items)
     if args.root:
-        written += regenerate_root(manifest)
+        written += regenerate_root(manifest, keep_counts=tuple(args.keep_counts))
 
     for path in written:
         print(path.relative_to(ROOT))
