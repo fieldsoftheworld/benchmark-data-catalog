@@ -2206,7 +2206,7 @@ _REASON_NOTES = {
                                                      "field the class filter keeps in the cell, "
                                                      "though the regional register doesn't",
     "kept field after a filter change": "a changed class filter now keeps a field in the cell, "
-                                        "so it can be a chip of the field collection instead",
+                                        "in the same year or another, so it may become a chip of a field collection",
 }
 
 
