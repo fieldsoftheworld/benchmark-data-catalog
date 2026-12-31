@@ -13,6 +13,7 @@ import csv
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     import duckdb
@@ -350,13 +351,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check([g[0] for g in got] == ["field", "other", "field", "field", "other", "other"], f"size limit and blank column: {got}")
 
     row = {"dataset_id": "cc_2025", "filter": "f.yaml"}
-    check_filters.fields_file, check_filters.source_urls = (lambda *_: str(fields)), (lambda _: [])
-    check_filters.tracking.filter_file = lambda _: "f.yaml"
-    check(check_filters.check_row(con, row, [tmp]) == "", "the preflight reads the blank column")
-    flt.write_text(flt.read_text().replace("forest, ", ""))
-    check(check_filters.check_row(con, row, [tmp]) == "filter gap: forest", "a name the filter doesn't list is a gap")
-    flt.write_text(flt.read_text().replace("blank_column: name", "blank_column: nope"))
-    check(check_filters.check_row(con, row, [tmp]) == "filter column missing", "a missing blank column is reported")
+    with (patch.object(check_filters, "fields_file", lambda *_: str(fields)),
+          patch.object(check_filters, "source_urls", lambda _: []),
+          patch.object(check_filters.tracking, "filter_file", lambda _: "f.yaml")):
+        check(check_filters.check_row(con, row, [tmp]) == "", "the preflight reads the blank column")
+        flt.write_text(flt.read_text().replace("forest, ", ""))
+        check(check_filters.check_row(con, row, [tmp]) == "filter gap: forest", "a name the filter doesn't list is a gap")
+        flt.write_text(flt.read_text().replace("blank_column: name", "blank_column: nope"))
+        check(check_filters.check_row(con, row, [tmp]) == "filter column missing", "a missing blank column is reported")
 
 parts = np.array([shapely.box(0, 0, 10, 10), shapely.box(10, 0, 20, 10), shapely.box(30, 0, 40, 10)])
 owners = background.nearest_owner(shapely.points([(5, 5), (15, 5), (25, 5), (28, 5), (50, 50)]), parts, ["a", "b", "c"])
