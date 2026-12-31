@@ -24,6 +24,9 @@ as ``rel: pmtiles``) — exactly the hrefs
 step 2 exists for. Every other missing href is still an error; CI_LIGHT never
 widens what structural links must resolve.
 
+A batch run (BDC_SCOPE_DATASETS) also skips the all-chips collection's data files
+when ``staging/chips/`` does not exist, since a builder holds only its own datasets.
+
 BDC_SCOPE_GROUPS / BDC_SCOPE_BASE limit which groups are read; see
 tests/scope.py. Links from what is read still resolve against the whole tree,
 so a root link to a group out of scope must still resolve.
@@ -90,11 +93,11 @@ def resolve_href_status(
         if len(parts) >= 2 and (staging / Path(*parts[1:]) / href).resolve().exists():
             return "ok"
         name = href.removeprefix("./")
-        if parts == (ALL_CHIPS,) and "/" not in name and name not in ("", ".", "..") \
-                and (staging / ALL_CHIPS / name).exists():
-            return "ok"
-        if batch and is_data and parts == (ALL_CHIPS,) and not (staging / ALL_CHIPS).exists():
-            return "skip"
+        if parts == (ALL_CHIPS,) and "/" not in name and name not in ("", ".", ".."):
+            if (staging / ALL_CHIPS / name).exists():
+                return "ok"
+            if batch and is_data and not (staging / ALL_CHIPS).exists():
+                return "skip"
     return "missing"
 
 
@@ -151,13 +154,19 @@ def _self_test() -> None:
 
         # The all-chips collection's data is staged at staging/chips/.
         chips_doc = base / ALL_CHIPS / "collection.json"
-        for batch, expected in ((True, "skip"), (False, "missing")):
+        for doc, href, batch, expected in (
+            (chips_doc, "./chips.parquet", True, "skip"),
+            (chips_doc, "./chips.parquet", False, "missing"),
+            (chips_doc, "./lu/chips.parquet", True, "missing"),
+            (chips_doc, "./README.md", True, "missing"),
+            (doc_path, "./chips.parquet", True, "missing"),
+        ):
             _self_check(
                 resolve_href_status(
-                    chips_doc, "./chips.parquet", is_item=False, is_data=True,
+                    doc, href, is_item=False, is_data=is_data_href(href),
                     base=base, staging=staging, ci_light=False, batch=batch,
                 ) == expected,
-                f"the all-chips data without staging/chips/ is {expected} (batch={batch})",
+                f"without staging/chips/, {href} in {doc.parent.name} is {expected} (batch={batch})",
             )
         (staging / ALL_CHIPS).mkdir()
         (staging / ALL_CHIPS / "chips.parquet").write_text("x")
@@ -167,6 +176,13 @@ def _self_test() -> None:
                 base=base, staging=staging, ci_light=False,
             ) == "ok",
             "the all-chips collection's data resolves under staging/chips/",
+        )
+        _self_check(
+            resolve_href_status(
+                chips_doc, "./chips.pmtiles", is_item=False, is_data=True,
+                base=base, staging=staging, ci_light=False, batch=True,
+            ) == "missing",
+            "a batch still reports a file missing from an existing staging/chips/",
         )
         _self_check(
             resolve_href_status(
