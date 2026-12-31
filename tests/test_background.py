@@ -26,7 +26,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 import background  # noqa: E402
+import check_filters  # noqa: E402
 from background import Regions, Source  # noqa: E402
+from ftw_dataset_tools.api.geo import write_geoparquet  # noqa: E402
 
 errors: list[str] = []
 
@@ -331,6 +333,31 @@ with tempfile.TemporaryDirectory() as tmp:
                   ("bb_2025", "other", 7.44, 46.95), ("bb_2025", "other", 7.44, 46.95)],
           f"union fields: each register's filter, a NULL class is not a field, LV95 to lon/lat: {got}")
 
+# A register's filter is applied as ftwd does: a size limit, and a name where the code is blank.
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = Path(tmp)
+    con = duckdb.connect()
+    con.execute("INSTALL spatial; LOAD spatial;")
+    fields = tmp / "cc_2025.parquet"
+    write_geoparquet(fields, conn=con, query="""SELECT code, name, ST_MakeEnvelope(8, 47, 8 + size, 47 + size) AS geometry
+        FROM (VALUES ('1', 'grass', 0.001), ('1', 'grass', 0.1), ('2', 'wheat', 0.1), ('', 'maize', 0.001),
+                     (NULL, 'forest', 0.001), ('', NULL, 0.001)) t(code, name, size)""")
+    flt = tmp / "f.yaml"
+    flt.write_text("column: code\nblank_column: name\nmax_area_ha: {'1': 100}\n"
+                   "include: ['1', '2', maize]\nexclude: [forest, '']\n")
+    part = background._union_part("cc_2025", {"fields_file": str(fields), "stages": {"masks": {"class_filter": str(flt)}}})
+    got = con.execute(f"SELECT {background.UNION_COLUMN} FROM ({background.union_fields_query([part])})").fetchall()
+    check([g[0] for g in got] == ["field", "other", "field", "field", "other", "other"], f"size limit and blank column: {got}")
+
+    row = {"dataset_id": "cc_2025", "filter": "f.yaml"}
+    check_filters.fields_file, check_filters.source_urls = (lambda *_: str(fields)), (lambda _: [])
+    check_filters.tracking.filter_file = lambda _: "f.yaml"
+    check(check_filters.check_row(con, row, [tmp]) == "", "the preflight reads the blank column")
+    flt.write_text(flt.read_text().replace("forest, ", ""))
+    check(check_filters.check_row(con, row, [tmp]) == "filter gap: forest", "a name the filter doesn't list is a gap")
+    flt.write_text(flt.read_text().replace("blank_column: name", "blank_column: nope"))
+    check(check_filters.check_row(con, row, [tmp]) == "filter column missing", "a missing blank column is reported")
+
 parts = np.array([shapely.box(0, 0, 10, 10), shapely.box(10, 0, 20, 10), shapely.box(30, 0, 40, 10)])
 owners = background.nearest_owner(shapely.points([(5, 5), (15, 5), (25, 5), (28, 5), (50, 50)]), parts, ["a", "b", "c"])
 check(owners.tolist() == ["a", "b", "b", "c", "c"], f"centre's region, else the nearest: {owners.tolist()}")
@@ -340,7 +367,6 @@ check(background.nearest_owner(shapely.points(np.zeros((0, 2))), parts, ["a", "b
 
 from ftw_dataset_tools.api.background import FieldsSource  # noqa: E402
 from ftw_dataset_tools.api.config import ClassFilter  # noqa: E402
-from ftw_dataset_tools.api.geo import write_geoparquet  # noqa: E402
 
 with tempfile.TemporaryDirectory() as tmp:
     tmp = Path(tmp)

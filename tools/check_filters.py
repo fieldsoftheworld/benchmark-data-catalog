@@ -14,7 +14,8 @@ ones ``ftwd run`` would fail on hours into a build. Writes the outcome into
 - ``no source``: the year's parquet is not published (for a ``DERIVED`` dataset:
   its ``work/<id>.parquet`` has not been built yet).
 - ``no filter``: the row names no class filter (``none`` means none is needed).
-- ``filter column missing``: none of the filter's columns are in the data.
+- ``filter column missing``: none of the filter's columns are in the data, or its
+  ``blank_column`` isn't.
 - ``filter gap: <codes>``: classes in the data the filter neither includes
   nor excludes.
 
@@ -38,6 +39,7 @@ PREFLIGHT_PREFIXES = ("no source", "no filter", "filter column missing", "filter
 
 def check_row(con, row: dict[str, str], filters: list[Path]) -> str:
     """The row's issue, or "" when it is ready to build."""
+    from ftw_dataset_tools.api.class_filter import class_sql
     from ftw_dataset_tools.api.config import ClassFilter, ClassFilterError
 
     # The recipe's own input: a derived dataset's local work/<id>.parquet, else the year parquet.
@@ -61,10 +63,8 @@ def check_row(con, row: dict[str, str], filters: list[Path]) -> str:
         col = class_filter.resolve_column(cols)
     except ClassFilterError:
         return "filter column missing"
-    distinct = {
-        v[0]
-        for v in con.execute(f'SELECT DISTINCT "{col}"::VARCHAR FROM read_parquet(\'{url}\')').fetchall()
-    }
+    value = class_sql(col, class_filter.blank_column)
+    distinct = {v[0] for v in con.execute(f"SELECT DISTINCT {value} FROM read_parquet('{url}')").fetchall()}
     uncovered = sorted(
         v for v in distinct if v is not None and v not in class_filter.include + class_filter.exclude
     )
