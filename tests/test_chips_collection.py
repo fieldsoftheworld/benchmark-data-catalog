@@ -221,10 +221,13 @@ check((CATALOG / "chips" / "README.md").read_text() == chips_collection.readme(c
       and (CATALOG / "chips" / "AGENTS.md").read_text() == chips_collection.agents(committed, MANIFEST),
       "catalog/chips/README.md and AGENTS.md are what the tool writes")
 names = [c["name"] for c in committed["assets"]["chips"].get("table:columns", [])]
-# The land cover, climate, field statistics and subset columns are described before the
+# The land cover, missing-image, climate, field statistics and subset columns are described before the
 # republished table has them.
 from ftw_dataset_tools.api import land_cover_table as _lc  # noqa: E402
+from ftw_dataset_tools.api.chips_table import NODATA_COLUMNS as _nodata  # noqa: E402
 from chips_columns import NEW_COLUMNS as _new  # noqa: E402
+
+_new = [*_new, *_nodata]
 
 described = set(chips_collection.COLUMNS)
 check(names and set(names) <= described and described - set(names) <= {*_lc.VALUE_COLUMNS, *_new}

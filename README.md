@@ -165,6 +165,11 @@ nobody has judged yet. A judgment goes in `LICENSES` in ftwd's
 `presence_only` is the collection's `ftw:presence_only`, and `background` its
 `ftw:background` (a background collection's chips, all-zero masks).
 
+`q1_nodata_pct` to `q4_nodata_pct` are the share (0-100) of the chip with no data in each
+quarterly Sentinel-2 mosaic, from the dataset's `items.parquet`, so training can leave out a
+quarter that is mostly missing. They are null for a chip without that mosaic, and for a
+staged dataset until `catalogize.py <id>` has run after its imagery pass.
+
 ### Land cover
 
 Every row, background chips included, has the land cover of its footprint from Impact
